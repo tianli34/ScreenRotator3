@@ -25,9 +25,10 @@
         android:background="@drawable/bg_sheet_handle" />
 
     <!-- 固定表头：面板内容再多也不让它滚走。不再放「完成」按钮 ——
-         贴底面板的关闭方式就是「点面板外 / 返回键」，何况悬浮球常驻右上角，
-         按钮摆在那儿只会被它盖住一半。 -->
+         贴底面板的关闭方式是「下拉 / 点面板外 / 返回键」，何况悬浮球常驻右上角，
+         按钮摆在那儿只会被它盖住一半。表头同时是下拉手势的起手区（见 SettingsSheet）。 -->
     <LinearLayout
+        android:id="@+id/header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"

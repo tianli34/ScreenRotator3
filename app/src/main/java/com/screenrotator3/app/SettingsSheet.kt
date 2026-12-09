@@ -1,5 +1,8 @@
 package com.screenrotator3.app
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.Dialog
 import android.content.res.Configuration
@@ -7,9 +10,14 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
+import android.view.VelocityTracker
 import android.view.View
+import android.view.ViewConfiguration
+import android.view.Window
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import android.view.animation.DecelerateInterpolator
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -51,6 +59,8 @@ class SettingsSheet(
 
     private var dialog: Dialog? = null
     private var binding: DialogSettingsSheetBinding? = null
+    private var dragAnimator: ValueAnimator? = null
+    private var dragTracker: VelocityTracker? = null
 
     val isShowing: Boolean get() = dialog?.isShowing == true
 
@@ -66,6 +76,10 @@ class SettingsSheet(
         dialog = d
 
         d.setOnDismissListener {
+            dragAnimator?.cancel()
+            dragAnimator = null
+            dragTracker?.recycle()
+            dragTracker = null
             dialog = null
             binding = null
         }
@@ -94,10 +108,13 @@ class SettingsSheet(
             window.insetsController?.setSystemBarsAppearance(if (night) 0 else light, light)
         }
 
+        bindDragToDismiss(d, b)
         refresh()
     }
 
     fun dismiss() {
+        dragAnimator?.cancel()
+        dragAnimator = null
         dialog?.dismiss()
     }
 
@@ -220,6 +237,123 @@ class SettingsSheet(
         }
     }
 
+    // ---------------------------------------------------------------- 下拉关闭
+
+    /**
+     * 表头下拉 = 收回面板。横杠既然画成「能拖」的样子，就必须真的能拖。
+     *
+     * 面板是贴底 Dialog，窗口高度就是面板高度，所以下移的是**窗口**而不是面板 View：
+     * 只改 View 的 translationY 会被窗口边界裁掉，看不到滑出屏幕的过程。
+     * 位移同时带着遮罩一起变淡，松手时按距离或速度决定「滑出去」还是「弹回来」。
+     */
+    private fun bindDragToDismiss(d: Dialog, b: DialogSettingsSheetBinding) {
+        val window = d.window ?: return
+        val slop = ViewConfiguration.get(activity).scaledTouchSlop
+        val dismissDistance = activity.dp(DISMISS_DP).toFloat()
+        val dismissVelocity = activity.dp(DISMISS_VELOCITY_DP).toFloat()
+        val tracker = VelocityTracker.obtain()
+        dragTracker = tracker
+
+        var downRawY = 0f
+        var offset = 0f
+        var dragging = false
+
+        b.panel.setOnTouchListener { _, ev ->
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    // 只有从表头（横杠 + 标题）起手才算下拉，下面的滚动区域留给 ScrollView
+                    if (ev.y > b.header.bottom + activity.dp(8)) {
+                        false
+                    } else {
+                        downRawY = ev.rawY
+                        offset = 0f
+                        dragging = false
+                        tracker.clear()
+                        tracker.addMovement(ev)
+                        true
+                    }
+                }
+
+                MotionEvent.ACTION_MOVE -> {
+                    tracker.addMovement(ev)
+                    val delta = ev.rawY - downRawY
+                    if (!dragging) {
+                        if (delta <= slop) return@setOnTouchListener true
+                        // 手指真的开始下拉：停掉可能还在跑的复位动画，从当前位移接着走
+                        dragAnimator?.cancel()
+                        dragAnimator = null
+                        dragging = true
+                    }
+                    offset = delta.coerceAtLeast(0f)
+                    applyOffset(window, b.panel.height, offset)
+                    true
+                }
+
+                MotionEvent.ACTION_UP -> {
+                    if (!dragging) return@setOnTouchListener true
+                    tracker.addMovement(ev)
+                    tracker.computeCurrentVelocity(1000)
+                    val flung = tracker.yVelocity > dismissVelocity
+                    val height = b.panel.height
+                    if (offset > dismissDistance || flung) {
+                        animateOffset(window, height, offset, height.toFloat(), 170L) {
+                            if (d.isShowing) d.dismiss()
+                        }
+                    } else {
+                        animateOffset(window, height, offset, 0f, 200L)
+                    }
+                    true
+                }
+
+                MotionEvent.ACTION_CANCEL -> {
+                    if (dragging) animateOffset(window, b.panel.height, offset, 0f, 200L)
+                    true
+                }
+
+                else -> false
+            }
+        }
+    }
+
+    /** 位移与遮罩同步：面板往下走多少，背景就亮回多少。 */
+    private fun applyOffset(window: Window, panelHeight: Int, offset: Float) {
+        val attrs = window.attributes
+        attrs.y = offset.toInt()
+        val progress = if (panelHeight > 0) (offset / panelHeight).coerceIn(0f, 1f) else 0f
+        attrs.dimAmount = DIM_AMOUNT * (1f - progress)
+        window.attributes = attrs
+    }
+
+    private fun animateOffset(
+        window: Window,
+        panelHeight: Int,
+        from: Float,
+        to: Float,
+        duration: Long,
+        end: (() -> Unit)? = null
+    ) {
+        dragAnimator?.cancel()
+        val animator = ValueAnimator.ofFloat(from, to).apply {
+            this.duration = duration
+            interpolator = DecelerateInterpolator()
+            addUpdateListener { applyOffset(window, panelHeight, it.animatedValue as Float) }
+        }
+        animator.addListener(object : AnimatorListenerAdapter() {
+            private var canceled = false
+
+            override fun onAnimationCancel(animation: Animator) {
+                canceled = true
+            }
+
+            override fun onAnimationEnd(animation: Animator) {
+                if (dragAnimator === animator) dragAnimator = null
+                if (!canceled) end?.invoke()
+            }
+        })
+        dragAnimator = animator
+        animator.start()
+    }
+
     /**
      * 面板贴底，窗口又不吃系统栏：左右要给横屏的挖孔/导航栏让位，底部要给手势条让位。
      * 这些内边距加在 XML 里那层基础 padding 之上。
@@ -241,5 +375,16 @@ class SettingsSheet(
             )
             insets
         }
+    }
+
+    private companion object {
+        /** 与主题里的 backgroundDimAmount 保持一致。 */
+        const val DIM_AMOUNT = 0.42f
+
+        /** 下拉超过这个距离就收回（dp）。 */
+        const val DISMISS_DP = 72f
+
+        /** 或者甩得够快也收回（dp/s），不必拖满距离。 */
+        const val DISMISS_VELOCITY_DP = 900f
     }
 }

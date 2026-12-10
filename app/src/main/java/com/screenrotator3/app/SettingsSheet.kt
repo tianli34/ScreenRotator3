@@ -51,6 +51,9 @@ class SettingsSheet(
         fun requestAddTile()
         fun openNotificationSettings()
         fun openOverlaySettings()
+
+        /** 面板打开/关闭。用来把悬浮球临时收起——球窗口会吃掉面板上的点击。 */
+        fun onSheetVisibilityChanged(visible: Boolean)
         fun themeMode(): ThemeMode
         fun applyTheme(mode: ThemeMode)
         fun language(): AppLanguage
@@ -82,6 +85,7 @@ class SettingsSheet(
             dragTracker = null
             dialog = null
             binding = null
+            host.onSheetVisibilityChanged(false)
         }
 
         bindRows(b)
@@ -110,6 +114,7 @@ class SettingsSheet(
 
         bindDragToDismiss(d, b)
         refresh()
+        host.onSheetVisibilityChanged(true)
     }
 
     fun dismiss() {

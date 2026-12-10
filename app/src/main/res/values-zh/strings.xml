@@ -45,6 +45,8 @@
     <string name="status_locked">%1$s · 已锁定</string>
     <!-- 选了某个方向，但悬浮窗没在持有它（进程被杀 / 权限丢失 / 系统未跟随） -->
     <string name="status_pending">%1$s · 未生效</string>
+    <string name="status_pending_no_permission">%1$s · 未生效，点此授权</string>
+    <string name="chip_permission_action">缺少悬浮窗权限，点按打开设置</string>
 
     <string name="permission_title">缺少悬浮窗权限</string>
     <string name="permission_desc">授予「显示在其他应用上层」后才能锁定方向</string>

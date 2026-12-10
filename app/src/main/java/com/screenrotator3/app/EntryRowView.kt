@@ -2,16 +2,19 @@ package com.screenrotator3.app
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Rect
 import android.util.AttributeSet
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
+import android.view.TouchDelegate
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.DrawableRes
+import kotlin.math.roundToInt
 
 /**
  * 「快捷入口」列表行：左侧图标块 + 标题/说明 + 右侧（开关 / 文字按钮 / 箭头）。
@@ -31,6 +34,9 @@ class EntryRowView @JvmOverloads constructor(
     private lateinit var actionView: TextView
     private lateinit var chevronView: ImageView
     private lateinit var switchView: PillSwitch
+
+    /** 上一次设置过的命中区：布局会频繁回调，矩形没变就不必重建 TouchDelegate。 */
+    private var lastTouchRect: Rect? = null
 
     /** 当前标题：开关的无障碍描述跟着它走，切语言后不能还是旧文案。 */
     private var titleText: CharSequence = ""
@@ -102,5 +108,55 @@ class EntryRowView @JvmOverloads constructor(
                 .scaleX(1f).scaleY(1f).setDuration(200).start()
         }
         return super.onTouchEvent(event)
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b)
+        updateSwitchTouchTarget()
+    }
+
+    /**
+     * 把开关的命中区扩到 56×48dp，不改布局、也不让整行可点。
+     *
+     * 视觉上胶囊只有 46×26dp（按设计就该这么小），但手指没有这么准：真机实测离开关中心
+     * 2px 就完全没反应，而 26dp 的高度比 Material 的 48dp 下限差得远。
+     * 这里用 [TouchDelegate] 只做「透明放大」：绘制尺寸一点不变，多出来的命中区落在
+     * 行内空白里（右 padding 与上下 20dp 的余量），不会盖住标题，也不会抢相邻行。
+     */
+    private fun updateSwitchTouchTarget() {
+        if (switchView.visibility != View.VISIBLE) {
+            lastTouchRect = null
+            touchDelegate = null
+            return
+        }
+        val hit = Rect()
+        switchView.getHitRect(hit)
+        if (hit.width() <= 0 || hit.height() <= 0) return
+
+        val minW = context.dp(MIN_TOUCH_WIDTH_DP)
+        val minH = context.dp(MIN_TOUCH_HEIGHT_DP)
+        val enlarged = Rect(hit).apply {
+            inset(
+                -((minW - hit.width()) / 2f).roundToInt().coerceAtLeast(0),
+                -((minH - hit.height()) / 2f).roundToInt().coerceAtLeast(0)
+            )
+        }
+        // 命中区必须留在本行内，否则会把邻行的点击也吸过来
+        enlarged.left = enlarged.left.coerceAtLeast(0)
+        enlarged.top = enlarged.top.coerceAtLeast(0)
+        enlarged.right = enlarged.right.coerceAtMost(width)
+        enlarged.bottom = enlarged.bottom.coerceAtMost(height)
+
+        if (enlarged == lastTouchRect) return
+        lastTouchRect = enlarged
+        touchDelegate = TouchDelegate(enlarged, switchView)
+    }
+
+    private companion object {
+        /** 命中区宽度（只比胶囊宽一圈，不至于碰到左侧标题） */
+        const val MIN_TOUCH_WIDTH_DP = 56
+
+        /** 命中区高度，取 Material 最小 48dp */
+        const val MIN_TOUCH_HEIGHT_DP = 48
     }
 }

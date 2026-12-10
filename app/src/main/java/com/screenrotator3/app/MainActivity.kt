@@ -162,6 +162,14 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     private fun bindHeader() {
         binding.btnMenu.setOnClickListener { openSheet() }
+        // 缺权限时芯片本身就是第二入口：面板只在冷启动自动弹一次（savedInstanceState == null），
+        // 进程还活着时再进来不会重弹，用户得能从「未生效」这行字上找回那一步。
+        binding.chipMode.setOnClickListener {
+            if (!hasOverlayPermission()) {
+                it.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                openSheet()
+            }
+        }
     }
 
     private fun openSheet() {
@@ -230,6 +238,16 @@ class MainActivity : Activity(), SettingsSheet.Host {
     }
 
     override fun requestAddTile() = addQuickSettingTile()
+
+    /**
+     * 面板打开时把悬浮球收起，关掉再放回。
+     *
+     * 球是独立悬浮窗、永远浮在面板之上：它停在右边缘 45% 高度时，正好压住面板里
+     * 「通知栏控制条」那一行的开关，点下去弹出来的是罗盘，开关根本点不到。
+     */
+    override fun onSheetVisibilityChanged(visible: Boolean) {
+        RotationService.setBallSuppressed(visible)
+    }
 
     override fun themeMode(): ThemeMode = ThemePrefs.load(this)
 
@@ -470,11 +488,19 @@ class MainActivity : Activity(), SettingsSheet.Host {
             card.setActive(cardMode == mode && highlight, animate)
         }
 
-        binding.tvChip.text = when (state) {
-            ChipState.AUTO -> getString(R.string.status_auto)
-            ChipState.LOCKED -> getString(R.string.status_locked, getString(mode.labelRes))
-            ChipState.PENDING -> getString(R.string.status_pending, getString(mode.labelRes))
+        // 缺权限时「未生效」不是终点：芯片直接变成入口，点它展开面板（面板第一行就是去授权）
+        val needsPermission = state == ChipState.PENDING && !granted
+        binding.tvChip.text = when {
+            needsPermission ->
+                getString(R.string.status_pending_no_permission, getString(mode.labelRes))
+
+            state == ChipState.AUTO -> getString(R.string.status_auto)
+            state == ChipState.LOCKED -> getString(R.string.status_locked, getString(mode.labelRes))
+            else -> getString(R.string.status_pending, getString(mode.labelRes))
         }
+        binding.chipMode.isClickable = needsPermission
+        binding.chipMode.contentDescription =
+            if (needsPermission) getString(R.string.chip_permission_action) else null
         binding.tvChip.setTextColor(
             getColor(
                 when (state) {

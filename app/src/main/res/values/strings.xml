@@ -45,6 +45,9 @@
     <string name="status_locked">%1$s · Locked</string>
     <!-- A direction was picked, but the overlay is not holding it any more -->
     <string name="status_pending">%1$s · Not applied</string>
+    <!-- Same, but the cause is a missing overlay permission: the chip doubles as the entry -->
+    <string name="status_pending_no_permission">%1$s · Not applied — tap to allow</string>
+    <string name="chip_permission_action">Missing display over other apps permission. Tap to grant.</string>
 
     <string name="permission_title">Overlay permission missing</string>
     <string name="permission_desc">Allow display over other apps to lock the orientation</string>

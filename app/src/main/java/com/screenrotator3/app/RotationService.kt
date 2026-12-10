@@ -40,9 +40,13 @@ class RotationService : Service() {
     private var ballEnabled = false
     private var barEnabled = false
 
+    /** 面板等自家界面打开时临时摘掉球：球窗口浮在最上层，会吃掉面板上的点击。 */
+    private var ballSuppressed = false
+
     override fun onCreate() {
         super.onCreate()
         running = true
+        instance = this
         // applicationContext 未经任何包装，是干净 base；语言由 DisplayContext 重新算
         uiContext = DisplayContext.wrapLocale(applicationContext)
         overlay = OverlayController(this)
@@ -99,6 +103,7 @@ class RotationService : Service() {
 
     override fun onDestroy() {
         running = false
+        if (instance === this) instance = null
         overlay.detach()
         ball.detach()
         RotationRuntime.onReleased()
@@ -147,7 +152,22 @@ class RotationService : Service() {
         }
 
         ball.setMode(mode)
-        if (ballEnabled) {
+        syncBall()
+
+        updateNotification()
+        RotationTileService.requestRefresh(this)
+        sendBroadcast(Intent(ACTION_STATE_CHANGED).setPackage(packageName))
+    }
+
+    /**
+     * 按「用户要不要球 + 球是否被面板临时收起」同步悬浮球窗口。
+     *
+     * 收起时必须真的把窗口摘掉（[FloatingBallController.detach]），不能只把 View 设成 GONE：
+     * 窗口还在，落在它那 54dp 上的点击就仍会被它消费——真机上正是这样把「通知栏控制条」
+     * 的开关点成了罗盘。位置（贴哪边、多高）存在 controller 里，重新挂上会回到原处。
+     */
+    private fun syncBall() {
+        if (ballEnabled && !ballSuppressed) {
             if (!ball.isAttached && !ball.attach()) {
                 Log.w(TAG, "悬浮球创建失败，回退为关闭")
                 ballEnabled = false
@@ -156,10 +176,13 @@ class RotationService : Service() {
         } else {
             ball.detach()
         }
+    }
 
-        updateNotification()
-        RotationTileService.requestRefresh(this)
-        sendBroadcast(Intent(ACTION_STATE_CHANGED).setPackage(packageName))
+    /** 面板打开/关闭：临时收起或放回悬浮球。 */
+    private fun applyBallSuppressed(suppressed: Boolean) {
+        if (ballSuppressed == suppressed) return
+        ballSuppressed = suppressed
+        syncBall()
     }
 
     /** 移除悬浮窗、退出前台，交还系统决定方向。 */
@@ -366,6 +389,21 @@ class RotationService : Service() {
         private var running = false
 
         fun isRunning(): Boolean = running
+
+        /** 存活中的服务实例。摘球是同进程内的界面动作，直接调用，不必再走广播。 */
+        @Volatile
+        private var instance: RotationService? = null
+
+        /**
+         * 设置面板打开时临时收起悬浮球，关闭时放回。
+         *
+         * 球是独立窗口、浮在一切之上：它那 54dp 正好压住面板里的开关时，点击会被球吃掉
+         * （真机实测：点「通知栏控制条」开关弹出来的是罗盘，开关永远点不到）。
+         * 服务没在跑时没有任何球可收，直接忽略。
+         */
+        fun setBallSuppressed(suppressed: Boolean) {
+            instance?.applyBallSuppressed(suppressed)
+        }
 
         /**
          * 语言变化后同步常驻通知与通道文案。

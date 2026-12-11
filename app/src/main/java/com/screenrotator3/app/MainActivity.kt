@@ -15,7 +15,6 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.Icon
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -593,11 +592,9 @@ class MainActivity : Activity(), SettingsSheet.Host {
     }
 
     override fun openOverlaySettings() {
-        val intent = Intent(
-            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-            Uri.parse("package:$packageName")
-        )
-        runCatching { startActivity(intent) }
+        // 落点由 ROM 决定：MIUI / HyperOS 不认 package 数据，会落到「所有应用」总列表，
+        // 改用厂商入口直达本应用的权限页（见 OverlayPermissionPage）
+        OverlayPermissionPage.open(this)
     }
 
     private companion object {

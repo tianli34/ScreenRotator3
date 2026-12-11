@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
-import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
@@ -207,11 +206,8 @@ class TileMenuActivity : Activity() {
     }
 
     private fun openOverlaySettings() {
-        val intent = Intent(
-            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-            Uri.parse("package:$packageName")
-        )
-        runCatching { startActivity(intent) }
+        // 与主界面同一个落点策略：MIUI / HyperOS 上直达本应用权限页，其余 ROM 用原生 per-app
+        OverlayPermissionPage.open(this)
     }
 
     private companion object {

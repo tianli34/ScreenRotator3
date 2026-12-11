@@ -46,6 +46,24 @@
 2. 在主界面 Bento 卡片里选方向；也可以用下面三个系统级入口，不必回到本应用。
 3. 想让「通知栏控制条」常驻，打开右上角菜单 → 「通知栏控制条」把开关打开（见下）。
 
+### 悬浮窗权限页：直接落到本应用
+
+授权按钮打开的必须是**本应用的**那个开关页，不能把用户丢进「所有应用」的总列表里自己翻。
+
+原生写法 `Intent(ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$pkg"))` 在 AOSP 上直达，
+但落点由 ROM 决定：MIUI / HyperOS 的 SecurityCenter 接管了这个 action，**不看** package 数据，
+于是稳定落到总列表。系统没有更细的接口（悬浮窗权限也无法由应用自己授予），只能按 ROM 分流，
+见 `OverlayPermissionPage`：
+
+| 顺序 | 落点 | 适用 |
+|---|---|---|
+| 1 | `miui.intent.action.APP_PERM_EDITOR` + `extra_pkgname` | MIUI / HyperOS：本应用的权限管理页，悬浮窗开关就在这一页 |
+| 2 | 原生 per-app intent | 其余 ROM，以及未被解析的 MIUI 组件 |
+| 3 | 只带 action 的总列表 | 连 per-app 都不认的老 ROM，至少不会「点了没反应」 |
+
+每一档先 `resolveActivity` 判断接收者是否存在，再 `startActivity` 并吞掉 `SecurityException`：
+组件不存在（非 MIUI 上的常态）与「存在但没导出」都只是少一次便利，不该崩一次界面。
+
 ### 通知栏控制条：应用内一键开启
 
 控制条默认关闭，开关就是唯一入口，走的是一条直白的链路：

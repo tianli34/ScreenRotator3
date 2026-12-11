@@ -505,6 +505,10 @@ class MainActivity : Activity(), SettingsSheet.Host {
     private fun refresh(animate: Boolean) {
         val granted = hasOverlayPermission()
         val mode = RotationPrefs.load(this)
+        // 方向也可能从悬浮球 / 通知条 / 磁贴改过来，那时界面不会被重建、onResume 不会再走一遍。
+        // 界面若不跟着改请求，自己那条旧请求会把显示钉在原方向：真机实测「罗盘点自动」后
+        // 模式已是跟随系统、屏却仍是横屏，要等下次 resume 才归位。这里补一次同步。
+        syncRequestedOrientation()
         trackTransition(mode)
         val state = chipState(mode, granted)
         // 只有真的锁住了，才把卡片点亮；否则宁可留白，也不做“已生效”的假象

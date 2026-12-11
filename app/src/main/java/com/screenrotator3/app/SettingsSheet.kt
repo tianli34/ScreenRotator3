@@ -320,10 +320,16 @@ class SettingsSheet(
         }
     }
 
-    /** 位移与遮罩同步：面板往下走多少，背景就亮回多少。 */
+    /**
+     * 位移与遮罩同步：面板往下走多少，背景就亮回多少。
+     *
+     * 注意符号：窗口是 GRAVITY_BOTTOM，`LayoutParams.y` 是「相对重力的偏移」，
+     * 正数把窗口往上推、负数才往下走。这里 offset 一律是「向下为正」的手势距离，
+     * 落到窗口参数上要取负。
+     */
     private fun applyOffset(window: Window, panelHeight: Int, offset: Float) {
         val attrs = window.attributes
-        attrs.y = offset.toInt()
+        attrs.y = -offset.toInt()
         val progress = if (panelHeight > 0) (offset / panelHeight).coerceIn(0f, 1f) else 0f
         attrs.dimAmount = DIM_AMOUNT * (1f - progress)
         window.attributes = attrs

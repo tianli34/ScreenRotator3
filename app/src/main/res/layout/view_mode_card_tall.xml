@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     横屏下的「自动」卡片：一列大竖条。
-    内容是纵向居中（图标 → 名称 → 说明），勾选退到右上角，不参与居中的视觉重心。
+    内容是纵向居中（图标 → 名称 → 说明），选中态只靠整卡底色与文字反白传达。
 -->
 <merge xmlns:android="http://schemas.android.com/apk/res/android">
 
@@ -46,13 +46,5 @@
                 android:maxLines="2"
                 android:textSize="12sp" />
         </LinearLayout>
-
-        <ImageView
-            android:id="@+id/check"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:layout_gravity="top|end"
-            android:importantForAccessibility="no"
-            android:src="@drawable/ic_circle_outline" />
     </FrameLayout>
 </merge>

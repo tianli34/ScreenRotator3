@@ -43,12 +43,4 @@
             android:maxLines="2"
             android:textSize="12sp" />
     </LinearLayout>
-
-    <ImageView
-        android:id="@+id/check"
-        android:layout_width="22dp"
-        android:layout_height="22dp"
-        android:layout_marginStart="10dp"
-        android:importantForAccessibility="no"
-        android:src="@drawable/ic_circle_outline" />
 </merge>

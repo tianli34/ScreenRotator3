@@ -1,7 +1,6 @@
 package com.screenrotator3.app
 
 import android.content.Context
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
@@ -10,7 +9,6 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.animation.ValueAnimator
@@ -21,11 +19,12 @@ import android.view.animation.DecelerateInterpolator
  *
  * 三种形态共用一套状态绘制：
  * - 方形卡（2×2 网格）：图标在上、名称在下，整卡永远等边——高度由测量时按分到的宽度定死。
- * - 宽卡（竖屏下的自动）：图标块在左、文案居中、右侧勾选指示。
- * - 竖条（横屏下的自动）：纵向排布、撑满整列高度，图标更大，勾选退到右上角。
+ * - 宽卡（竖屏下的自动）：图标块在左、文案居中。
+ * - 竖条（横屏下的自动）：纵向排布、撑满整列高度，图标更大。
  *
  * 选中态不是简单的“换背景”，而是整卡填充主题色、图标与文字同步转白、
  * 并配合一层同色阴影做轻微发光，保证夜里一眼能看出当前锁在哪个方向。
+ * 三张卡都不再单独挂勾选图标，选中与否只看整卡底色。
  */
 class ModeCardView @JvmOverloads constructor(
     context: Context,
@@ -40,7 +39,6 @@ class ModeCardView @JvmOverloads constructor(
 
     /** 只有「自动」两种形态带说明文案；方向卡是方形卡，里面只有图标和名称。 */
     private var taglineView: TextView? = null
-    private var checkView: ImageView? = null
     private var glyphTile: FrameLayout? = null
     private var tileDrawable: GradientDrawable? = null
 
@@ -52,7 +50,6 @@ class ModeCardView @JvmOverloads constructor(
     private val cOnAccentSecondary = context.getColor(R.color.on_accent_secondary)
     private val cTextPrimary = context.getColor(R.color.text_primary)
     private val cTextSecondary = context.getColor(R.color.text_secondary)
-    private val cTextTertiary = context.getColor(R.color.text_tertiary)
 
     private var mode: RotationMode = RotationMode.AUTO
     private var progress = 0f
@@ -80,7 +77,6 @@ class ModeCardView @JvmOverloads constructor(
                 setPadding(context.dp(16), context.dp(14), context.dp(14), context.dp(14))
                 minimumHeight = context.dp(78)
                 LayoutInflater.from(context).inflate(R.layout.view_mode_card_wide, this, true)
-                checkView = findViewById<ImageView>(R.id.check)
                 glyphTile = findViewById<FrameLayout>(R.id.glyphTile).also { tile ->
                     tileDrawable = GradientDrawable().apply {
                         shape = GradientDrawable.RECTANGLE
@@ -97,7 +93,6 @@ class ModeCardView @JvmOverloads constructor(
                 setPadding(context.dp(14), context.dp(16), context.dp(14), context.dp(16))
                 minimumHeight = 0
                 LayoutInflater.from(context).inflate(R.layout.view_mode_card_tall, this, true)
-                checkView = findViewById(R.id.check)
             }
 
             else -> {
@@ -164,14 +159,6 @@ class ModeCardView @JvmOverloads constructor(
             val idle = blendColor(cSurface, cAccent, 0.16f)
             val selected = blendColor(cAccent, Color.WHITE, 0.24f)
             tile.setColor(blendColor(idle, selected, p))
-        }
-
-        checkView?.let { check ->
-            check.setImageResource(
-                if (p > 0.5f) R.drawable.ic_check_circle else R.drawable.ic_circle_outline
-            )
-            check.imageTintList =
-                ColorStateList.valueOf(blendColor(cTextTertiary, cOnAccent, p))
         }
 
         elevation = context.dp(10).toFloat() * p

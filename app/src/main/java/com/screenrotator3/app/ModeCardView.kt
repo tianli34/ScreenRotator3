@@ -20,7 +20,7 @@ import android.view.animation.DecelerateInterpolator
  * Bento 方向卡片。
  *
  * 三种形态共用一套状态绘制：
- * - 窄卡（2×2 网格）：图标在上、文案在下。
+ * - 方形卡（2×2 网格）：图标在上、名称在下，整卡永远等边——高度由测量时按分到的宽度定死。
  * - 宽卡（竖屏下的自动）：图标块在左、文案居中、右侧勾选指示。
  * - 竖条（横屏下的自动）：纵向排布、撑满整列高度，图标更大，勾选退到右上角。
  *
@@ -37,7 +37,9 @@ class ModeCardView @JvmOverloads constructor(
     private val tall: Boolean
     private lateinit var glyph: RotationGlyphView
     private lateinit var titleView: TextView
-    private lateinit var taglineView: TextView
+
+    /** 只有「自动」两种形态带说明文案；方向卡是方形卡，里面只有图标和名称。 */
+    private var taglineView: TextView? = null
     private var checkView: ImageView? = null
     private var glyphTile: FrameLayout? = null
     private var tileDrawable: GradientDrawable? = null
@@ -100,9 +102,9 @@ class ModeCardView @JvmOverloads constructor(
 
             else -> {
                 orientation = VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(context.dp(10), context.dp(16), context.dp(10), context.dp(14))
-                minimumHeight = context.dp(120)
+                // 方形卡：内容（图标 + 名称）在整块里居中，四边留同样的呼吸量
+                gravity = Gravity.CENTER
+                setPadding(context.dp(10), context.dp(10), context.dp(10), context.dp(10))
                 LayoutInflater.from(context).inflate(R.layout.view_mode_card, this, true)
             }
         }
@@ -118,13 +120,9 @@ class ModeCardView @JvmOverloads constructor(
         this.mode = mode
         glyph.mode = mode
         titleView.text = context.getString(mode.labelRes)
-        taglineView.text = context.getString(
-            when {
-                // 宽卡 / 竖条这两种「自动」形态横向或纵向空间都紧，说明文案另外写过
-                wide -> R.string.tagline_auto_wide
-                tall && mode.isAuto -> R.string.tagline_auto_tall
-                else -> mode.taglineRes
-            }
+        // 只有宽卡 / 竖条这两种「自动」形态有说明，且文案按空间另写过
+        taglineView?.text = context.getString(
+            if (wide) R.string.tagline_auto_wide else R.string.tagline_auto_tall
         )
         contentDescription = context.getString(mode.labelRes)
     }
@@ -158,7 +156,7 @@ class ModeCardView @JvmOverloads constructor(
         cardBackground.setStroke(context.dp(1), blendColor(cStroke, cAccent, p))
 
         titleView.setTextColor(blendColor(cTextPrimary, cOnAccent, p))
-        taglineView.setTextColor(blendColor(cTextSecondary, cOnAccentSecondary, p))
+        taglineView?.setTextColor(blendColor(cTextSecondary, cOnAccentSecondary, p))
         glyph.outlineColor = blendColor(cTextSecondary, cOnAccent, p)
         glyph.anchorColor = blendColor(cAccent, cOnAccent, p)
 
@@ -177,6 +175,30 @@ class ModeCardView @JvmOverloads constructor(
         }
 
         elevation = context.dp(10).toFloat() * p
+    }
+
+    /**
+     * 方形卡（2×2 网格里的四个方向）：高度直接取父布局分到的宽度，量出来就是正方形。
+     *
+     * 用测量而不是 `layout_height="match_parent"` + 代码回写 LayoutParams：
+     * 父布局是按权重分宽度的，回写高度会在“先量后改”的间隙里抖一帧；
+     * 在 onMeasure 里把高度当成既定值交上去，宽度一变（换手机、分屏、字体缩放）跟着变，且不会闪。
+     *
+     * 父布局已经把高度定死时（横屏那套 `match_parent` 的两行网格）就照父布局的来：
+     * 横屏右侧一列宽 ~70%、高只有两行，硬做成正方形会把卡片顶出屏幕。
+     */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val square = !wide && !tall &&
+            MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.EXACTLY
+        val side = MeasureSpec.getSize(widthMeasureSpec)
+        if (!square || side <= 0) {
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            return
+        }
+        super.onMeasure(
+            widthMeasureSpec,
+            MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY)
+        )
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {

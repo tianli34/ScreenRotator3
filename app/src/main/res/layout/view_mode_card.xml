@@ -3,17 +3,18 @@
 
     <com.screenrotator3.app.RotationGlyphView
         android:id="@+id/glyph"
-        android:layout_width="46dp"
-        android:layout_height="46dp"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
         android:layout_gravity="center_horizontal" />
 
-    <!-- 窄卡宽度只有 ~134dp：英文的 Reverse landscape 差点放不下，
-         让它自己缩字号（11–15sp）比截断成“Reverse landsc…”更体面 -->
+    <!-- 方形卡片里只有图标和名称：朝向由图标本身表达，再加一行「摄像头朝上」是重复。
+         英文的 Reverse landscape 在卡片宽度里放不下，所以让它自己缩字号（11–15sp），
+         比截断成“Reverse landsc…”更体面。 -->
     <TextView
         android:id="@+id/title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="10dp"
         android:autoSizeMaxTextSize="15sp"
         android:autoSizeMinTextSize="11sp"
         android:autoSizeStepGranularity="1sp"
@@ -23,14 +24,4 @@
         android:gravity="center"
         android:maxLines="1"
         android:textSize="15sp" />
-
-    <TextView
-        android:id="@+id/tagline"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
-        android:ellipsize="end"
-        android:gravity="center"
-        android:maxLines="1"
-        android:textSize="11sp" />
 </merge>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 悬浮选择窗里的一行：方向图标 + 名称/朝向 + 选中勾 -->
+<!-- 悬浮选择窗里的一行：方向图标 + 名称 + 选中勾（朝向由图标本身表达，不再配说明文案） -->
 <merge xmlns:android="http://schemas.android.com/apk/res/android">
 
     <FrameLayout
@@ -31,14 +31,6 @@
             android:fontFamily="sans-serif-medium"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
-
-        <TextView
-            android:id="@+id/tagline"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textColor="@color/text_secondary"
-            android:textSize="11sp" />
     </LinearLayout>
 
     <ImageView

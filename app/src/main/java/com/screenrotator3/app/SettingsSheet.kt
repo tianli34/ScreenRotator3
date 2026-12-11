@@ -28,7 +28,7 @@ import com.screenrotator3.app.databinding.DialogSettingsSheetBinding
  * 主界面唯一的「菜单」：贴底弹出的设置面板。
  *
  * 主界面只保留五个方向按钮，其余功能（权限、通知栏控制条、悬浮球、快捷设置磁贴、
- * 主题、说明）全部收进这里。面板是 [Dialog] 而不是全屏 Activity：
+ * 主题、语言）全部收进这里。面板是 [Dialog] 而不是全屏 Activity：
  * 它只服务主界面、不需要跨进程拉起，窗口本身就只有面板那么大，
  * 面板之外的点击由 WindowManager 判定为「窗口外」直接关闭，不必自己铺一层遮罩 View。
  *
@@ -245,7 +245,8 @@ class SettingsSheet(
     // ---------------------------------------------------------------- 下拉关闭
 
     /**
-     * 表头下拉 = 收回面板。横杠既然画成「能拖」的样子，就必须真的能拖。
+     * 顶部下拉 = 收回面板。横杠既然画成「能拖」的样子，就必须真的能拖。
+     * 起手区是横杠加下面那 12dp 留白（[R.id.dragZone]），不再是标题文字。
      *
      * 面板是贴底 Dialog，窗口高度就是面板高度、下边界压在屏幕底部：
      * 挪窗口会被 WindowManager 夹回去（往下没反应、往上倒是能动），所以挪的是面板本身，
@@ -266,8 +267,8 @@ class SettingsSheet(
         b.panel.setOnTouchListener { _, ev ->
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    // 只有从表头（横杠 + 标题）起手才算下拉，下面的滚动区域留给 ScrollView
-                    if (ev.y > b.header.bottom + activity.dp(8)) {
+                    // 只有从顶部（横杠 + 留白）起手才算下拉，下面的滚动区域留给 ScrollView
+                    if (ev.y > b.dragZone.bottom + activity.dp(10)) {
                         false
                     } else {
                         downRawY = ev.rawY

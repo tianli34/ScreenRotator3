@@ -32,7 +32,6 @@ class ModeMenuRow @JvmOverloads constructor(
     private val iconTile: FrameLayout
     private val glyph: RotationGlyphView
     private val titleView: TextView
-    private val taglineView: TextView
     private val checkView: ImageView
     private val tileDrawable = GradientDrawable()
 
@@ -58,7 +57,6 @@ class ModeMenuRow @JvmOverloads constructor(
         iconTile = findViewById(R.id.iconTile)
         glyph = findViewById(R.id.glyph)
         titleView = findViewById(R.id.title)
-        taglineView = findViewById(R.id.tagline)
         checkView = findViewById(R.id.check)
 
         tileDrawable.shape = GradientDrawable.RECTANGLE
@@ -67,14 +65,12 @@ class ModeMenuRow @JvmOverloads constructor(
     }
 
     /**
-     * 横屏时的紧凑形态：收起副标题、压低行高。
+     * 横屏时的紧凑形态：压低行高、缩小图标块。
      *
-     * 横屏可用高度只有 ~393dp，五行带副标题要 380dp 以上，最后一行会被推到折叠线以下，
-     * 用户得先滚动才知道还有「反向横屏」。收起朝向说明后 315dp 就能全部露出 ——
-     * 图标本身已经用摄像头锚点表达了朝向，副标题在这个尺寸下是冗余的。
+     * 横屏可用高度只有 ~393dp，五行要全部露出就不能给每行太多纵向空间；
+     * 行里本来只有图标和名称，收的只是留白，信息一点没丢。
      */
     fun useCompact(compact: Boolean) {
-        taglineView.visibility = if (compact) View.GONE else View.VISIBLE
         minimumHeight = context.dp(if (compact) 48 else 58)
         val vertical = context.dp(if (compact) 5 else 8)
         setPadding(context.dp(8), vertical, context.dp(10), vertical)
@@ -93,7 +89,6 @@ class ModeMenuRow @JvmOverloads constructor(
 
         glyph.mode = mode
         titleView.text = context.getString(mode.labelRes)
-        taglineView.text = context.getString(mode.taglineRes)
 
         val label = context.getString(mode.labelRes)
         contentDescription = if (active) {
@@ -107,7 +102,6 @@ class ModeMenuRow @JvmOverloads constructor(
         glyph.outlineColor = if (active) cOnAccent else cTextSecondary
         glyph.anchorColor = if (active) cOnAccent else cAccent
         titleView.setTextColor(if (active) cAccent else cTextPrimary)
-        taglineView.setTextColor(cTextSecondary)
         checkView.visibility = if (active) View.VISIBLE else View.GONE
     }
 

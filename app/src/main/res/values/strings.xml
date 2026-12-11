@@ -9,13 +9,10 @@
     <!-- Top-right menu: everything except the five orientation cards lives here -->
     <string name="menu_open">Open menu</string>
     <string name="menu_open_attention">Open menu, some settings need attention</string>
-    <string name="menu_title">Settings and shortcuts</string>
-    <string name="menu_subtitle">Orientation is on the main screen, the rest is here</string>
 
     <string name="section_shortcuts">Shortcuts</string>
     <string name="section_appearance">Appearance</string>
     <string name="section_language">Language</string>
-    <string name="section_about">About</string>
 
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
@@ -32,14 +29,9 @@
     <string name="mode_reverse_portrait">Reverse portrait</string>
     <string name="mode_reverse_landscape">Reverse landscape</string>
 
-    <string name="tagline_auto">System sensor</string>
     <string name="tagline_auto_wide">Lock released, follows how you hold it</string>
     <!-- Landscape turns Auto into a tall column, two lines at most -->
     <string name="tagline_auto_tall">Release the lock</string>
-    <string name="tagline_portrait">Camera up</string>
-    <string name="tagline_landscape">Camera left</string>
-    <string name="tagline_reverse_portrait">Camera down</string>
-    <string name="tagline_reverse_landscape">Camera right</string>
 
     <string name="status_auto">Following system</string>
     <string name="status_locked">%1$s · Locked</string>
@@ -71,8 +63,6 @@
     <string name="tile_menu_state_locked">%1$s locked · tap to switch</string>
     <string name="tile_menu_state_pending">%1$s not applied · tap to relock</string>
     <string name="tile_menu_row_selected">%1$s, selected</string>
-
-    <string name="hint">This tool asks the system to keep a screen orientation by holding a 1×1 fully transparent, non-touchable overlay window. Apps that force their own orientation, the lock screen and system UI may ignore it. Choosing Auto removes the window and returns orientation to the system.</string>
 
     <string name="toast_permission_required">Grant the display over other apps permission first</string>
     <string name="toast_theme_system">Theme: system</string>

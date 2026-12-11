@@ -21,33 +21,32 @@ enum class RotationMode(
     val key: String,
     val screenOrientation: Int?,
     @StringRes val labelRes: Int,
-    @StringRes val taglineRes: Int,
     val glyphRotation: Float,
     @DrawableRes val tileIconRes: Int
 ) {
     AUTO(
         "auto", null,
-        R.string.mode_auto, R.string.tagline_auto, 0f,
+        R.string.mode_auto, 0f,
         R.drawable.ic_phone_auto
     ),
     PORTRAIT(
         "portrait", ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
-        R.string.mode_portrait, R.string.tagline_portrait, 0f,
+        R.string.mode_portrait, 0f,
         R.drawable.ic_phone_portrait
     ),
     LANDSCAPE(
         "landscape", ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
-        R.string.mode_landscape, R.string.tagline_landscape, -90f,
+        R.string.mode_landscape, -90f,
         R.drawable.ic_phone_landscape
     ),
     REVERSE_PORTRAIT(
         "reverse_portrait", ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT,
-        R.string.mode_reverse_portrait, R.string.tagline_reverse_portrait, 180f,
+        R.string.mode_reverse_portrait, 180f,
         R.drawable.ic_phone_reverse_portrait
     ),
     REVERSE_LANDSCAPE(
         "reverse_landscape", ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE,
-        R.string.mode_reverse_landscape, R.string.tagline_reverse_landscape, 90f,
+        R.string.mode_reverse_landscape, 90f,
         R.drawable.ic_phone_reverse_landscape
     );
 

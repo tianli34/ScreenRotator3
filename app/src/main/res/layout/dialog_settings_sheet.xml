@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     主界面的唯一「菜单」：贴底弹出的设置面板。
-    面板只承担「方向按钮之外」的事——权限、三个系统级入口、外观和说明，
+    面板只承担「方向按钮之外」的事——权限、三个系统级入口、外观和语言，
     所以主界面可以退回到一屏五个方向。
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -24,33 +24,15 @@
         android:alpha="0.45"
         android:background="@drawable/bg_sheet_handle" />
 
-    <!-- 固定表头：面板内容再多也不让它滚走。不再放「完成」按钮 ——
+    <!-- 面板不再写标题：「设置与入口」「方向锁定在主界面」这类话对常来的人只是噪音，
+         横杠加面板本身已经说明了它是什么。顶部这一小段留白同时是下拉关闭的起手区
+         （见 SettingsSheet.bindDragToDismiss）。也不放「完成」按钮 ——
          贴底面板的关闭方式是「下拉 / 点面板外 / 返回键」，何况悬浮球常驻右上角，
-         按钮摆在那儿只会被它盖住一半。表头同时是下拉手势的起手区（见 SettingsSheet）。 -->
-    <LinearLayout
-        android:id="@+id/header"
+         按钮摆在那儿只会被它盖住一半。 -->
+    <View
+        android:id="@+id/dragZone"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
-        android:orientation="vertical">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="-0.01"
-            android:text="@string/menu_title"
-            android:textColor="@color/text_primary"
-            android:textSize="17sp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:text="@string/menu_subtitle"
-            android:textColor="@color/text_secondary"
-            android:textSize="11sp" />
-    </LinearLayout>
+        android:layout_height="12dp" />
 
     <com.screenrotator3.app.MaxHeightScrollView
         android:id="@+id/scroll"
@@ -221,26 +203,6 @@
                     style="@style/Widget.ScreenRotator.Segment"
                     android:text="@string/language_zh" />
             </LinearLayout>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:layout_marginTop="20dp"
-                android:letterSpacing="0.08"
-                android:text="@string/section_about"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/tvHint"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:lineSpacingExtra="3dp"
-                android:text="@string/hint"
-                android:textColor="@color/text_tertiary"
-                android:textSize="11sp" />
         </LinearLayout>
     </com.screenrotator3.app.MaxHeightScrollView>
 </LinearLayout>

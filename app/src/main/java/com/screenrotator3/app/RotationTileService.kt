@@ -81,8 +81,10 @@ class RotationTileService : TileService() {
         val holding = mode.isAuto || RotationRuntime.isHolding(mode)
         tile.state = if (holding && !mode.isAuto) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.label = ui.getString(R.string.tile_label)
-        // 副标题与主界面那颗状态胶囊同源（status_auto / status_locked / status_pending），
-        // 磁贴、主界面、磁贴弹出的选择窗三处对「已锁定 / 未生效」只有一种写法。
+        // 副标题与主界面那颗状态胶囊同源（status_auto / status_locked / status_pending）。
+        // 胶囊多一个 status_applying：点下去后屏幕要转一两百毫秒，主界面在宽限窗口内报
+        // 「正在切换」而不是「未生效」（见 MainActivity.trackTransition）。磁贴只在
+        // onStartListening 时刷新，看不到中间过程，所以这里不需要那一档。
         tile.subtitle = when {
             mode.isAuto -> ui.getString(R.string.status_auto)
             holding -> ui.getString(R.string.status_locked, ui.getString(mode.labelRes))

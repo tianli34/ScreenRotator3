@@ -17,6 +17,7 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
@@ -45,8 +46,21 @@ class MainActivity : Activity(), SettingsSheet.Host {
     private var lastState: ChipState? = null
     private var dotPulse: ObjectAnimator? = null
 
-    /** 顶部状态芯片表达的三种事实：跟随系统 / 真的锁住了 / 选了但没生效。 */
-    private enum class ChipState { AUTO, LOCKED, PENDING }
+    /** 上一次看到的模式，用来识别「方向刚被改了」，见 [trackTransition]。 */
+    private var lastSeenMode: RotationMode? = null
+
+    /** 宽限窗口的截止时刻（uptimeMillis）；窗口内还没落地就显示「正在切换」。 */
+    private var transitionUntil = 0L
+
+    private val transitionTimeout = Runnable { refresh(animate = true) }
+
+    /**
+     * 顶部状态芯片表达的四种事实：跟随系统 / 正在切换 / 真的锁住了 / 选了但没生效。
+     *
+     * [APPLYING] 与 [PENDING] 的区别只在一件事上是「还没到」还是「不会到」：
+     * 提交方向后约 200ms 内屏幕必然还在转，此时说「未生效」是在给用户下错的结论。
+     */
+    private enum class ChipState { AUTO, APPLYING, LOCKED, PENDING }
 
     private val stateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) = refresh(animate = true)
@@ -81,6 +95,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
             val pending = RotationMode.fromKey(key)
             binding.root.post {
                 RotationService.setMode(this, pending)
+                beginTransition()
                 refresh(animate = true)
             }
         }
@@ -91,6 +106,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
         intent.getStringExtra(RotationTileService.EXTRA_PENDING_MODE)?.let { key ->
             RotationService.setMode(this, RotationMode.fromKey(key))
             syncRequestedOrientation()
+            beginTransition()
             refresh(animate = true)
         }
     }
@@ -114,6 +130,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
     }
 
     override fun onDestroy() {
+        // 宽限窗口的定时刷新挂在根视图上，界面一走就必须摘掉，否则会拿死掉的 binding 再刷一次
+        runCatching { binding.root.removeCallbacks(transitionTimeout) }
         // Dialog 挂在 Activity 上，不主动收会漏窗
         sheet?.dismiss()
         sheet = null
@@ -213,6 +231,9 @@ class MainActivity : Activity(), SettingsSheet.Host {
         RotationService.setMode(this, mode)
         // 界面自己的方向请求同步跟上，避免界面与悬浮窗两个请求方互相顶回去
         syncRequestedOrientation()
+        // 重按同一张卡片也要重开宽限：看到「未生效」后再点一次是最常见的重试动作，
+        // 那一次的模式并没有变，靠 [trackTransition] 的「模式变了」判定是抓不到的
+        beginTransition()
         refresh(animate = true)
         binding.chipMode?.animate()?.scaleX(1.06f)?.scaleY(1.06f)?.setDuration(110)
             ?.withEndAction {
@@ -484,7 +505,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
     private fun refresh(animate: Boolean) {
         val granted = hasOverlayPermission()
         val mode = RotationPrefs.load(this)
-        val state = chipState(mode)
+        trackTransition(mode)
+        val state = chipState(mode, granted)
         // 只有真的锁住了，才把卡片点亮；否则宁可留白，也不做“已生效”的假象
         val highlight = mode.isAuto || state == ChipState.LOCKED
         for ((cardMode, card) in cards) {
@@ -500,6 +522,9 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
             state == ChipState.AUTO -> getString(R.string.status_auto)
             state == ChipState.LOCKED -> getString(R.string.status_locked, getString(mode.labelRes))
+            state == ChipState.APPLYING ->
+                getString(R.string.status_applying, getString(mode.labelRes))
+
             else -> getString(R.string.status_pending, getString(mode.labelRes))
         }
         binding.chipMode?.isClickable = needsPermission
@@ -509,6 +534,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
             getColor(
                 when (state) {
                     ChipState.AUTO -> R.color.text_secondary
+                    ChipState.APPLYING -> R.color.text_secondary
                     ChipState.LOCKED -> R.color.accent
                     ChipState.PENDING -> R.color.warn
                 }
@@ -533,11 +559,49 @@ class MainActivity : Activity(), SettingsSheet.Host {
      * 判定当前真实状态：偏好的模式 + 悬浮窗是否持有 + 屏幕实际朝向是否一致。
      *
      * 三者都成立才算「已锁定」；任一不成立就说明界面不能替系统答“已生效”。
+     *
+     * 但“还不成立”和“不会成立”要分开说：刚提交方向的那一两百毫秒里，服务还没来得及挂上
+     * 悬浮窗、系统也还没转完屏，三条一条都不成立。这段宽限窗口（[trackTransition]）里
+     * 报 [ChipState.APPLYING]，窗口过期仍不一致才落到 [ChipState.PENDING]。
+     *
+     * 缺权限是例外：那条路不会自己好起来，必须立刻把用户引到授权页
+     * （见 [refresh] 里的 `needsPermission`），所以不让它进宽限窗口。
      */
-    private fun chipState(mode: RotationMode): ChipState = when {
+    private fun chipState(mode: RotationMode, granted: Boolean): ChipState = when {
         mode.isAuto -> ChipState.AUTO
         RotationRuntime.isHolding(mode) && axisMatches(mode) -> ChipState.LOCKED
+        granted && SystemClock.uptimeMillis() < transitionUntil -> ChipState.APPLYING
         else -> ChipState.PENDING
+    }
+
+    /**
+     * 方向刚被改成新值：开一个宽限窗口。
+     *
+     * 从“提交方向”到“屏幕真的转过去”隔着两层异步：服务要先把 1×1 悬浮窗挂上，
+     * [RotationRuntime] 才认持有；系统还要走完旋转与 Activity 重建。这期间 [refresh] 被
+     * 同步调用（[pick] 里紧接着 [RotationService.setMode]），读到的事实必然全是旧的。
+     *
+     * 所以模式一变就记下起点，窗口内交给 [ChipState.APPLYING]；窗口到期再刷一次，
+     * 真没锁上才说“未生效”。窗口按模式变化触发而不是按点击触发，磁贴、通知栏控制条、
+     * 悬浮球改的方向因此走同一条路。
+     */
+    private fun trackTransition(mode: RotationMode) {
+        if (mode == lastSeenMode) return
+        lastSeenMode = mode
+        if (mode.isAuto) {
+            binding.root.removeCallbacks(transitionTimeout)
+            transitionUntil = 0L
+            return
+        }
+        beginTransition()
+    }
+
+    /** 从此刻起算 [TRANSITION_GRACE_MS] 的宽限；重复调用只顺延，不会叠出多个定时刷新。 */
+    private fun beginTransition() {
+        binding.root.removeCallbacks(transitionTimeout)
+        transitionUntil = SystemClock.uptimeMillis() + TRANSITION_GRACE_MS
+        // 多留 40ms：消息队列与 uptimeMillis 的时钟粒度不同，宁可晚一帧也不要提前落回否定
+        binding.root.postDelayed(transitionTimeout, TRANSITION_GRACE_MS + 40)
     }
 
     /** 屏幕当前实际是横还是竖（不考虑正反向，反向无法从 Configuration 区分）。 */
@@ -555,6 +619,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
             when (state) {
                 ChipState.LOCKED -> R.color.accent
                 ChipState.PENDING -> R.color.warn
+                ChipState.APPLYING -> R.color.text_tertiary
                 ChipState.AUTO -> R.color.text_tertiary
             }
         )
@@ -607,5 +672,11 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     private companion object {
         const val REQUEST_NOTIFICATIONS = 200
+
+        /**
+         * 提交方向后的宽限时长：要盖住「服务起步 → 挂上 1×1 悬浮窗 → 系统旋转 → 界面重建」，
+         * 超出这个窗口仍未锁定才判为未生效。真机实测整条链路在 200~500ms 内完成。
+         */
+        const val TRANSITION_GRACE_MS = 1200L
     }
 }

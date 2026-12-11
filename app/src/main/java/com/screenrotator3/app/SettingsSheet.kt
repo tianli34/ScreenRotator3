@@ -247,8 +247,8 @@ class SettingsSheet(
     /**
      * 表头下拉 = 收回面板。横杠既然画成「能拖」的样子，就必须真的能拖。
      *
-     * 面板是贴底 Dialog，窗口高度就是面板高度，所以下移的是**窗口**而不是面板 View：
-     * 只改 View 的 translationY 会被窗口边界裁掉，看不到滑出屏幕的过程。
+     * 面板是贴底 Dialog，窗口高度就是面板高度、下边界压在屏幕底部：
+     * 挪窗口会被 WindowManager 夹回去（往下没反应、往上倒是能动），所以挪的是面板本身，
      * 位移同时带着遮罩一起变淡，松手时按距离或速度决定「滑出去」还是「弹回来」。
      */
     private fun bindDragToDismiss(d: Dialog, b: DialogSettingsSheetBinding) {
@@ -290,7 +290,7 @@ class SettingsSheet(
                         dragging = true
                     }
                     offset = delta.coerceAtLeast(0f)
-                    applyOffset(window, b.panel.height, offset)
+                    applyOffset(window, b.panel, offset)
                     true
                 }
 
@@ -299,19 +299,19 @@ class SettingsSheet(
                     tracker.addMovement(ev)
                     tracker.computeCurrentVelocity(1000)
                     val flung = tracker.yVelocity > dismissVelocity
-                    val height = b.panel.height
+                    val height = b.panel.height.toFloat()
                     if (offset > dismissDistance || flung) {
-                        animateOffset(window, height, offset, height.toFloat(), 170L) {
+                        animateOffset(window, b.panel, offset, height, 170L) {
                             if (d.isShowing) d.dismiss()
                         }
                     } else {
-                        animateOffset(window, height, offset, 0f, 200L)
+                        animateOffset(window, b.panel, offset, 0f, 200L)
                     }
                     true
                 }
 
                 MotionEvent.ACTION_CANCEL -> {
-                    if (dragging) animateOffset(window, b.panel.height, offset, 0f, 200L)
+                    if (dragging) animateOffset(window, b.panel, offset, 0f, 200L)
                     true
                 }
 
@@ -323,21 +323,23 @@ class SettingsSheet(
     /**
      * 位移与遮罩同步：面板往下走多少，背景就亮回多少。
      *
-     * 注意符号：窗口是 GRAVITY_BOTTOM，`LayoutParams.y` 是「相对重力的偏移」，
-     * 正数把窗口往上推、负数才往下走。这里 offset 一律是「向下为正」的手势距离，
-     * 落到窗口参数上要取负。
+     * 移动的是面板 View 的 translationY，不是窗口的 [WindowManager.LayoutParams.y]。
+     * 窗口是 GRAVITY_BOTTOM 且高度只有面板那么高，下边界就压在屏幕底部：
+     * 往下挪窗口会被 WindowManager 夹回原位（实测纹丝不动），往上倒是能挪——
+     * 那正是「往下拖反而往上升」的由来。改挪面板，窗口不动，
+     * 面板超出窗口下沿的部分被裁掉，裁掉的正好是屏幕外的部分，观感就是滑下去。
      */
-    private fun applyOffset(window: Window, panelHeight: Int, offset: Float) {
+    private fun applyOffset(window: Window, panel: View, offset: Float) {
+        panel.translationY = offset
+        val progress = if (panel.height > 0) (offset / panel.height).coerceIn(0f, 1f) else 0f
         val attrs = window.attributes
-        attrs.y = -offset.toInt()
-        val progress = if (panelHeight > 0) (offset / panelHeight).coerceIn(0f, 1f) else 0f
         attrs.dimAmount = DIM_AMOUNT * (1f - progress)
         window.attributes = attrs
     }
 
     private fun animateOffset(
         window: Window,
-        panelHeight: Int,
+        panel: View,
         from: Float,
         to: Float,
         duration: Long,
@@ -347,7 +349,7 @@ class SettingsSheet(
         val animator = ValueAnimator.ofFloat(from, to).apply {
             this.duration = duration
             interpolator = DecelerateInterpolator()
-            addUpdateListener { applyOffset(window, panelHeight, it.animatedValue as Float) }
+            addUpdateListener { applyOffset(window, panel, it.animatedValue as Float) }
         }
         animator.addListener(object : AnimatorListenerAdapter() {
             private var canceled = false

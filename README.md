@@ -50,19 +50,27 @@
 
 授权按钮打开的必须是**本应用的**那个开关页，不能把用户丢进「所有应用」的总列表里自己翻。
 
-原生写法 `Intent(ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$pkg"))` 在 AOSP 上直达，
-但落点由 ROM 决定：MIUI / HyperOS 的 SecurityCenter 接管了这个 action，**不看** package 数据，
-于是稳定落到总列表。系统没有更细的接口（悬浮窗权限也无法由应用自己授予），只能按 ROM 分流，
-见 `OverlayPermissionPage`：
+先认清一个坑：HyperOS / MIUI 里有两个**互不相干**的开关。
+
+| 开关 | 读的是 | 本应用需要吗 |
+|---|---|---|
+| 设置 → 显示在其他应用的上层 →（本应用）「允许显示在其他应用的上层」 | `SYSTEM_ALERT_WINDOW`（appops） | **要**，`Settings.canDrawOverlays()` 查的就是它 |
+| 应用权限 → 其他权限 →「显示悬浮窗」 | 厂商自己的 `MIUIOP` | 不要：它开着，`canDrawOverlays()` 照样是 false |
+
+真机实测：`SYSTEM_ALERT_WINDOW=deny` 时「显示悬浮窗」仍是绿的，所以把用户送到后者
+（例如 `miui.intent.action.APP_PERM_EDITOR`）等于指错门 —— 开关点了也开不了悬浮窗。
+
+落点同样由 ROM 决定，按「最精确 → 兜底」逐档尝试，见 `OverlayPermissionPage`：
 
 | 顺序 | 落点 | 适用 |
 |---|---|---|
-| 1 | `miui.intent.action.APP_PERM_EDITOR` + `extra_pkgname` | MIUI / HyperOS：本应用的权限管理页，悬浮窗开关就在这一页 |
-| 2 | 原生 per-app intent | 其余 ROM，以及未被解析的 MIUI 组件 |
-| 3 | 只带 action 的总列表 | 连 per-app 都不认的老 ROM，至少不会「点了没反应」 |
+| 1 | `android.settings.MANAGE_APP_OVERLAY_PERMISSION` + `package:` | Settings 的应用级页面「允许显示在其他应用的上层」，只有本应用一个开关；HyperOS 3.0.5 实测直达 |
+| 2 | 原生 `ACTION_MANAGE_OVERLAY_PERMISSION` + `package:` | 老 AOSP 的等价写法；HyperOS 忽略 package 数据、落到总列表，所以排第二 |
+| 3 | 只带 action 的总列表 | 前两档都拉不起来时的兜底，至少不会「点了没反应」 |
 
-每一档先 `resolveActivity` 判断接收者是否存在，再 `startActivity` 并吞掉 `SecurityException`：
-组件不存在（非 MIUI 上的常态）与「存在但没导出」都只是少一次便利，不该崩一次界面。
+不先做 `resolveActivity` 预判：这几档都是隐式 intent，预判比 `startActivity` 更挑剔，
+误判成「没有接收者」会白白跳过一个能用的落点；改为直接拉、`runCatching` 吞掉
+`ActivityNotFoundException` / `SecurityException` 再换下一档。
 
 ### 通知栏控制条：应用内一键开启
 

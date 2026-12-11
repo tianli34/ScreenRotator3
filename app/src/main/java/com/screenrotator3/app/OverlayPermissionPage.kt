@@ -1,7 +1,6 @@
 package com.screenrotator3.app
 
 import android.app.Activity
-import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -9,64 +8,54 @@ import android.provider.Settings
 /**
  * 把用户送到「本应用的悬浮窗开关」那一页。
  *
- * 原生做法只有一个 intent：
- * `Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$pkg"))`。
- * 在 AOSP / Pixel / 大部分接近原生的 ROM 上它直达本应用的「显示在其他应用上层」开关页。
+ * 先分清两个容易混的权限 —— 它们是**两个独立开关，不能互相替代**：
  *
- * 问题出在 ROM 这一层：这个 action 的落点由系统设置决定，厂商可以改写。MIUI / HyperOS 的
- * SecurityCenter 接管了它，却**不看** intent 里的 package 数据，于是用户被丢进
- * 「所有应用」的总列表，得在一长串里自己翻到本应用 —— 这就是「不够精准」的来源。
- * 系统没有提供更细的原生接口（悬浮窗权限也无法由应用自己授予），只能按 ROM 分流。
+ * - `SYSTEM_ALERT_WINDOW`：系统设置里叫「显示在其他应用的上层」/「允许显示在其他应用的上层」。
+ *   这才是本应用那个 1×1 透明悬浮窗需要的东西，`Settings.canDrawOverlays()` 查的也是它。
+ * - MIUI / HyperOS「其他权限」里的「显示悬浮窗」（appops 里那条 `MIUIOP`）：厂商自己的一套开关，
+ *   跟前者无关。把它打开，`canDrawOverlays()` 依旧返回 false，悬浮窗照样创建失败。
+ *   真机实测：`SYSTEM_ALERT_WINDOW=deny` 时「显示悬浮窗」是绿的，两者各管各的。
  *
- * 因此这里按「最精确 → 最兜底」的顺序逐个尝试，第一个能落地的就停：
- * 1. MIUI / HyperOS：`miui.intent.action.APP_PERM_EDITOR` + `extra_pkgname`，
- *    落到本应用的权限管理页 —— 悬浮窗开关就在这一页里，不必在所有应用里找。
- *    这个组件只在 MIUI 系上存在，别的 ROM 上会被 [start] 直接跳过，所以不用先判断厂商。
- * 2. 原生 per-app：上面那条走不通时（非 MIUI、或厂商改了组件名）用回标准写法。
- * 3. 总列表：连 per-app 都不认的老 ROM，至少把人送到能开权限的地方，不能「点了没反应」。
+ * 所以落点必须是前者。哪怕要多点一层页面，也不能把人送到那个看起来很像、其实无关的开关上。
+ *
+ * 落点由 ROM 决定，按「最精确 → 兜底」逐个尝试，第一个能拉起的就停：
+ * 1. `android.settings.MANAGE_APP_OVERLAY_PERMISSION` + `package:` —— Settings 里应用级的那个页面
+ *    （标题「允许显示在其他应用的上层」），整个页面只有本应用这一个开关。这个 action 没有公开
+ *    常量，但 HyperOS 与较新的 AOSP Settings 都注册了它；真机实测（HyperOS 3.0.5）直达本应用。
+ * 2. 原生 `ACTION_MANAGE_OVERLAY_PERMISSION` + `package:` —— 老 AOSP 上的等价写法。
+ *    HyperOS 会忽略 package 数据、落到总列表，所以只能排在第二。
+ * 3. 只带 action 的总列表 —— 最后一档，至少把人送到能开权限的地方，不能「点了没反应」。
  */
 object OverlayPermissionPage {
 
-    /** 打开本应用的悬浮窗开关页；失败到最后一档都没有落点时返回 false。 */
+    /** 打开本应用的悬浮窗开关页；三档都拉不起来时返回 false。 */
     fun open(activity: Activity): Boolean {
-        for (intent in candidates(activity)) {
+        val pkg = activity.packageName
+        for (intent in candidates(pkg)) {
             if (start(activity, intent)) return true
         }
         return false
     }
 
-    private fun candidates(activity: Activity): List<Intent> = listOfNotNull(
-        // MIUI 的旧版本用 AppPermissionsEditorActivity，新版本（含 HyperOS）用 PermissionsEditorActivity。
-        // 两个类名都不存在的 ROM 上 resolveActivity 返回 null，会被跳过。
-        miuiEditor(activity, "com.miui.permcenter.permissions.PermissionsEditorActivity"),
-        miuiEditor(activity, "com.miui.permcenter.permissions.AppPermissionsEditorActivity"),
-        Intent(
-            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-            Uri.parse("package:${activity.packageName}")
-        ),
+    private fun candidates(pkg: String): List<Intent> = listOf(
+        Intent(ACTION_MANAGE_APP_OVERLAY_PERMISSION, Uri.parse("package:$pkg")),
+        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$pkg")),
         Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
     )
 
-    private fun miuiEditor(activity: Activity, className: String): Intent =
-        Intent(ACTION_MIUI_PERM_EDITOR).apply {
-            component = ComponentName(SECURITY_CENTER, className)
-            // MIUI 靠这个 extra 决定编辑哪个应用，少了它就只是打开一个空壳页面
-            putExtra(EXTRA_PKG_NAME, activity.packageName)
-        }
-
     /**
-     * 先问包管理器有没有接收者，再真正 startActivity。
+     * 直接 startActivity，失败就换下一档，不先做 resolveActivity 预判。
      *
-     * 两步都要：`resolveActivity` 挡掉「组件不存在」（非 MIUI 上的常态），
-     * `runCatching` 挡掉「存在但没导出 / 被策略拦下」（SecurityException），
-     * 两者都不能让异常冒到 UI 层 —— 跳设置失败只是少一次便利，不该崩一次界面。
+     * 预判在这种场景反而是风险：这几档都是隐式 intent，`resolveActivity` 对
+     * `CATEGORY_DEFAULT` 过滤器的匹配比 `startActivity` 更挑剔，一旦误判成「没有接收者」，
+     * 就会跳过一个本来能用的落点、直接掉到总列表。接收者不存在时抛的
+     * `ActivityNotFoundException`（非 HyperOS 上第一档的常态）与被策略拦下的 `SecurityException`
+     * 都只是少一次便利，吞掉即可，不该崩一次界面。
      */
-    private fun start(activity: Activity, intent: Intent): Boolean {
-        if (activity.packageManager.resolveActivity(intent, 0) == null) return false
-        return runCatching { activity.startActivity(intent) }.isSuccess
-    }
+    private fun start(activity: Activity, intent: Intent): Boolean =
+        runCatching { activity.startActivity(intent) }.isSuccess
 
-    private const val ACTION_MIUI_PERM_EDITOR = "miui.intent.action.APP_PERM_EDITOR"
-    private const val SECURITY_CENTER = "com.miui.securitycenter"
-    private const val EXTRA_PKG_NAME = "extra_pkgname"
+    /** Settings 的应用级覆盖层页。没有公开常量，AOSP 与 HyperOS 的清单里都是这个字符串。 */
+    private const val ACTION_MANAGE_APP_OVERLAY_PERMISSION =
+        "android.settings.MANAGE_APP_OVERLAY_PERMISSION"
 }

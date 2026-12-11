@@ -206,7 +206,7 @@ class TileMenuActivity : Activity() {
     }
 
     private fun openOverlaySettings() {
-        // 与主界面同一个落点策略：MIUI / HyperOS 上直达本应用权限页，其余 ROM 用原生 per-app
+        // 与主界面同一个落点策略，见 OverlayPermissionPage
         OverlayPermissionPage.open(this)
     }
 

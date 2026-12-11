@@ -592,8 +592,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
     }
 
     override fun openOverlaySettings() {
-        // 落点由 ROM 决定：MIUI / HyperOS 不认 package 数据，会落到「所有应用」总列表，
-        // 改用厂商入口直达本应用的权限页（见 OverlayPermissionPage）
+        // 落点由 ROM 决定：HyperOS 会忽略原生 intent 里的 package 数据、落到「所有应用」总列表，
+        // 所以按 ROM 逐档找精确落点（见 OverlayPermissionPage）
         OverlayPermissionPage.open(this)
     }
 

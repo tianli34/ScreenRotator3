@@ -84,9 +84,11 @@
     *   *横屏 / 反向横屏时*：左侧 1 个大竖条（自动，占宽约 30%） + 右侧 2×2 网格（占宽约 70%）。
 
 > **落地修订（已实现）**：横屏这套排布落在 `res/layout-land/activity_main.xml`，竖屏仍是默认的
-> `res/layout/activity_main.xml`；五个 ID 在两份布局里完全一致，`MainActivity` 与 viewBinding
-> 一行都不用改。「自动」在横屏用 `ModeCardView` 的第三种形态 `app:cardTall="true"`：图标放大到
-> 64dp、文案在下方居中、勾选退到右上角，与竖屏的宽卡（`cardWide`）共用同一套状态绘制。
+> `res/layout/activity_main.xml`。横屏**只保留五张方向卡片**：标题、状态胶囊、右上角菜单都不显示，
+> 高度全部让给卡片；因此两份布局的 ID 不再完全一致，`header` 及其子视图只在竖屏布局里存在，
+> `MainActivity` 对这些字段统一按可空（`?.`）访问。
+> 「自动」在横屏用 `ModeCardView` 的第三种形态 `app:cardTall="true"`：图标放大到
+> 64dp、文案在下方居中，与竖屏的宽卡（`cardWide`）共用同一套状态绘制。
 > 两列都用权重吃满 `fillViewport` 撑出来的剩余高度，五张卡片一屏全见，实测不出现滚动。
 
 ### 总结建议

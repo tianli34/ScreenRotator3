@@ -33,6 +33,9 @@ import com.screenrotator3.app.databinding.ActivityMainBinding
  *
  * 方向按钮是这一屏唯一的操作，其余所有功能（权限、通知栏控制条、悬浮球、磁贴、
  * 主题、说明）都收在右上角菜单里（见 [SettingsSheet]）。
+ *
+ * 横屏（`layout-land`）刻意只有五张卡片：标题、状态胶囊、菜单都不出现，
+ * 所以下面所有对 header 子视图的引用都按可空处理——横屏时它们为 null。
  */
 class MainActivity : Activity(), SettingsSheet.Host {
 
@@ -160,10 +163,11 @@ class MainActivity : Activity(), SettingsSheet.Host {
     }
 
     private fun bindHeader() {
-        binding.btnMenu.setOnClickListener { openSheet() }
+        // 横屏只有卡片，标题行整个不存在：这里以及 refresh / pick 里一并对 null 免疫
+        binding.btnMenu?.setOnClickListener { openSheet() }
         // 缺权限时芯片本身就是第二入口：面板只在冷启动自动弹一次（savedInstanceState == null），
         // 进程还活着时再进来不会重弹，用户得能从「未生效」这行字上找回那一步。
-        binding.chipMode.setOnClickListener {
+        binding.chipMode?.setOnClickListener {
             if (!hasOverlayPermission()) {
                 it.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
                 openSheet()
@@ -172,7 +176,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
     }
 
     private fun openSheet() {
-        binding.btnMenu.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+        (binding.btnMenu ?: binding.root).performHapticFeedback(HapticFeedbackConstants.CONFIRM)
         if (sheet == null) sheet = SettingsSheet(this, this)
         sheet?.show()
     }
@@ -210,11 +214,11 @@ class MainActivity : Activity(), SettingsSheet.Host {
         // 界面自己的方向请求同步跟上，避免界面与悬浮窗两个请求方互相顶回去
         syncRequestedOrientation()
         refresh(animate = true)
-        binding.chipMode.animate().scaleX(1.06f).scaleY(1.06f).setDuration(110)
-            .withEndAction {
-                binding.chipMode.animate().scaleX(1f).scaleY(1f).setDuration(140).start()
+        binding.chipMode?.animate()?.scaleX(1.06f)?.scaleY(1.06f)?.setDuration(110)
+            ?.withEndAction {
+                binding.chipMode?.animate()?.scaleX(1f)?.scaleY(1f)?.setDuration(140)?.start()
             }
-            .start()
+            ?.start()
     }
 
     // ---------------------------------------------------------------- 菜单里的事
@@ -488,8 +492,9 @@ class MainActivity : Activity(), SettingsSheet.Host {
         }
 
         // 缺权限时「未生效」不是终点：芯片直接变成入口，点它展开面板（面板第一行就是去授权）
+        // 横屏没有这一行，以下全部走可空调用。
         val needsPermission = state == ChipState.PENDING && !granted
-        binding.tvChip.text = when {
+        binding.tvChip?.text = when {
             needsPermission ->
                 getString(R.string.status_pending_no_permission, getString(mode.labelRes))
 
@@ -497,10 +502,10 @@ class MainActivity : Activity(), SettingsSheet.Host {
             state == ChipState.LOCKED -> getString(R.string.status_locked, getString(mode.labelRes))
             else -> getString(R.string.status_pending, getString(mode.labelRes))
         }
-        binding.chipMode.isClickable = needsPermission
-        binding.chipMode.contentDescription =
+        binding.chipMode?.isClickable = needsPermission
+        binding.chipMode?.contentDescription =
             if (needsPermission) getString(R.string.chip_permission_action) else null
-        binding.tvChip.setTextColor(
+        binding.tvChip?.setTextColor(
             getColor(
                 when (state) {
                     ChipState.AUTO -> R.color.text_secondary
@@ -516,8 +521,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
         // 菜单里「有事要处理」时，按钮上点一个小圆点，否则功能被收起来就等于被藏起来了
         val attention = !granted || (NotificationBarPrefs.isEnabled(this) && !notificationBarOn())
-        binding.menuBadge.visibility = if (attention) View.VISIBLE else View.GONE
-        binding.btnMenu.contentDescription = getString(
+        binding.menuBadge?.visibility = if (attention) View.VISIBLE else View.GONE
+        binding.btnMenu?.contentDescription = getString(
             if (attention) R.string.menu_open_attention else R.string.menu_open
         )
 
@@ -544,6 +549,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     private fun updateChipDot(state: ChipState) {
         dotPulse?.cancel()
+        // 横屏没有状态胶囊，这里直接收尾
+        val dot = binding.chipDot ?: return
         val color = getColor(
             when (state) {
                 ChipState.LOCKED -> R.color.accent
@@ -551,13 +558,13 @@ class MainActivity : Activity(), SettingsSheet.Host {
                 ChipState.AUTO -> R.color.text_tertiary
             }
         )
-        binding.chipDot.background = GradientDrawable().apply {
+        dot.background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
             setColor(color)
         }
-        binding.chipDot.alpha = 1f
+        dot.alpha = 1f
         if (state == ChipState.LOCKED) {
-            dotPulse = ObjectAnimator.ofFloat(binding.chipDot, View.ALPHA, 1f, 0.35f).apply {
+            dotPulse = ObjectAnimator.ofFloat(dot, View.ALPHA, 1f, 0.35f).apply {
                 duration = 900
                 repeatMode = ObjectAnimator.REVERSE
                 repeatCount = ObjectAnimator.INFINITE
@@ -569,7 +576,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
     // ---------------------------------------------------------------- 杂项
 
     private fun playEntrance() {
-        val views = listOf(
+        // 横屏没有标题行（binding.header == null），这里按实际存在的视图播放入场
+        val views = listOfNotNull(
             binding.header,
             binding.cardAuto,
             binding.cardPortrait,

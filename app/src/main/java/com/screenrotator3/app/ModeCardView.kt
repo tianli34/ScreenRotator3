@@ -186,9 +186,16 @@ class ModeCardView @JvmOverloads constructor(
      *
      * 父布局已经把高度定死时（横屏那套 `match_parent` 的两行网格）就照父布局的来：
      * 横屏右侧一列宽 ~70%、高只有两行，硬做成正方形会把卡片顶出屏幕。
+     *
+     * 判据必须看 `layout_height`，不能只看本轮 heightMeasureSpec：横屏外层也是 `ScrollView`，
+     * 首轮按 UNSPECIFIED 往下量，`match_parent` 的卡拿到的同样是 UNSPECIFIED。若此时按宽度
+     * 量成正方形，内容高度会从屏幕高一路涨到两排正方形之和，`fillViewport` 便不再重测，
+     * 结果第二排整排掉到屏幕外（真机 1080×2400 横屏实测）。
+     * 「高度由内容决定」= 布局里声明的是 wrap_content，这一点与测量轮次无关。
      */
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val square = !wide && !tall &&
+        val heightDeclaredByContent = layoutParams?.height == LayoutParams.WRAP_CONTENT
+        val square = !wide && !tall && heightDeclaredByContent &&
             MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.EXACTLY
         val side = MeasureSpec.getSize(widthMeasureSpec)
         if (!square || side <= 0) {

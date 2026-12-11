@@ -18,7 +18,7 @@
 
 - 上一版修掉的 P1（横屏第二排掉出屏幕）**没有回归**；本轮三项新改动全部按预期工作。
 - 本轮新发现 **1 个 P1**（非主界面入口切「自动」时界面方向不释放），已在代码里修掉并在真机复验。
-- 另有 3 条 P2、2 条 P3，均不阻断上线。
+- 另有 2 条 P2、3 条 P3，均不阻断上线。原列的「英文 + 1.3 字号文字溢出」经复核为**误判，已撤回**（见第五节）。
 
 **上线前必须先解决一件事**：本地 `main` 与 `origin/main` 已分叉（本地 3 ahead / 3 behind），两个分支上是**两套互相冲突的横屏设计**（本地 c694b1c「横屏只留五张卡」vs 远端 2945762/5fb963 «双栏 + 标题竖排»）。push 被拒，未强推、未 merge，等拍板。
 
@@ -89,17 +89,26 @@ trackTransition(mode)
 | 缺权限冷/热启动 | 冷启动自动弹面板；热启动胶囊「竖屏 · 未生效，点此授权」，`chipMode` `clickable=true`、`content-desc=缺少悬浮窗权限，点按打开设置`，点它弹面板 | `F33_noperm_cold.png`、`F37_hot.xml`、`F38_chip_tap.xml` |
 | 「去授权」落点 | 本机落到 `Settings$OverlaySettingsActivity`（应用总列表） | `F39_perm_page.png` |
 | 深色主题 | 整屏转深色、对比度正常、toast「主题：深色」 | `F26_dark_s.jpg` |
-| 英文界面 | 文案完整（Auto / Portrait / Reverse portrait / Landscape / Reverse landscape），无截断（1.0 字号） | `F27_en.png` |
-| 1.3 倍字号 | 中文竖屏/横屏都不截断；英文横屏正常（见 P2-1 英文竖屏） | `F29_en_font13_land_s.jpg` |
+| 英文界面 | 文案完整（Auto / Portrait / Reverse portrait / Landscape / Reverse landscape），无截断 | `F27_en.png` |
+| 1.3 倍字号 | 中文竖屏/横屏都不截断；英文竖屏/横屏同样完整（文字右边界 984/997 ≤ 卡片 1025） | `F29_en_font13_land_s.jpg`、`H4_en13_noball.png` |
 | 稳定性 | `logcat -b crash` 为空、无 ANR、无窗口泄漏（AUTO+全关时窗口 0）；PSS 89 MB | dumpsys |
 
 ---
 
 ## 五、遗留问题（不阻断）
 
-### P2-1 英文 + 1.3 倍字号，竖屏「Reverse portrait」溢出卡片
+### ~~P2-1 英文 + 1.3 倍字号，竖屏「Reverse portrait」溢出卡片~~ —— 误判，已撤回
 
-竖屏卡片宽 468px，1.3 倍字号下该文案超出卡片右边界被裁（`F28_en_font13_s.jpg`）。横屏卡片更宽，同场景正常；1.0 字号下也正常。建议给卡片标签加 `maxLines=1` + `ellipsize`，或按字号缩字/换行。
+初版结论写成「文字超出卡片被裁」，**复核后不成立**。当时悬浮球是开着的，球窗口（x 920–1069）正好压在卡片（x 557–1025）右侧，把文案尾巴遮住了，截图里看起来像「Reverse portrai」。
+
+复验（关掉悬浮球，英文 + 1.3 字号，真机）：
+
+| 文案 | 文字右边界 | 卡片右边界 | 结果 |
+|---|---|---|---|
+| Reverse portrait | 984 | 1025 | 完整，余 41px |
+| Reverse landscape | 997 | 1025 | 完整，余 28px |
+
+`H4_en13_noball.png` / `H5_en13_noball.xml`：四个英文标签全部完整、都在卡片内，不需要加 ellipsize。**这条不是缺陷。**
 
 ### P2-2 通知控制条折叠态仍没有标题，只有五个图标
 
@@ -139,5 +148,6 @@ trackTransition(mode)
 - 权限：`F33_noperm_cold` / `F37_hot.xml` / `F38_chip_tap.xml` / `F39_perm_page`
 - 首启：`F46_fresh`
 - 主题语言字号：`F26_dark_s.jpg` / `F27_en` / `F28_en_font13_s.jpg` / `F29_en_font13_land_s.jpg`
+- 误判复核（关悬浮球后重测英文 + 1.3）：`H4_en13_noball.png` / `H5_en13_noball.xml`
 - 跨应用：`F11e_chrome_s.jpg` / `G5_browser.png`
 - 最终状态：`G8_final.xml`（竖屏锁定、控制条关、悬浮球关、权限 allow）

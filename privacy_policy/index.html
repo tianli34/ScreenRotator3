@@ -15,7 +15,7 @@
 </head>
 <body>
   <h1>Privacy Policy</h1>
-  <p class="updated">App: Screen Rotation (com.screenrotator3.app)<br>Developer: MintLeaf Studio<br>Last updated: November 21, 2026</p>
+  <p class="updated">App: Screen Rotation (com.screenrotator3.app)<br>Developer: MintLeaf Studio<br>Last updated: December 13, 2026</p>
 
   <p>This Privacy Policy explains how Screen Rotation ("the App") handles information when you use it. We designed the App to work entirely on your device and to collect as little information as possible.</p>
 
@@ -23,8 +23,14 @@
   <p>The App does not collect, store, or transmit any personal data or personally identifiable information. It does not require an account, login, or registration.</p>
   <p>The App only uses the device's orientation and display settings that are necessary to provide its core function. These settings are processed locally on your device and are not sent to us or to any third party.</p>
 
-  <h2>2. Permissions</h2>
-  <p>The App may request the "WRITE_SETTINGS" or related system settings permission solely to change the screen orientation. This permission is used only for that purpose, and no device state is uploaded or shared.</p>
+  <h2>2. Permissions and System Access</h2>
+  <p>The App asks for the following system access, and only to serve its single purpose — keeping the screen in the orientation you choose:</p>
+  <ul>
+    <li><strong>Display over other apps</strong> (SYSTEM_ALERT_WINDOW): the App attaches a 1×1 pixel, fully transparent window that cannot be touched or focused. The orientation setting of that window is what asks the system to rotate the screen, and it must stay attached while you use other apps.</li>
+    <li><strong>Foreground service</strong> (type <code>specialUse</code>) with an ongoing notification: keeps that window attached while you are in other apps. The notification is always visible, and it always offers a way to stop the service.</li>
+    <li><strong>Notifications</strong> (Android 13 and later): used solely for the ongoing notification described above.</li>
+  </ul>
+  <p>These permissions are used only for orientation control. The App does not capture or record the screen, does not read or inject input, does not remap coordinates, does not use an accessibility service, and does not access your files, contacts, location, camera or microphone. All processing happens locally on your device.</p>
 
   <h2>3. Ads and Analytics</h2>
   <p>The App contains no advertisements and no third-party advertising SDKs. We do not use analytics services that identify you or track your activity across apps or websites.</p>

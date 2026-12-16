@@ -64,6 +64,19 @@
     </style>
 
     <!--
+        首次启动的隐私政策弹窗：居中的普通 Dialog，背景透明、卡片本身画圆角，
+        必须二选一才能继续（不可点外部 / 返回键取消）。
+    -->
+    <style name="Theme.ScreenRotator.Privacy" parent="Theme.ScreenRotator">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.5</item>
+    </style>
+
+    <!--
         设置面板里的三段选择器（外观 / 语言共用）。
         选中态由代码渲染（整块填主题色），这里只管尺寸与未选中时的文字颜色。
         maxLines=1 + ellipsize：英文标签（English / 简体中文）比中文长，宁可省略也不能把行撑高。

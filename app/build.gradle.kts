@@ -20,7 +20,7 @@ android {
         // 目标方案只面向 Android 12（API 31）及以上
         minSdk = 31
         targetSdk = 36
-        versionCode = 3
+        versionCode = 4
         versionName = "1.0"
     }
 

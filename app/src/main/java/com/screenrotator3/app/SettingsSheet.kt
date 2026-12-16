@@ -58,6 +58,7 @@ class SettingsSheet(
         fun applyTheme(mode: ThemeMode)
         fun language(): AppLanguage
         fun applyLanguage(language: AppLanguage)
+        fun openPrivacyPolicy()
     }
 
     private var dialog: Dialog? = null
@@ -171,6 +172,16 @@ class SettingsSheet(
             activity.getString(R.string.row_tile_sub)
         )
         b.rowTile.useAction(activity.getString(R.string.row_tile_action)) { host.requestAddTile() }
+
+        b.rowPrivacy.configure(
+            R.drawable.ic_more,
+            activity.getString(R.string.privacy_row_title),
+            activity.getString(R.string.privacy_row_sub)
+        )
+        b.rowPrivacy.useAction(activity.getString(R.string.privacy_reopen)) {
+            dismiss()
+            host.openPrivacyPolicy()
+        }
 
         b.btnGrant.setOnClickListener {
             host.openOverlaySettings()

@@ -203,6 +203,14 @@
                     style="@style/Widget.ScreenRotator.Segment"
                     android:text="@string/language_zh" />
             </LinearLayout>
+
+            <!-- 隐私政策常驻入口：商店要求主界面 ≤4 次点击可达。
+                 菜单（1 次）→ 本行（2 次）→ 全文弹窗，满足要求。 -->
+            <com.screenrotator3.app.EntryRowView
+                android:id="@+id/rowPrivacy"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp" />
         </LinearLayout>
     </com.screenrotator3.app.MaxHeightScrollView>
 </LinearLayout>

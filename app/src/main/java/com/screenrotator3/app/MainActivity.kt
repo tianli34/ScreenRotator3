@@ -43,6 +43,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
     private lateinit var binding: ActivityMainBinding
     private val cards = LinkedHashMap<RotationMode, ModeCardView>()
     private var sheet: SettingsSheet? = null
+    private var privacyDialog: PrivacyDialog? = null
     private var lastState: ChipState? = null
     private var dotPulse: ObjectAnimator? = null
 
@@ -83,6 +84,19 @@ class MainActivity : Activity(), SettingsSheet.Host {
         bindCards()
         bindHeader()
 
+        // 国内商店（应用宝）要求首次启动先弹隐私政策、明确同意后才能继续。
+        // 同意之前不申请任何权限、不拉起服务；这套启动逻辑统一放进 onConsentReady。
+        if (!PrivacyConsent.isAccepted(this)) {
+            privacyDialog = PrivacyDialog(this).also {
+                it.show(review = false, onAgree = { onConsentReady(savedInstanceState) })
+            }
+        } else {
+            onConsentReady(savedInstanceState)
+        }
+    }
+
+    /** 隐私政策被接受（或此前已接受）之后，才执行的启动逻辑。 */
+    private fun onConsentReady(savedInstanceState: Bundle?) {
         if (savedInstanceState == null) {
             playEntrance()
             // 缺悬浮窗权限时，过去靠顶部横幅提示；现在它就是菜单里的第一行，
@@ -135,6 +149,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
         // Dialog 挂在 Activity 上，不主动收会漏窗
         sheet?.dismiss()
         sheet = null
+        privacyDialog?.dismiss()
+        privacyDialog = null
         super.onDestroy()
     }
 
@@ -287,6 +303,14 @@ class MainActivity : Activity(), SettingsSheet.Host {
         ThemeMode.SYSTEM -> R.string.toast_theme_system
         ThemeMode.LIGHT -> R.string.toast_theme_light
         ThemeMode.DARK -> R.string.toast_theme_dark
+    }
+
+    /** 菜单里的「隐私政策」常驻入口：以再次查看模式打开全文（不重走首次征询流程）。 */
+    override fun openPrivacyPolicy() {
+        privacyDialog?.dismiss()
+        privacyDialog = PrivacyDialog(this).also {
+            it.show(review = true, onAgree = {})
+        }
     }
 
     override fun language(): AppLanguage = LanguagePrefs.load(this)

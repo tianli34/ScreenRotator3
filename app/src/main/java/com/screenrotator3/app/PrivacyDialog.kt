@@ -6,6 +6,7 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.WindowManager
 import com.screenrotator3.app.databinding.DialogPrivacyBinding
 
@@ -39,8 +40,9 @@ class PrivacyDialog(private val activity: Activity) {
 
         val d = Dialog(activity, R.style.Theme_ScreenRotator_Privacy).apply {
             setContentView(b.root)
-            setCancelable(false)
-            setCanceledOnTouchOutside(false)
+            // 首次征询模式：不可取消；已同意后的「查看」模式允许返回键 / 点外部关闭
+            setCancelable(review)
+            setCanceledOnTouchOutside(review)
         }
         dialog = d
 
@@ -62,10 +64,21 @@ class PrivacyDialog(private val activity: Activity) {
         }
         b.btnDecline.setOnClickListener {
             // 不同意：干净退出，不落任何「已同意」标记，下次启动会再次征询
-            d.dismiss()
-            activity.finish()
-            android.os.Process.killProcess(android.os.Process.myPid())
-            kotlin.system.exitProcess(0)
+            exitApp(activity)
+        }
+
+        if (!review) {
+            // 应用宝审核明确要求：首次隐私弹窗按返回键绝不能落到主页。
+            // 系统返回键（含 Android 13+ 手势返回 / Android 15+ 预测性返回）在这里统一吞掉并按「不同意」处理：
+            // 直接退出应用，不写同意标记；只有点「同意并继续」才进入主界面。
+            d.setOnKeyListener { _, keyCode, event ->
+                if (keyCode == KeyEvent.KEYCODE_BACK) {
+                    if (event.action == KeyEvent.ACTION_UP) exitApp(activity)
+                    true
+                } else {
+                    false
+                }
+            }
         }
 
         d.setOnDismissListener {
@@ -91,5 +104,17 @@ class PrivacyDialog(private val activity: Activity) {
 
     fun dismiss() {
         dialog?.dismiss()
+    }
+
+    companion object {
+        /**
+         * 未同意隐私政策时的退出路径：按「不同意并退出」处理，不写同意标记，
+         * 下次启动仍会先弹隐私弹窗。返回键与「不同意并退出」按钮共用。
+         */
+        fun exitApp(activity: Activity) {
+            activity.finishAffinity()
+            android.os.Process.killProcess(android.os.Process.myPid())
+            kotlin.system.exitProcess(0)
+        }
     }
 }

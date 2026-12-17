@@ -87,12 +87,37 @@ class MainActivity : Activity(), SettingsSheet.Host {
         // 国内商店（应用宝）要求首次启动先弹隐私政策、明确同意后才能继续。
         // 同意之前不申请任何权限、不拉起服务；这套启动逻辑统一放进 onConsentReady。
         if (!PrivacyConsent.isAccepted(this)) {
-            privacyDialog = PrivacyDialog(this).also {
-                it.show(review = false, onAgree = { onConsentReady(savedInstanceState) })
-            }
+            showPrivacyGate(savedInstanceState)
         } else {
             onConsentReady(savedInstanceState)
         }
+    }
+
+    /**
+     * 展示首次隐私征询弹窗。未同意期间它必须始终存在，不能被返回键、点外部或
+     * 任何系统路径绕过去直接看到主页（应用宝审核驳回项）。
+     */
+    private fun showPrivacyGate(savedInstanceState: Bundle?) {
+        privacyDialog = PrivacyDialog(this).also {
+            it.show(review = false, onAgree = { onConsentReady(savedInstanceState) })
+        }
+    }
+
+    /**
+     * 未同意隐私政策前按返回键：按「不同意并退出」处理，绝不交给默认实现去 finish 后露出主页
+     * （或让底层 Activity 继续运行）。同意之后恢复正常返回行为。
+     *
+     * Android 15+ 默认启用预测性返回会绕过 onBackPressed，因此清单里显式声明
+     * `android:enableOnBackInvokedCallback="false"`；此外弹窗自身也拦截返回键作为第二道保险。
+     */
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (!PrivacyConsent.isAccepted(this)) {
+            PrivacyDialog.exitApp(this)
+            return
+        }
+        @Suppress("DEPRECATION")
+        super.onBackPressed()
     }
 
     /** 隐私政策被接受（或此前已接受）之后，才执行的启动逻辑。 */
@@ -139,6 +164,14 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     override fun onResume() {
         super.onResume()
+        // 未同意前不刷新主页状态；若弹窗因任何意外不在了（而不只是被销毁重建），立刻补回来，
+        // 保证同意之前主页永远不会成为可操作的前台内容。
+        if (!PrivacyConsent.isAccepted(this)) {
+            if (privacyDialog?.binding == null && !isFinishing && !isDestroyed) {
+                showPrivacyGate(null)
+            }
+            return
+        }
         syncRequestedOrientation()
         refresh(animate = false)
     }

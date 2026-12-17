@@ -4,7 +4,10 @@
     中文在 values-zh/strings.xml，两边 key 必须一一对应。
 -->
 <resources>
-    <string name="app_name">Screen Rotation</string>
+    <!-- Launcher label: must match the store listing name exactly (应用宝三一致校验) -->
+    <string name="app_name">安卓屏幕旋转工具</string>
+    <!-- In-app header title: English UI keeps the short English name -->
+    <string name="app_title">Screen Rotation</string>
 
     <!-- Top-right menu: everything except the five orientation cards lives here -->
     <string name="menu_open">Open menu</string>
@@ -96,7 +99,7 @@
 
     <!-- First-run privacy consent dialog (required by CN stores) -->
     <string name="privacy_title">Privacy Policy</string>
-    <string name="privacy_updated">Last updated: December 16, 2026</string>
+    <string name="privacy_updated">Last updated: December 17, 2026</string>
     <string name="privacy_agree">Agree and continue</string>
     <string name="privacy_decline">Disagree and exit</string>
     <string name="privacy_row_title">Privacy Policy</string>

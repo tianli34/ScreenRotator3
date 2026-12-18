@@ -267,6 +267,13 @@
 - 「从最近任务划掉即释放」依赖 `onTaskRemoved` 回调：MIUI 等 ROM 划卡会直接杀进程、不回调，
   此时偏好不会被清成「自动」，但屏幕已释放；重新打开应用会按「打开即补锁」的约定恢复上次方向。
 - Android 14+ 起应用了 `specialUse` 前台服务类型，上架 Play 需要提交该类型的使用说明。
+- **前台服务的「先提升再决定去留」不变量（Android 16 / ColorOS 16 实测崩溃）**：`startForegroundService()`
+  之后，系统的 `fgRequired` 只认服务自己在 `onStartCommand()` 里调用的 `startForeground()`。两条路会让它落空并抛
+  `ForegroundServiceDidNotStartInTimeException`：① `onStartCommand` 里在 `startForeground()` 之前就 `return/release`
+  （旧代码的 `ACTION_REFRESH_DISPLAY` 分支与「无事可做」分支）；② 服务还没执行到 `startForeground()`，外部就
+  `stopService()`（连点两张方向卡、刚开控制条又立刻关掉/切自动）。现在 `onStartCommand` 入口无条件 `promote()`；
+  外部停止一律走 `stopOrFinishInService()`：`pendingStarts > 0` 时把「停」也作为一次启动排进同一队列，由服务
+  `promote()` → `release(startId)` 自己退出，`stopSelf` 一律带 `startId`，不抢拆队列里更新的启动请求。
 - 磁贴的选择窗是 Activity：**锁屏状态下系统会拦截后台启动 Activity**，此时磁贴点了不会有窗口，
   服务端会退回「循环切换」这条老路径；解锁后再点即恢复正常。
 - Android 12+ 对后台启动前台服务有限制，本工具的方向切换由用户在前台或通知栏主动触发。

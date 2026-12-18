@@ -7,9 +7,10 @@
   1. 等待设备 -> 读分辨率 -> 安装 v4 release APK
   2. pm clear 清数据，保证冷启动出现首次隐私弹窗
   3. 截图 1：首次隐私授权弹窗（同意 / 不同意）
-  4. 点「同意并继续」-> 打开右上菜单 -> 点「隐私政策」行
-  5. 截图 2：菜单里的隐私政策常驻入口
-  6. 套用与 make_yingyongbao_assets.py 相同的 1080x1920 边框风格输出 JPG
+  4. 点「同意并继续」-> 打开右上菜单 -> 滚动到底部点「关于」行
+  5. 截图 2：关于弹窗（应用名、版本号、隐私政策入口）
+  6. 点「隐私政策」行 -> 截图 3：隐私政策全文
+  7. 套用与 make_yingyongbao_assets.py 相同的 1080x1920 边框风格输出 JPG
 
 按钮定位用 uiautomator dump + resource-id，跨分辨率通用，不写死坐标。
 原始截图保存在 .workbuddy/qa-privacy/，便于校准。
@@ -177,33 +178,28 @@ def main():
     time.sleep(2)
 
     # 同意后若无悬浮窗权限会自动弹出设置面板；否则主动打开右上菜单。
-    if dump_bounds("rowPrivacy") is None:
+    if dump_bounds("rowAbout") is None:
         print("打开右上菜单...")
         tap_id("btnMenu", "菜单")
         time.sleep(1)
 
-    # 隐私政策行在面板底部，需滚动到底部才会出现在可见区域。
+    # 「关于」行在面板底部，需滚动到底部才会出现在可见区域。
     for i in range(6):
-        if dump_bounds("rowPrivacy") is not None:
+        if dump_bounds("rowAbout") is not None:
             break
         adb("shell", "input", "swipe", "540", "1950", "540", "1050", "400")
         time.sleep(0.5)
     time.sleep(0.5)
 
-    raw2 = screencap("privacy_entry_raw.png")
-    print("截图 2 完成（隐私政策常驻入口）:", raw2)
+    print("点击「关于」行，打开关于弹窗...")
+    tap_id("rowAbout", "关于")
+    time.sleep(1)
 
-    print("点击「隐私政策」行的「查看」按钮，展示全文弹窗...")
-    bounds = dump_bounds("rowPrivacy")
-    if bounds:
-        # 「查看」按钮在行尾，点行中心不会触发；取行右端
-        xml = adb("shell", "uiautomator", "dump", "/sdcard/w.xml", timeout=30)
-        raw = adb("shell", "cat", "/sdcard/w.xml", timeout=30)
-        m = re.search(r'resource-id="[^"]*/rowPrivacy"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', raw)
-        vx2 = int(m.group(3)) if m else bounds[0] + 400
-        vy = bounds[1]
-        adb("shell", "input", "tap", str(vx2 - 80), str(vy))
-        print(f"  点击「查看」@ ({vx2 - 80}, {vy})")
+    raw2 = screencap("about_dialog_raw.png")
+    print("截图 2 完成（关于弹窗：版本号 + 隐私政策入口）:", raw2)
+
+    print("点击「隐私政策」行，展示全文弹窗...")
+    tap_id("rowAboutPrivacy", "隐私政策")
     time.sleep(1)
     raw3 = screencap("privacy_full_raw.png")
     print("截图 3 完成（隐私政策全文）:", raw3)

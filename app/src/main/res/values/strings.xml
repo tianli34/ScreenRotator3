@@ -103,10 +103,12 @@
     <string name="privacy_decline">Disagree and exit</string>
     <string name="privacy_row_title">Privacy Policy</string>
     <string name="privacy_row_sub">How this app handles information</string>
-    <string name="privacy_reopen">View</string>
     <string name="privacy_reopen_close">Close</string>
 
-    <!-- Current app version, shown at the bottom of the settings sheet -->
+    <!-- Settings sheet row "About": opens the About dialog holding version + privacy entry -->
+    <string name="about_row_title">About</string>
+
+    <!-- Current app version: About row subtitle and About dialog -->
     <string name="version_label">Version %1$s</string>
 
     <string name="privacy_body"><![CDATA[

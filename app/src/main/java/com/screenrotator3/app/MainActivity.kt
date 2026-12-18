@@ -44,6 +44,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
     private val cards = LinkedHashMap<RotationMode, ModeCardView>()
     private var sheet: SettingsSheet? = null
     private var privacyDialog: PrivacyDialog? = null
+    private var aboutDialog: AboutDialog? = null
     private var lastState: ChipState? = null
     private var dotPulse: ObjectAnimator? = null
 
@@ -200,6 +201,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
         sheet = null
         privacyDialog?.dismiss()
         privacyDialog = null
+        aboutDialog?.dismiss()
+        aboutDialog = null
         super.onDestroy()
     }
 
@@ -355,8 +358,16 @@ class MainActivity : Activity(), SettingsSheet.Host {
         ThemeMode.DARK -> R.string.toast_theme_dark
     }
 
-    /** 菜单里的「隐私政策」常驻入口：以再次查看模式打开全文（不重走首次征询流程）。 */
-    override fun openPrivacyPolicy() {
+    /** 菜单里的「关于」项：版本号与隐私政策都收在这一项里，点开弹窗。 */
+    override fun openAbout() {
+        aboutDialog?.dismiss()
+        aboutDialog = AboutDialog(this).also {
+            it.show(onOpenPrivacyPolicy = { openPrivacyPolicy() })
+        }
+    }
+
+    /** 「关于」弹窗里的「隐私政策」入口：以再次查看模式打开全文（不重走首次征询流程）。 */
+    private fun openPrivacyPolicy() {
         privacyDialog?.dismiss()
         privacyDialog = PrivacyDialog(this).also {
             it.show(review = true, onAgree = {})

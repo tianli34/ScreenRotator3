@@ -5,11 +5,9 @@ import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.Dialog
-import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
-import android.os.Build
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -30,7 +28,7 @@ import com.screenrotator3.app.databinding.DialogSettingsSheetBinding
  * 主界面唯一的「菜单」：贴底弹出的设置面板。
  *
  * 主界面只保留五个方向按钮，其余功能（权限、通知栏控制条、悬浮球、快捷设置磁贴、
- * 主题、语言）全部收进这里。面板是 [Dialog] 而不是全屏 Activity：
+ * 主题、语言、关于与版本号）全部收进这里。面板是 [Dialog] 而不是全屏 Activity：
  * 它只服务主界面、不需要跨进程拉起，窗口本身就只有面板那么大，
  * 面板之外的点击由 WindowManager 判定为「窗口外」直接关闭，不必自己铺一层遮罩 View。
  *
@@ -60,7 +58,9 @@ class SettingsSheet(
         fun applyTheme(mode: ThemeMode)
         fun language(): AppLanguage
         fun applyLanguage(language: AppLanguage)
-        fun openPrivacyPolicy()
+
+        /** 打开「关于」弹窗（应用名、版本号、隐私政策入口）。 */
+        fun openAbout()
     }
 
     private var dialog: Dialog? = null
@@ -175,17 +175,16 @@ class SettingsSheet(
         )
         b.rowTile.useAction(activity.getString(R.string.row_tile_action)) { host.requestAddTile() }
 
-        b.rowPrivacy.configure(
-            R.drawable.ic_more,
-            activity.getString(R.string.privacy_row_title),
-            activity.getString(R.string.privacy_row_sub)
+        // 版本号与隐私政策收进同一行「关于」：副标题即版本号，点开弹窗后才给隐私政策入口
+        b.rowAbout.configure(
+            R.drawable.ic_info,
+            activity.getString(R.string.about_row_title),
+            activity.getString(R.string.version_label, AppInfo.versionName(activity))
         )
-        b.rowPrivacy.useAction(activity.getString(R.string.privacy_reopen)) {
+        b.rowAbout.useChevron {
             dismiss()
-            host.openPrivacyPolicy()
+            host.openAbout()
         }
-
-        b.tvVersion.text = activity.getString(R.string.version_label, appVersionName())
 
         b.btnGrant.setOnClickListener {
             host.openOverlaySettings()
@@ -209,18 +208,6 @@ class SettingsSheet(
             }
         }
     }
-
-    /** 从已安装包信息读取 versionName，与 build.gradle.kts 保持同一处来源。 */
-    private fun appVersionName(): String = runCatching {
-        val pm = activity.packageManager
-        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pm.getPackageInfo(activity.packageName, PackageManager.PackageInfoFlags.of(0))
-        } else {
-            @Suppress("DEPRECATION")
-            pm.getPackageInfo(activity.packageName, 0)
-        }
-        info.versionName.orEmpty()
-    }.getOrDefault("")
 
     private fun themeSegments(
         b: DialogSettingsSheetBinding

@@ -102,10 +102,12 @@
     <string name="privacy_decline">不同意并退出</string>
     <string name="privacy_row_title">隐私政策</string>
     <string name="privacy_row_sub">本应用如何处理信息</string>
-    <string name="privacy_reopen">查看</string>
     <string name="privacy_reopen_close">关闭</string>
 
-    <!-- 设置面板底部显示的当前版本号 -->
+    <!-- 设置面板「关于」行：点开是含版本号与隐私政策入口的关于弹窗 -->
+    <string name="about_row_title">关于</string>
+
+    <!-- 当前版本号：「关于」行副标题与关于弹窗里都显示 -->
     <string name="version_label">版本 %1$s</string>
 
     <string name="privacy_body"><![CDATA[

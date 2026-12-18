@@ -200,23 +200,13 @@
                     android:text="@string/language_zh" />
             </LinearLayout>
 
-            <!-- 隐私政策常驻入口：商店要求主界面 ≤4 次点击可达。
-                 菜单（1 次）→ 本行（2 次）→ 全文弹窗，满足要求。 -->
+            <!-- 「关于」常驻入口：副标题显示版本号，点开弹窗看应用名、版本号与隐私政策入口。
+                 主界面 → 菜单 → 关于 → 隐私政策 共 3 次点击，满足商店「≤4 次点击可达」要求。 -->
             <com.screenrotator3.app.EntryRowView
-                android:id="@+id/rowPrivacy"
+                android:id="@+id/rowAbout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp" />
-
-            <!-- 当前版本号：放在面板最底部，由代码从 PackageManager 读取 versionName 填入 -->
-            <TextView
-                android:id="@+id/tvVersion"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:gravity="center"
-                android:textColor="@color/text_tertiary"
-                android:textSize="12sp" />
         </LinearLayout>
     </com.screenrotator3.app.MaxHeightScrollView>
 </LinearLayout>

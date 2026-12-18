@@ -44,6 +44,12 @@ class RotationService : Service() {
     /** 面板等自家界面打开时临时摘掉球：球窗口浮在最上层，会吃掉面板上的点击。 */
     private var ballSuppressed = false
 
+    /** 最近一次进入 onStartCommand（服务启动命令回调）的启动编号，供异步停服时校验。 */
+    private var latestStartId = -1
+
+    /** 当前服务生命周期内是否已成功调用过一次 startForeground（提升为前台服务）。 */
+    private var hasPromoted = false
+
     override fun onCreate() {
         super.onCreate()
         running = true
@@ -56,6 +62,8 @@ class RotationService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        latestStartId = startId
+        val trackedStart = intent?.getBooleanExtra(EXTRA_TRACKED_START, false) == true
         val refreshOnly = intent?.action == ACTION_REFRESH_DISPLAY
         val requested = if (!refreshOnly && intent?.hasExtra(EXTRA_MODE) == true) {
             RotationMode.fromKey(intent.getStringExtra(EXTRA_MODE))
@@ -69,19 +77,15 @@ class RotationService : Service() {
         }
         barEnabled = NotificationBarPrefs.isEnabled(this)
 
-        // 第一件事永远是 startForeground()，所有分支（包括「只刷文案」和「马上退出」）都躲不开。
-        //
-        // startForegroundService() 会在系统侧记下一笔 fgRequired：只认紧随其后的这一次
-        // startForeground()。过去把提升放在「该不该退出」判断之后，于是有两条路会漏掉它：
-        //   1) 带着「打开时已无事可做」的状态被拉起（快速启动/停止竞态里很常见），走 release() 直接
-        //      stopSelf()，从未进入前台；
-        //   2) 外部在服务还没执行到 startForeground 时就调了 context.stopService()。
-        // 两种情况系统都会在拆除服务时立刻抛 ForegroundServiceDidNotStartInTimeException
-        // （ActivityThread.generateForegroundServiceDidNotStartInTimeException，Android 16 真机栈）。
-        // 所以先把义务兑现掉，再决定去留；顺序不能反。
+        // 第一件事永远是调用 startForeground（提升为前台服务），所有分支（包括「只刷文案」和「马上退出」）都躲不开。
+        // 只有由 startSafely（安全启动前台服务）打标投递的请求才抵消 pendingStarts（待兑现启动计数），
+        // 避免 PendingIntent（延迟意图）或普通 startService（普通启动服务）误扣计数。
         promote(requested)
+        if (trackedStart) {
+            pendingStarts.getAndUpdate { if (it > 0) it - 1 else 0 }
+        }
 
-        // 语言变化后只重建文案，绝不重跑 applyState（那会重挂一次悬浮窗，
+        // 语言变化后只重建文案，绝不重跑 applyState（应用状态逻辑，那会重挂一次悬浮窗，
         // 甚至把刚释放的方向又锁回去）。必须放在下面「该不该退出」的判断之前。
         if (refreshOnly) {
             if (!shouldStayRunning()) {
@@ -104,16 +108,16 @@ class RotationService : Service() {
             return START_NOT_STICKY
         }
 
-        applyState(requested)
-        // 不用 START_STICKY：进程若被系统回收，静默拉起会按旧偏好重新锁方向，
+        applyState(requested, startId)
+        // 不用 START_STICKY（粘性重启策略）：进程若被系统回收，静默拉起会按旧偏好重新锁方向，
         // 与“从最近任务划掉即释放”的语义冲突。宁可等用户手动再选一次。
         return START_NOT_STICKY
     }
 
     /**
-     * 把服务提升为前台并兑现一次启动义务（[pendingStarts] 减一）。
+     * 把服务提升为前台。
      *
-     * 只在 [onStartCommand] 入口调用，且每次启动都要调 —— 哪怕这次启动最终会立刻退出。
+     * 只在 [onStartCommand] 入口或未提升前的兜底拆除路径调用 —— 哪怕这次启动最终会立刻退出。
      */
     private fun promote(mode: RotationMode) {
         ServiceCompat.startForeground(
@@ -122,11 +126,13 @@ class RotationService : Service() {
             buildNotification(mode),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
         )
-        pendingStarts.getAndUpdate { if (it > 0) it - 1 else 0 }
+        hasPromoted = true
     }
 
     override fun onDestroy() {
         running = false
+        hasPromoted = false
+        latestStartId = -1
         if (instance === this) instance = null
         overlay.detach()
         ball.detach()
@@ -137,10 +143,14 @@ class RotationService : Service() {
     /**
      * 用户从最近任务划掉本应用时，等同于点“自动（跟随系统）”：释放锁定。
      *
-     * 注意：部分厂商 ROM 划卡会直接杀进程、不回调此方法，那种情况下悬浮窗随进程销毁，
-     * 释放结果相同，只是 [RotationPrefs] 里的旧模式不会被清成 auto。
+     * 注意：部分厂商 ROM（定制系统）划卡会直接杀进程、不回调此方法，那种情况下悬浮窗随进程销毁，
+     * 释放结果相同，只是 [RotationPrefs] 里的旧模式不会被清成 auto（自动模式）。
      */
     override fun onTaskRemoved(rootIntent: Intent?) {
+        // 极端时序下若服务刚创建尚未进入 onStartCommand（服务启动命令回调），先兑现前台义务再退出
+        if (!hasPromoted) {
+            promote(RotationMode.AUTO)
+        }
         release()
         super.onTaskRemoved(rootIntent)
     }
@@ -152,9 +162,9 @@ class RotationService : Service() {
         applyState(mode)
     }
 
-    private fun applyState(mode: RotationMode) {
+    private fun applyState(mode: RotationMode, startId: Int = latestStartId) {
         if (mode.isAuto && !ballEnabled && !barEnabled) {
-            release()
+            release(startId)
             return
         }
 
@@ -171,7 +181,7 @@ class RotationService : Service() {
         } else {
             Log.w(TAG, "方向控制窗口创建失败，停止服务")
             RotationRuntime.onReleased()
-            release()
+            release(startId)
             return
         }
 
@@ -212,19 +222,32 @@ class RotationService : Service() {
     /**
      * 移除悬浮窗、退出前台，交还系统决定方向。
      *
-     * [startId] 只在从 [onStartCommand] 退出时传入：按 startId 停，队列里如果还排着更新的启动请求，
-     * 服务会留给它去兑现（由它自己的 onStartCommand 重新 promote），不能这一次 stopSelf 抢先把
-     * 服务拆掉、让那条请求的启动义务落空。其他入口（划卡、悬浮球）传 -1，直接停。
+     * 使用 stopSelfResult(startId)（按启动编号停止并校验结果）避免误杀队列中更新的启动请求；
+     * 仅在确认没有后续启动请求（返回 true）时才调用 stopForeground（退出前台并移除通知），
+     * 防止队列尚有后续请求时提前降级制造非前台空窗期。
      */
-    private fun release(startId: Int = -1) {
-        Log.i(TAG, "释放心方向盘：当前 ${currentMode.key}")
+    private fun release(startId: Int = latestStartId) {
+        Log.i(TAG, "释放方向锁定：当前 ${currentMode.key}")
         RotationPrefs.save(this, RotationMode.AUTO)
         RotationRuntime.onReleased()
         overlay.detach()
         ball.detach()
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        if (startId >= 0) stopSelf(startId) else stopSelf()
-        sendBroadcast(Intent(ACTION_STATE_CHANGED).setPackage(packageName))
+
+        val stopped = if (startId >= 0) {
+            stopSelfResult(startId)
+        } else {
+            stopSelf()
+            true
+        }
+
+        if (stopped) {
+            if (hasPromoted) {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+            }
+            sendBroadcast(Intent(ACTION_STATE_CHANGED).setPackage(packageName))
+        } else {
+            Log.d(TAG, "队列中仍有更新的启动请求，暂不退出前台服务 (startId=$startId)")
+        }
     }
 
     private fun updateNotification() {
@@ -402,6 +425,7 @@ class RotationService : Service() {
 
         private const val EXTRA_MODE = "extra_mode"
         private const val EXTRA_BALL = "extra_ball"
+        private const val EXTRA_TRACKED_START = "extra_tracked_start"
 
         private val SLOT_IDS = linkedMapOf(
             R.id.slot_auto to RotationMode.AUTO,
@@ -526,13 +550,16 @@ class RotationService : Service() {
         /**
          * 后台启动前台服务受限时返回 false，调用方（如磁贴）可回退到打开界面。
          *
-         * 成功时记一笔 [pendingStarts]：这笔「启动义务」要等服务在自己的 onStartCommand 里调过
-         * [promote]（即 startForeground）才抵消。所有调用方都在主线程，与 onStartCommand 不会交错。
+         * 成功时给 Intent（意图对象）打上跟踪标记并记一笔 [pendingStarts]：只有这条请求进入
+         * onStartCommand（服务启动命令回调）并执行过 [promote] 后才抵消计数，保证计数与
+         * 系统侧前台启动义务一一对应。
          */
         private fun startSafely(context: Context, intent: Intent): Boolean {
+            intent.putExtra(EXTRA_TRACKED_START, true)
             pendingStarts.incrementAndGet()
             return runCatching { ContextCompat.startForegroundService(context, intent) }
                 .onFailure {
+                    intent.removeExtra(EXTRA_TRACKED_START)
                     pendingStarts.decrementAndGet()
                     Log.w("RotationService", "启动前台服务失败", it)
                 }
@@ -540,20 +567,19 @@ class RotationService : Service() {
         }
 
         /**
-         * 让服务退出：平常直接 stopService；但只要还有没兑现的 startForegroundService
-         * （[pendingStarts] > 0），就绝不能直接 stopService。
+         * 让服务退出：绝不直接调用 context.stopService（停止服务）。
          *
-         * Android 16 / ColorOS 16 上实测：系统侧 fgRequired 仍为 true 时收到 stopService，
-         * bringDownServiceLocked 会立刻判定「服务还在等进入前台就被拆除」并抛
-         * ForegroundServiceDidNotStartInTimeException，连服务都来不及走 onStartCommand 兜底。
-         * 典型现场就是同一瞬间连点两张方向卡、或刚打开控制条又立刻关掉/切回自动。
-         *
-         * 解法：把「停」也当作一次普通启动请求，排在同一条队列后面发给服务。系统按顺序投递，
-         * onStartCommand 会先 promote() 兑现义务，再在「无事可做」分支里 release(startId) 自行退出。
+         * 只要服务正在运行（可能正有通知栏 PendingIntent 延迟意图在途中）或仍有待兑现的
+         * [pendingStarts]（待兑现启动计数），就一律把停止意图排进服务命令队列，由服务内部
+         * 先完成 startForeground（提升前台）后再按启动编号安全退出；若服务本来就没在运行，
+         * 直接发送状态变化广播刷新界面即可，避免误杀系统异步拉起中的服务。
          */
         private fun stopOrFinishInService(context: Context, intent: Intent): Boolean {
-            if (pendingStarts.get() > 0) return startSafely(context, intent)
-            context.stopService(intent)
+            if (running || pendingStarts.get() > 0) {
+                if (startSafely(context, intent)) return true
+                if (running && runCatching { context.startService(intent) }.isSuccess) return true
+                return false
+            }
             context.sendBroadcast(Intent(ACTION_STATE_CHANGED).setPackage(context.packageName))
             return true
         }

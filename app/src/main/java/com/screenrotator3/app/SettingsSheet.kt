@@ -5,9 +5,11 @@ import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.Dialog
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.os.Build
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -183,6 +185,8 @@ class SettingsSheet(
             host.openPrivacyPolicy()
         }
 
+        b.tvVersion.text = activity.getString(R.string.version_label, appVersionName())
+
         b.btnGrant.setOnClickListener {
             host.openOverlaySettings()
             dismiss()
@@ -205,6 +209,18 @@ class SettingsSheet(
             }
         }
     }
+
+    /** 从已安装包信息读取 versionName，与 build.gradle.kts 保持同一处来源。 */
+    private fun appVersionName(): String = runCatching {
+        val pm = activity.packageManager
+        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getPackageInfo(activity.packageName, PackageManager.PackageInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(activity.packageName, 0)
+        }
+        info.versionName.orEmpty()
+    }.getOrDefault("")
 
     private fun themeSegments(
         b: DialogSettingsSheetBinding

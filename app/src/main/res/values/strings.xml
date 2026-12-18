@@ -107,6 +107,9 @@
     <string name="privacy_reopen">View</string>
     <string name="privacy_reopen_close">Close</string>
 
+    <!-- Current app version, shown at the bottom of the settings sheet -->
+    <string name="version_label">Version %1$s</string>
+
     <string name="privacy_body"><![CDATA[
 Screen Rotation ("the App") works entirely on your device and collects no personal information.
 

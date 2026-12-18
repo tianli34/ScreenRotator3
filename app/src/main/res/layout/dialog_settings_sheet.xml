@@ -211,6 +211,16 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp" />
+
+            <!-- 当前版本号：放在面板最底部，由代码从 PackageManager 读取 versionName 填入 -->
+            <TextView
+                android:id="@+id/tvVersion"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:gravity="center"
+                android:textColor="@color/text_tertiary"
+                android:textSize="12sp" />
         </LinearLayout>
     </com.screenrotator3.app.MaxHeightScrollView>
 </LinearLayout>

@@ -106,6 +106,9 @@
     <string name="privacy_reopen">查看</string>
     <string name="privacy_reopen_close">关闭</string>
 
+    <!-- 设置面板底部显示的当前版本号 -->
+    <string name="version_label">版本 %1$s</string>
+
     <string name="privacy_body"><![CDATA[
 「安卓屏幕旋转工具」（以下简称“本应用”）的全部功能均在您的设备本地完成，不收集任何个人信息。
 

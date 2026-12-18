@@ -158,6 +158,14 @@ class MainActivity : Activity(), SettingsSheet.Host {
         updateSystemBarAppearance()
     }
 
+    override fun onPostResume() {
+        super.onPostResume()
+        // Activity.recreate()（应用内切主题）会复用同一个 Window，新实例不会再回调
+        // onAttachedToWindow，系统栏图标明暗会停在旧主题上；这里在已 attach 时补设一次。
+        // 冷启动的 onPostResume 早于窗口 attach，此时控制器尚不可用，交给 onAttachedToWindow。
+        if (window.decorView.isAttachedToWindow) updateSystemBarAppearance()
+    }
+
     override fun onStart() {
         super.onStart()
         ContextCompat.registerReceiver(

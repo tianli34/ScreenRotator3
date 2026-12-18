@@ -53,10 +53,6 @@ class TileMenuActivity : Activity() {
 
         binding = ActivityTileMenuBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        // 遮罩恒为深色，系统栏图标固定用浅色；放在 setContentView 之后，窗口已有 decorView。
-        val controller = WindowCompat.getInsetsController(window, window.decorView)
-        controller.isAppearanceLightStatusBars = false
-        controller.isAppearanceLightNavigationBars = false
 
         clampPanelWidth()
         applyInsets()
@@ -66,6 +62,15 @@ class TileMenuActivity : Activity() {
         val dismissOnTap = View.OnClickListener { dismiss() }
         binding.root.setOnClickListener(dismissOnTap)
         binding.scrim.setOnClickListener(dismissOnTap)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        // 遮罩恒为深色，系统栏图标固定用浅色。attach 后再取控制器：
+        // attach 前在 API 31–34 上 WindowCompat 控制器为 null，直接设置会 NPE。
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.isAppearanceLightStatusBars = false
+        controller.isAppearanceLightNavigationBars = false
     }
 
     // ---------------------------------------------------------------- 动画

@@ -102,8 +102,8 @@ class PrivacyDialog(private val activity: Activity) {
             lp.horizontalMargin = margin.toFloat()
             w.attributes = lp
 
-            // 主题里不再写 windowLightStatusBar / windowLightNavigationBar（系统栏图标明暗统一走
-            // WindowInsetsControllerCompat）；弹窗获得焦点时也要与主界面保持同一套明暗。
+            // 系统栏图标明暗统一在代码里用 WindowInsetsControllerCompat 同步：
+            // 弹窗获得焦点时也要与主界面保持同一套明暗。主题的 windowLight* 只负责首帧默认值。
             val night = (activity.resources.configuration.uiMode and
                 Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
             val controller = WindowCompat.getInsetsController(w, w.decorView)

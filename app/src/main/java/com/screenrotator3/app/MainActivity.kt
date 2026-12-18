@@ -82,7 +82,6 @@ class MainActivity : Activity(), SettingsSheet.Host {
         setContentView(binding.root)
 
         applyInsets()
-        updateSystemBarAppearance()
         bindCards()
         bindHeader()
 
@@ -150,6 +149,13 @@ class MainActivity : Activity(), SettingsSheet.Host {
             beginTransition()
             refresh(animate = true)
         }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        // 必须等 decorView 挂上 ViewRootImpl 后再取控制器：
+        // API 31–34 的 WindowCompat 在 attach 前拿到的 WindowInsetsController 为 null，直接设会 NPE。
+        updateSystemBarAppearance()
     }
 
     override fun onStart() {

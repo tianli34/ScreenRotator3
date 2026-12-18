@@ -33,11 +33,12 @@
         android:textColor="@color/text_tertiary"
         android:textSize="12sp" />
 
-    <com.screenrotator3.app.EntryRowView
-        android:id="@+id/rowAboutPrivacy"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="18dp" />
+    <!-- 「隐私政策」纯文本按钮：不带图标、说明、箭头与外框 -->
+    <TextView
+        android:id="@+id/btnAboutPrivacy"
+        style="@style/Widget.ScreenRotator.TextButton"
+        android:layout_marginTop="14dp"
+        android:text="@string/privacy_row_title" />
 
     <TextView
         android:id="@+id/btnAboutClose"

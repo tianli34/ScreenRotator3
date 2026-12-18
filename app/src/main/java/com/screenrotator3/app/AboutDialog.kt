@@ -13,7 +13,7 @@ import com.screenrotator3.app.databinding.DialogAboutBinding
 /**
  * 菜单「关于」弹窗：应用名、版本号与隐私政策入口。
  *
- * 面板上只留一行「关于」（副标题即版本号），点开后才看到版本号与「隐私政策」入口；
+ * 面板上只留一个纯文本按钮「关于」，点开后才看到版本号与「隐私政策」入口；
  * 隐私政策全文仍由 [PrivacyDialog] 的 review 模式展示。整条路径
  * 主界面 → 菜单 → 关于 → 隐私政策 共 3 次点击，满足商店「≤4 次点击可达」的要求。
  *
@@ -41,12 +41,7 @@ class AboutDialog(private val activity: Activity) {
             R.string.version_label,
             AppInfo.versionName(activity)
         )
-        b.rowAboutPrivacy.configure(
-            R.drawable.ic_shield,
-            activity.getString(R.string.privacy_row_title),
-            activity.getString(R.string.privacy_row_sub)
-        )
-        b.rowAboutPrivacy.useChevron {
+        b.btnAboutPrivacy.setOnClickListener {
             d.dismiss()
             onOpenPrivacyPolicy()
         }

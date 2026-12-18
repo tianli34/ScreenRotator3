@@ -200,13 +200,14 @@
                     android:text="@string/language_zh" />
             </LinearLayout>
 
-            <!-- 「关于」常驻入口：副标题显示版本号，点开弹窗看应用名、版本号与隐私政策入口。
+            <!-- 「关于」纯文本按钮：不带图标、版本号、箭头与外框。
+                 点开弹窗看应用名、版本号与隐私政策入口。
                  主界面 → 菜单 → 关于 → 隐私政策 共 3 次点击，满足商店「≤4 次点击可达」要求。 -->
-            <com.screenrotator3.app.EntryRowView
-                android:id="@+id/rowAbout"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp" />
+            <TextView
+                android:id="@+id/btnAbout"
+                style="@style/Widget.ScreenRotator.TextButton"
+                android:layout_marginTop="12dp"
+                android:text="@string/about_row_title" />
         </LinearLayout>
     </com.screenrotator3.app.MaxHeightScrollView>
 </LinearLayout>

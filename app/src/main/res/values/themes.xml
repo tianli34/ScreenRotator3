@@ -77,6 +77,18 @@
         <item name="android:backgroundDimAmount">0.5</item>
     </style>
 
+    <!-- 纯文本按钮：只有文字本身，无图标、无副标题、无箭头、无边框 -->
+    <style name="Widget.ScreenRotator.TextButton" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/accent</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:background">?android:attr/selectableItemBackground</item>
+    </style>
+
     <!--
         设置面板里的三段选择器（外观 / 语言共用）。
         选中态由代码渲染（整块填主题色），这里只管尺寸与未选中时的文字颜色。

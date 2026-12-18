@@ -175,13 +175,8 @@ class SettingsSheet(
         )
         b.rowTile.useAction(activity.getString(R.string.row_tile_action)) { host.requestAddTile() }
 
-        // 版本号与隐私政策收进同一行「关于」：副标题即版本号，点开弹窗后才给隐私政策入口
-        b.rowAbout.configure(
-            R.drawable.ic_info,
-            activity.getString(R.string.about_row_title),
-            activity.getString(R.string.version_label, AppInfo.versionName(activity))
-        )
-        b.rowAbout.useChevron {
+        // 纯文本按钮「关于」：打开弹窗后才给版本号与隐私政策入口
+        b.btnAbout.setOnClickListener {
             dismiss()
             host.openAbout()
         }

@@ -1,0 +1,312 @@
+--------- beginning of main
+12-11 13:36:13.375 13646 13739 I NTKernel: [I] recent_contact_codec.cc(134)::DisplayRecentContactListChangedInfo [RC_C]->DisplayRecentContactInfo:
+12-11 13:36:13.375 13646 13739 I NTKernel: index 0 Recent contact info: [contact id :7291905922345971948, chat type :2, session type :2, peer uid :59261248, peer uin :1248, sort field :1796967372, p_nick we******************, p_remark  send uid :ShHTJUuQ, sender uin :8894, s_nick 知行**, s_remark , s_member_name top flag :0, top time :0, shield flag :1, is block :0, is disturb :0, is online msg :1, notified flag :2, draft flag :0, draft time :0, hidden flag :0, peer_name: 20, avatar_url , anonymous flag: 0, msg id :7717916096499448771, msg time :1796967372, msg seq :151285, client seq 0, random 309794864, uid 72057594347722800, unread chat count :0, unread cnt :18079, unread flag :0, unread_info :0-0-0, abstract count 1, event type 2001, size 1, event type 1007, size 1, event type 2002, size 1, lite_busi [], ]
+12-11 13:36:13.376 13646 13739 I NTKernel: [I] kernel_msg_service.cc(13222)::OnNotifyRecentContactChangeVer2 [wrapper_msg_service]->normal list size 74, moreDataAtTheBottom 0
+12-11 13:36:13.376 13646 13739 I NTKernel: [I] msg_list_notify_mgr.cc(198)::StartNotifyTimer [MsgListNotify]->Start notify timer, period=50ms
+12-11 13:36:13.381 13646 13739 I NTKernel: [I] recent_contact_codec.cc(107)::DisplayRecentContactListChangedInfo [RC_C]->OnNotifyRecentContactChangeVer2, Display recent contact list changed info: listType 6, notificationType 2, location type 0, id cnt 25, changed contact 1, unread cnt 0, unread flag 0, at the top [1], at the bottom [1], first contact pos [0]
+12-11 13:36:13.382 13646 13739 I NTKernel: [I] recent_contact_codec.cc(117)::DisplayRecentContactListChangedInfo sort id list is: 7291905922345971948 7710851827570916634 7710848538098963089 7710864030706235475 7285215544685152741 7285215548887182638 7285215548887182631 7711272657691385561 7285215548887182635 7291905694344612882 7285215544685152743 7285215548887182637 7291905611873853517 7710970153692042103 7292242905106766615 7285215548887182633 7711275032589698204 7285215548887182634 7291905191626237931 7315566690868659198 7285215544685152740 7285215544685152742 7314668699509859876 7328989103120800537 7323758249883949347 
+12-11 13:36:13.384 13646 13739 I NTKernel: [I] recent_contact_codec.cc(107)::DisplayRecentContactListChangedInfo [RC_C]->OnNotifyRecentContactChangeVer2, Display recent contact list changed info: listType 7, notificationType 2, location type 0, id cnt 52, changed contact 1, unread cnt 115998, unread flag 1, at the top [1], at the bottom [1], first contact pos [0]
+12-11 13:36:13.384 13646 13739 I NTKernel: [I] recent_contact_codec.cc(117)::DisplayRecentContactListChangedInfo sort id list is: 7291905922345971948 7710851827570916634 7710848105347621148 7710848538098963089 7710864030706235475 7711620506703359598 7710857115429214837 7710898836200111599 7710852330113720153 7285215548887182631 7711272657691385561 7285215548887182635 7291905694344612882 7285215544685152743 7291905611873853517 7710970153692042103 7292242905106766615 7285215548887182633 7285215548887182632 7285215548887182636 7285240767579338482 7711275032589698204 7710849728775129789 7312330682015016525 7306055377327093662 7285215548887182634 7291905191626237931 7325441830186948617 7315566690868659198 7285215544685152740 7305668371647835395 7285215544685152742 7303865816385649429 7304578253118912030 7285215544685152744 7314668699509859876 7312330682015016526 7286417821466514602 7301965675379541532 7302763155954710034 7312330677289374388 7291922607269043386 7328989103120800537 7323758249883949347 7304983861381413829 7321235930374123338 7312330677289374387 7313133913335250780 7312725453367802745 7312330682015016527 7302626118062962198 7301567892258605262 
+12-11 13:36:13.385 13646 13739 I NTKernel: [I] kernel_msg_service.cc(13034)::OnRecentContactNotification notified_seq is 297, unread cnt 116692 listeners.cnt=1
+12-11 13:36:13.386 13646 13739 D MSFSharePreferencesAdapter: getSharedPreferences, spName: set_sp_mp, mmkvFile: msf_mmkv_file, isUseMMKV: true
+12-11 13:36:13.386 13646 13739 I MMKV    : dic address [0xb400007a29d86810]
+12-11 13:36:13.387 13646 13739 D set_sp  : read boolean value of key: 系统通知栏挂Q图标 from DefaultSharedPreferences
+12-11 13:36:13.387 13646 13739 D MSFSharePreferencesAdapter: getSharedPreferences, spName: com.tencent.mobileqq_preferences, mmkvFile: msf_mmkv_file, isUseMMKV: true
+12-11 13:36:13.387 13646 13739 I Notification.InitTask: QQ Notification Settings:globalSwitch:true,noClearNotification:false,canPlaySound:true,canVibrate:false,noDisturbMode:false,onlineStatusNoDisturb:false,isMiui:true
+12-11 13:36:13.388 13646 13739 I NTKernel: [I] recent_contact_common_task_queue.cc(100)::TaskFinished [RC_CTQ]->task 275 finished
+12-11 13:36:13.388 13646 13739 I NTKernel: [I] recent_contact_common_task_queue.cc(175)::RemoveTask [RC_CTQ]->task 275-UpsertRecentContactVer2 finished, start time 1796967373361, cost time 27 ms, rest tasks 1
+12-11 13:36:13.388 13646 13739 I NTKernel: [I] recent_contact_common_task_queue.cc(177)::RemoveTask [RC_CTQ]->remove task 275
+12-11 13:36:13.393 13646 13688 I Notification.Facade: System Notification Settings: isIgnoringBatteryOptimizations:1;isDeviceInDozeMode:0;areBubblesEnabled:1;importance:0;areNotificationsPaused:0;isDataSaverOn:0;isBackgroundRestricted:0;bubblePreference:0;isNotificationEnabled:0;hasNotificationPolicyAccess:0;isPowerSaveMode:0;interruptionFilter:all;isDoNotDisturbOn:0;
+12-11 13:36:13.395 13646 13688 I Notification.Facade: Notification Channels:
+12-11 13:36:13.395 13646 13688 I Notification.Facade: {id:CHANNEL_ID_OTHER,description:null,canBubble:false,importance:4,group:GROUP_ID_TOP,lockscreenVisibility:-1000,sound:null,isConversation:false,isImportantConversation:false,canBypassDnd:false,canShowBadge:false}
+12-11 13:36:13.395 13646 13688 I Notification.Facade: {id:CHANNEL_ID_HEALTH_MSG,description:null,canBubble:false,importance:4,group:GROUP_ID_TOP,lockscreenVisibility:-1000,sound:null,isConversation:false,isImportantConversation:false,canBypassDnd:false,canShowBadge:false}
+12-11 13:36:13.395 13646 13688 I Notification.Facade: {id:CHANNEL_ID_HIDE_BADGE,description:null,canBubble:false,importance:2,group:GROUP_ID_TOP,lockscreenVisibility:-1000,sound:null,isConversation:false,isImportantConversation:false,canBypassDnd:false,canShowBadge:false}
+12-11 13:36:13.395 13646 13688 I Notification.Facade: {id:CHANNEL_ID_SHOW_BADGE,description:null,canBubble:false,importance:4,group:GROUP_ID_TOP,lockscreenVisibility:-1000,sound:null,isConversation:false,isImportantConversation:false,canBypassDnd:false,canShowBadge:true}
+12-11 13:36:13.395 13646 13688 I Notification.Step: start handle message notification, unreadCnt:116692 record:{ msgId=7717916096499448771,msgSeq=151285,chatType=2,peerUid=959261248,peerName=webgl/three.js/d3.js,unread=18079,shieldFlag:1,isBlock=false,msgDisturb=false,onlineMsg=true,specialCare=0}
+12-11 13:36:13.396 13646 13688 D MSFSharePreferencesAdapter: getSharedPreferences, spName: set_sp_mp, mmkvFile: msf_mmkv_file, isUseMMKV: true
+12-11 13:36:13.397 13646 13688 I Notification.Facade: [checkOfflineNotificationExisting] exist=false notifyId=663115344 uin=959261248 clientSeq=0 msgSeq=151285 msgRandom=309794864 activeNotifications=0
+12-11 13:36:13.399 13646 13688 I Notification.Check: [isBackgroundPushEnabled] enabled=true, subProcFgPushEnabled=true, guildShieldNotifyMainBackground=false
+12-11 13:36:13.399 13646 13688 I Notification.Check: [currentDeviceStateNeedNotification] main process is background, notify=true
+12-11 13:36:13.399 13646 13688 D set_sp  : read boolean value of key: 通知显示消息内容 from DefaultSharedPreferences
+12-11 13:36:13.399 13646 13688 D MSFSharePreferencesAdapter: getSharedPreferences, spName: com.tencent.mobileqq_preferences, mmkvFile: msf_mmkv_file, isUseMMKV: true
+12-11 13:36:13.400 13646 13688 D MSFSharePreferencesAdapter: getSharedPreferences, spName: set_sp_mp, mmkvFile: msf_mmkv_file, isUseMMKV: true
+12-11 13:36:13.400 13646 13688 I Notification.Step: start show message notification, msgId=7717916096499448771 preview=true
+12-11 13:36:13.400 13646 13688 D TPUSH   : clearNotificationsBackground
+--------- beginning of system
+12-11 13:36:13.411  2616  4548 D ActivityManager: Logging startService for com.xiaomi.xmsf, stopped=false, firstLaunch=false, intent=Intent { act=com.xiaomi.mipush.CLEAR_NOTIFICATION pkg=com.xiaomi.xmsf cmp=com.xiaomi.xmsf/com.xiaomi.push.service.XMPushService (has extras) }, r.app=ProcessRecord{38de9b1 8155:com.xiaomi.xmsf/u0a174}
+12-11 13:36:13.412 13646 13688 D set_sp  : read boolean value of key: 通知显示消息内容 from DefaultSharedPreferences
+12-11 13:36:13.412 13646 13688 D MSFSharePreferencesAdapter: getSharedPreferences, spName: com.tencent.mobileqq_preferences, mmkvFile: msf_mmkv_file, isUseMMKV: true
+12-11 13:36:13.412 13646 13688 D set_sp  : read boolean value of key: 通知显示消息内容 from DefaultSharedPreferences
+12-11 13:36:13.412 13646 13688 D MSFSharePreferencesAdapter: getSharedPreferences, spName: com.tencent.mobileqq_preferences, mmkvFile: msf_mmkv_file, isUseMMKV: true
+12-11 13:36:13.413 13646 13688 D Notification.ProcessorFactory: create processor: NTTroopNotificationProcessor
+12-11 13:36:13.413 13646 13688 D set_sp  : read boolean value of key: 通知显示消息内容 from DefaultSharedPreferences
+12-11 13:36:13.413 13646 13688 D MSFSharePreferencesAdapter: getSharedPreferences, spName: com.tencent.mobileqq_preferences, mmkvFile: msf_mmkv_file, isUseMMKV: true
+12-11 13:36:13.416  8155  8155 W PushService: [Tid:2] [XMPushService] onStart() with intent.Action = com.xiaomi.mipush.CLEAR_NOTIFICATION, chid = null, pkg = com.tencent.mobileqq|com.tencent.mobileqq
+12-11 13:36:13.417  8155  8906 W PushService: [Tid:419] [Job] Handle intent action = com.xiaomi.mipush.CLEAR_NOTIFICATION
+12-11 13:36:13.422 13646 13688 D set_sp  : read boolean value of key: 通知显示消息内容 from DefaultSharedPreferences
+12-11 13:36:13.422 13646 13688 D MSFSharePreferencesAdapter: getSharedPreferences, spName: com.tencent.mobileqq_preferences, mmkvFile: msf_mmkv_file, isUseMMKV: true
+12-11 13:36:13.422 13646 13688 D Notification.Session: uniqueNotifyIdByUin, peerUin:9*1248
+12-11 13:36:13.422 13646 13688 D Notification.Session: getSeparateSessionNotifyId: 512
+12-11 13:36:13.424 13646 13688 D OnlineModulePushReceiver: isAppBackground: called. foreProcesses: 
+12-11 13:36:13.425 13646 13688 D ForegroundNotifyManager: [isNeedShieldPushUi] main process background  subProcessBackgroundStop: true
+12-11 13:36:13.425 13646 13688 D ForegroundNotifyManager: [isForegroundPushEnabled] shouldShowPush: false switchEnabled: true supportedUinType: true noNeedShield: false entranceShown: true canDisturb: true supportedUin: true
+12-11 13:36:13.425 13646 13688 D set_sp  : read boolean value of key: 系统通知栏挂Q图标 from DefaultSharedPreferences
+12-11 13:36:13.425 13646 13688 D MSFSharePreferencesAdapter: getSharedPreferences, spName: com.tencent.mobileqq_preferences, mmkvFile: msf_mmkv_file, isUseMMKV: true
+12-11 13:36:13.427 13646 13739 I NTKernel: [I] msg_list.cc(160)::GetInfo [MsgListNotify]->Msg list state, list_type:1 seq:765 notificationType:2 location:0 has_delay_msg:1 msg_list_state:[change_total:1 sort_index:7291905922345971948, last_state:Mod, state_list:1-Mod, diff_mask:0]
+12-11 13:36:13.427 13646 13739 I NTKernel: [I] msg_list.cc(160)::GetInfo [MsgListNotify]->Msg list state, list_type:6 seq:766 notificationType:2 location:0 has_delay_msg:1 msg_list_state:[change_total:1 sort_index:7291905922345971948, last_state:Mod, state_list:1-Mod, diff_mask:0]
+12-11 13:36:13.427 13646 13739 I NTKernel: [I] msg_list.cc(160)::GetInfo [MsgListNotify]->Msg list state, list_type:7 seq:767 notificationType:2 location:0 has_delay_msg:1 msg_list_state:[change_total:1 sort_index:7291905922345971948, last_state:Mod, state_list:1-Mod, diff_mask:0]
+12-11 13:36:13.427 13646 13739 I NTKernel: [I] msg_list_notify_mgr.cc(249)::OnNotifyTimer [MsgListNotify]->Notify delay, list_types.size:3 list_types:1,6,7
+12-11 13:36:13.427 13646 13739 I NTKernel: [I] kernel_msg_service.cc(390)::operator() real notified_seq is 767
+12-11 13:36:13.428 13646 13739 I NTKernel: [I] kernel_msg_service.cc(392)::operator() onRecentContactListChanged
+12-11 13:36:13.429 13646 13755 D RecentContactService: [onRecentContactListChangedV2] seq=767, listtype=1, unreadCnt=116692, notifyType=2, loc=0, moreAtBottom=false, sortSize=74, changeSize=1, changeFirst=7291905922345971948
+12-11 13:36:13.429 13646 13755 D RecentContactService: [onRecentContactListChangedV2] seq=767, listtype=6, unreadCnt=0, notifyType=2, loc=0, moreAtBottom=false, sortSize=25, changeSize=1, changeFirst=7291905922345971948
+12-11 13:36:13.429 13646 13755 D RecentContactService: [onRecentContactListChangedV2] seq=767, listtype=7, unreadCnt=115998, notifyType=2, loc=0, moreAtBottom=false, sortSize=52, changeSize=1, changeFirst=7291905922345971948
+12-11 13:36:13.431 13646 13688 I NotificationBroadcastReceiver: [createReplyIntent] notifyId=512 peerUid=959261248 chatType=2 peerNickname=webgl/three.js/d3.js notifyTime=1796967373431 data=reply:/2/959261248?key_chat_name=webgl%2Fthree.js%2Fd3.js&key_notification_time=1796967373431&notification_reply_notify_id=512
+12-11 13:36:13.432 13646 13688 D set_sp  : read boolean value of key: 通知显示消息内容 from DefaultSharedPreferences
+12-11 13:36:13.432 13646 13688 D MSFSharePreferencesAdapter: getSharedPreferences, spName: com.tencent.mobileqq_preferences, mmkvFile: msf_mmkv_file, isUseMMKV: true
+12-11 13:36:13.432 13646 13688 D set_sp  : read boolean value of key: 通知显示消息内容 from DefaultSharedPreferences
+12-11 13:36:13.433 13646 13688 D MSFSharePreferencesAdapter: getSharedPreferences, spName: com.tencent.mobileqq_preferences, mmkvFile: msf_mmkv_file, isUseMMKV: true
+12-11 13:36:13.433 13646 13688 D set_sp  : read boolean value of key: 通知显示消息内容 from DefaultSharedPreferences
+12-11 13:36:13.433 13646 13688 D MSFSharePreferencesAdapter: getSharedPreferences, spName: com.tencent.mobileqq_preferences, mmkvFile: msf_mmkv_file, isUseMMKV: true
+12-11 13:36:13.433 13646 13688 D Notification.Builder: notificationElement build: NotificationElement{ title=webgl/three.js/d3.js(7条新xx), content=知行合一: 无敌之人, brief=无敌之人 }, notifyId: 512
+12-11 13:36:13.433 13646 13688 D MSFSharePreferencesAdapter: getSharedPreferences, spName: set_sp_mp, mmkvFile: msf_mmkv_file, isUseMMKV: true
+12-11 13:36:13.434 13646 13688 D set_sp  : read boolean value of key: 通知时指示灯闪烁 from DefaultSharedPreferences
+12-11 13:36:13.434 13646 13688 D MSFSharePreferencesAdapter: getSharedPreferences, spName: com.tencent.mobileqq_preferences, mmkvFile: msf_mmkv_file, isUseMMKV: true
+12-11 13:36:13.434 13646 13688 I Notification.ReplyApi: isReplyNotificationEnabled: false, not in experiment group
+12-11 13:36:13.437 13646 13817 I AppBadgeCountInjector: getAppBadgeCount : unread=116695,unreadMsgNew=116692,unreadGuild=0,newFriendCount=3,groupNotificationCount=0,unreadCnt=116692
+12-11 13:36:13.437 13646 13817 D BadgeUtils_UnreadMonitor: setBadge limit: 999, count: 116695
+12-11 13:36:13.444 13646 13688 I AppBadgeCountInjector: getAppBadgeCount : unread=116695,unreadMsgNew=116692,unreadGuild=0,newFriendCount=3,groupNotificationCount=0,unreadCnt=116692
+12-11 13:36:13.445 13646 13688 D BadgeUtils_UnreadMonitor: setMIUI6Badge count: 116695
+12-11 13:36:13.445 13646 13709 D PandoraEx.RuntimeMonitor: pre exec :[/system/bin/sh, -c, type su]
+12-11 13:36:13.445 13646 13688 D Notification.InitTask: notification unread:116695 number:999
+12-11 13:36:13.446 13646 13688 I Notification.Step: generateNotificationAfterCancel, notifyId:512 cancel:false
+12-11 13:36:13.449  2616  4548 D PowerManagerService: [xiaomi_power]acquireWakeLockInternal: lock=67069600, flags=0x1, tag="NotificationManagerService:post:com.tencent.mobileqq", ws=WorkSource{10302 com.tencent.mobileqq}, uid=1000, pid=2616
+12-11 13:36:13.451  2616  4548 D PowerManagerService: [xiaomi_power]releaseWakeLockInternal: lock=67069600 [NotificationManagerService:post:com.tencent.mobileqq], flags=0x0
+12-11 13:36:13.452 22329 25671 D JavaheapMonitor: Java heap used=17M max=512M, proc: com.miui.voiceassist:core
+12-11 13:36:13.452 22329 25671 V JavaheapMonitor: Check java heap usage finished! Next check delay: 300000
+12-11 13:36:13.453 13646 13688 D MSFSharePreferencesAdapter: getSharedPreferences, spName: set_sp_mp, mmkvFile: msf_mmkv_file, isUseMMKV: true
+12-11 13:36:13.453 13646 13688 D set_sp  : read boolean value of key: 锁屏显示消息弹框 from DefaultSharedPreferences
+12-11 13:36:13.453 13646 13688 D MSFSharePreferencesAdapter: getSharedPreferences, spName: com.tencent.mobileqq_preferences, mmkvFile: msf_mmkv_file, isUseMMKV: true
+12-11 13:36:13.453 13646 13688 I ForegroundNotifyManager: [getTopActivity] top activity is null
+12-11 13:36:13.454 13646 13688 I Notification.InitTask: vibratorAndAudioForMsg msgId=7717916096499448771
+12-11 13:36:13.455 13646 13688 D MSFSharePreferencesAdapter: getSharedPreferences, spName: set_sp_mp, mmkvFile: msf_mmkv_file, isUseMMKV: true
+12-11 13:36:13.456 13646 13708 D QQDtReporter: 848QQDT _report eventKey: ev_bas_push_popup_imp, appKey:0S200MNJT807V3GE, type: NORMAL, isQCircle: false, isMsfImme: false, params: {client_page_name=Null, dt_starttype=-1, dt_wxopenid=, dt_seqtime=1696263508340, app_bld=8032, dt_fchlid=, callfrom_type=0, os_vrsn=Android 15, dt_mchlid=, client_process_name=com.tencent.mobileqq, dt_tid=, dt_guid=5a6a8fc54a99bb97c67fe942596d53d1, dt_usstmp=1796949576612, dt_callfrom=, dt_qq=409854721, tianshu_id=, dt_usid=, dt_ussn=0, dt_qqopenid=, dt_omgbzid=, dt_seqid=50912, os=1, dt_mainlogin=, udf_kv={"now_page":"2","session_type":"1"}, message_box={
+12-11 13:36:13.456 13646 13708 D QQDtReporter:                     "message_unread":116685,
+12-11 13:36:13.456 13646 13708 D QQDtReporter:                     "guild_unread":0,
+12-11 13:36:13.456 13646 13708 D QQDtReporter:                     "other_unread":3,
+12-11 13:36:13.456 13646 13708 D QQDtReporter:                     "validation_message_unread":0
+12-11 13:36:13.456 13646 13708 D QQDtReporter:                     }, dt_protoversion=1, red_pot=116688, dt_wbopenid=, dt_callschema=, dt_simtype=3, qq_appid=537254310, dt_oaid=, dt_adcode=, dt_wxunionid=, dt_accountid=409854721, ui_vrsn=MIUI V816, dt_sdkversion=2440, app_vr=9.1.16, dt_coldstart=1}
+12-11 13:36:13.457 13646 13688 W QQAppInterface_SoundAndVibrateUtils: [isCallIdle] no permission
+12-11 13:36:13.457 13646 13688 D VibrateSoundHelper: isRingerSilent is:false canDisturb is:true isMute:false newMsgNotificationEnabled: true isCallIdle: true notRecordingPtt: true canPlaySoundInGeneralSetting: true canVibratorInGeneralSetting: false
+12-11 13:36:13.457 13646 13688 D QQAppInterface_SoundAndVibrateUtils: previous vibrate time is:1796967174578,curr time is:1796967373457
+12-11 13:36:13.457 13646 13688 D Notification.Sound: vibratorAndAudio, deviceSoundOn=true msgId:7717916096499448771
+12-11 13:36:13.457 13646 13688 I VibrateSoundHelper: playMessageVibrate, no need vibrate, needPlayVibrate:false, isCallIdle:true, isVideoingChat:false, notRecordingPtt:true, enableSeparateVibrate:false
+12-11 13:36:13.459 13646 13688 D Notification.Sound: vibratorAndAudio: invoked.  needPlaySound: false spFriendOverrideSoundSetting: true canPlaySoundInGeneralSetting: false isVideoing: false isRingerVibrate(): false isRingEqualsZero(): false isCallIdle: true notRecordingPtt: true enableSeparateSound: false
+12-11 13:36:13.460 13646 13688 D Notification.Sound: vibratorAndAudio: invoked.  enableSeparateSoundWhenGlobalOff: true spCareFriendRingEnable: false canPlaySpecialFriendSound: true
+12-11 13:36:13.460 13646 13688 D Notification.Sound: playVibrateAndSoundOfMessage, specialCareState=1, canPlaySpecialFriendSound=true, canPlaySoundInGeneralSetting:false, canVibratorInGeneralSetting:false, isVideoing is:false, isCallIdle is:true
+12-11 13:36:13.492  2616  4548 D PowerManagerService: [xiaomi_power]acquireWakeLockInternal: lock=79929945, flags=0x1, tag="MicroMsg:ReentrantGuard", ws=null, uid=10267, pid=15281
+12-11 13:36:13.492  2616  4548 D Aurogon :  packageName = com.tencent.mm isAllowWakeUpList 
+12-11 13:36:13.494  2616  4548 D PowerManagerService: [xiaomi_power]releaseWakeLockInternal: lock=221619329 [MicroMsg.PlatformCommC2JavaCallBack], flags=0x0
+12-11 13:36:13.495  2616  4548 D PowerManagerService: [xiaomi_power]acquireWakeLockInternal: lock=221619329, flags=0x1, tag="MicroMsg.PlatformCommC2JavaCallBack", ws=null, uid=10267, pid=15281
+12-11 13:36:13.496  2616  4548 D Aurogon :  packageName = com.tencent.mm isAllowWakeUpList 
+12-11 13:36:13.497  2616  4548 D PowerManagerService: [xiaomi_power]releaseWakeLockInternal: lock=79929945 [MicroMsg:ReentrantGuard], flags=0x0
+12-11 13:36:13.503 13646 13709 D TrafficStats: tagSocket(399) with statsTag=0xffffffff, statsUid=-1
+12-11 13:36:13.549  2616  5111 D PowerManagerService: [xiaomi_power]releaseWakeLockInternal: lock=221619329 [MicroMsg.PlatformCommC2JavaCallBack], flags=0x0
+12-11 13:36:13.566 13646 13739 I NTKernel: [I] recent_contact_common_task_queue.cc(262)::StopTaskQueueTimer [RC_CTQ]->Stop task queue schedule
+12-11 13:36:13.586  2616  3889 D CachedAppOptimizer: do compactProcess
+12-11 13:36:13.664  2189  2189 I adbd    : in ShellService: dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | head -3
+12-11 13:36:13.696  2616  5111 D CompatibilityInfo: mCompatibilityFlags - 0
+12-11 13:36:13.696  2616  5111 D CompatibilityInfo: applicationDensity - 440
+12-11 13:36:13.696  2616  5111 D CompatibilityInfo: applicationScale - 1.0
+12-11 13:36:13.703  2616  5111 D CompatibilityInfo: mCompatibilityFlags - 0
+12-11 13:36:13.703  2616  5111 D CompatibilityInfo: applicationDensity - 440
+12-11 13:36:13.703  2616  5111 D CompatibilityInfo: applicationScale - 1.0
+12-11 13:36:13.705  2616  5111 D CompatibilityInfo: mCompatibilityFlags - 0
+12-11 13:36:13.705  2616  5111 D CompatibilityInfo: applicationDensity - 440
+12-11 13:36:13.705  2616  5111 D CompatibilityInfo: applicationScale - 1.0
+12-11 13:36:13.706  2616  5111 D CompatibilityInfo: mCompatibilityFlags - 0
+12-11 13:36:13.706  2616  5111 D CompatibilityInfo: applicationDensity - 440
+12-11 13:36:13.706  2616  5111 D CompatibilityInfo: applicationScale - 1.0
+12-11 13:36:13.708  2616  5111 D CompatibilityInfo: mCompatibilityFlags - 0
+12-11 13:36:13.708  2616  5111 D CompatibilityInfo: applicationDensity - 440
+12-11 13:36:13.708  2616  5111 D CompatibilityInfo: applicationScale - 1.0
+12-11 13:36:13.709  2616  5111 D CompatibilityInfo: mCompatibilityFlags - 0
+12-11 13:36:13.709  2616  5111 D CompatibilityInfo: applicationDensity - 440
+12-11 13:36:13.709  2616  5111 D CompatibilityInfo: applicationScale - 1.0
+12-11 13:36:13.726  7451  7785 D JavaheapMonitor: Java heap used=20M max=256M, proc: com.miui.daemon
+12-11 13:36:13.726  7451  7785 V JavaheapMonitor: Check java heap usage finished! Next check delay: 300000
+12-11 13:36:13.735  2616  3889 D CachedAppOptimizer: do compactProcess
+12-11 13:36:13.789  2616  2616 W MiuiMemoryServi: type=1400 audit(0.0:366499): avc:  denied  { write } for  dev="tmpfs" ino=4097 scontext=u:r:system_server:s0 tcontext=u:object_r:zygote_tmpfs:s0 tclass=file permissive=0
+12-11 13:36:13.852 13646 13745 I NTKernel: [I] upsert_deduce_command.cc(80)::RunInternal [data_base]->task[2594] upsert /key_value_storage.h:OnTimeout:441 records[3]
+12-11 13:36:13.897  2189  2189 I adbd    : in ShellService: export ANDROID_LOG_TAGS=''; exec logcat '-d' '-t' '200'
+12-11 13:36:13.928 13646 13739 I NTKernel: [I] msg_list_notify_mgr.cc(219)::StopNotifyTimer [MsgListNotify]->Stop notify timer
+12-11 13:36:13.931  2616  3889 D CachedAppOptimizer: do compactProcess
+12-11 13:36:13.997  5592  5979 D HARDCODER: [com_tencent_mm_hardcoder_HardCoderJNI.cpp,Java_com_tencent_mm_hardcoder_HardCoderJNI_cancelCpuCoreForThread:259]"cancelCpuCoreForThread: len:1, tid:5979, timestamp:" PRId64
+12-11 13:36:13.997  5592  5979 D HARDCODER: [header.h,genReqPack:46]"getReqPack funcid:1005, dataLen:3 callertid:5979 timestamp:1396640324"
+12-11 13:36:13.997  5592  5979 D HARDCODER: [header.h,genReqPack:111]"genReqPack pb header len:32 requestid:1796967373997368"
+12-11 13:36:13.997  5592  5979 D HARDCODER: [protocol.h,cancelCpuCoreForThread:853]"cancelCpuCoreForThread requestid:1796967373997368, unbindlen:1"
+12-11 13:36:13.997  5592  5979 D HARDCODER: [header.h,genReqPack:46]"getReqPack funcid:1007, dataLen:0 callertid:5755 timestamp:1396640325"
+12-11 13:36:13.997  5592  5979 D HARDCODER: [header.h,genReqPack:111]"genReqPack pb header len:32 requestid:1796967373997788"
+12-11 13:36:13.997  5592  5979 D HARDCODER: [protocol.h,cancelHighIOFreq:922]"cancelHighIOFreq requestid:1796967373997788"
+12-11 13:36:13.997  5592  5979 D HARDCODER: [com_tencent_mm_hardcoder_HardCoderJNI.cpp,Java_com_tencent_mm_hardcoder_HardCoderJNI_cancelHighIOFreq:279]"cancelHighIOFreq, requestId:1796967373997788, tid:5755, timestamp:" PRId64
+12-11 13:36:13.998  5592  5979 D HARDCODER: [header.h,genReqPack:46]"getReqPack funcid:1003, dataLen:0 callertid:5755 timestamp:1396640325"
+12-11 13:36:13.998  5592  5979 D HARDCODER: [header.h,genReqPack:111]"genReqPack pb header len:32 requestid:1796967373998050"
+12-11 13:36:13.998  5592  5979 D HARDCODER: [protocol.h,cancelCpuHighFreq:682]"cancelCpuHighFreq requestid:1796967373998050, tid:5755, timestamp:1396640325"
+12-11 13:36:13.998  5592  5979 D HARDCODER: [com_tencent_mm_hardcoder_HardCoderJNI.cpp,Java_com_tencent_mm_hardcoder_HardCoderJNI_cancelCpuHighFreq:217]"cancelCpuHighFreq, requestId:1796967373998050, tid:5755, timestamp:" PRId64
+12-11 13:36:13.998  5592  5986 D HARDCODER: [localsocket.h,loop:185]"loop, poll success, revents&POLLIN:1, read pipe ret:4"
+12-11 13:36:13.998  5592  5986 D HARDCODER: [localsocket.h,checkCanWrite:63]"checkCanWrite poll ret:1 revent&POLLOUT:4, fd:515"
+12-11 13:36:13.998  5592  5986 D HARDCODER: [localsocket.h,loop:160]"loop, send sendPack finish, ret:35, fd:515, len:35, offset:35, queue:2, costtime:0 "
+12-11 13:36:13.998  5592  5986 D HARDCODER: [localsocket.h,loop:206]"loop, poll success, events&POLLIN:1, recv fd:515, ret:32"
+12-11 13:36:13.998  5592  5986 D HARDCODER: [client.h,recvEvent:181]"pHead->requestid:1796967373997368, version:4, recvDataLen:32"
+12-11 13:36:13.998  5592  5986 D HARDCODER: [client.h,recvEvent:244]"LocalsocketClient recvEvent EVENT_DATA, funcid:1005, timestamp:1396640326ms, bodylen:32"
+12-11 13:36:13.998  5592  5986 D HARDCODER: [protocol.h,onCallback:1315]"onCallback c2JavaCallback:0xb87580d8, funcid:1005, requestid:1796967373997368, bodyFormat:2, retCode:-10002, data:0x0, len:0"
+12-11 13:36:13.998  5592  5986 D HARDCODER: [localsocket.h,loop:185]"loop, poll success, revents&POLLIN:1, read pipe ret:4"
+12-11 13:36:13.998  5592  5986 D HARDCODER: [localsocket.h,checkCanWrite:63]"checkCanWrite poll ret:1 revent&POLLOUT:4, fd:515"
+12-11 13:36:13.999  5592  5986 D HARDCODER: [localsocket.h,loop:160]"loop, send sendPack finish, ret:32, fd:515, len:32, offset:32, queue:1, costtime:1 "
+12-11 13:36:13.999  5592  5986 D HARDCODER: [localsocket.h,loop:206]"loop, poll success, events&POLLIN:1, recv fd:515, ret:32"
+12-11 13:36:13.999  5592  5986 D HARDCODER: [client.h,recvEvent:181]"pHead->requestid:1796967373997788, version:4, recvDataLen:32"
+12-11 13:36:13.999  5592  5986 D HARDCODER: [client.h,recvEvent:244]"LocalsocketClient recvEvent EVENT_DATA, funcid:1007, timestamp:1396640326ms, bodylen:32"
+12-11 13:36:13.999  5592  5986 D HARDCODER: [protocol.h,onCallback:1315]"onCallback c2JavaCallback:0xb87580d8, funcid:1007, requestid:1796967373997788, bodyFormat:2, retCode:0, data:0x0, len:0"
+12-11 13:36:13.999  5592  5986 D HARDCODER: [localsocket.h,loop:185]"loop, poll success, revents&POLLIN:1, read pipe ret:4"
+12-11 13:36:13.999  5592  5986 D HARDCODER: [localsocket.h,checkCanWrite:63]"checkCanWrite poll ret:1 revent&POLLOUT:4, fd:515"
+12-11 13:36:13.999  5592  5986 D HARDCODER: [localsocket.h,loop:160]"loop, send sendPack finish, ret:32, fd:515, len:32, offset:32, queue:0, costtime:0 "
+12-11 13:36:13.999  5592  5986 D HARDCODER: [localsocket.h,loop:206]"loop, poll success, events&POLLIN:1, recv fd:515, ret:32"
+12-11 13:36:13.999  5592  5986 D HARDCODER: [client.h,recvEvent:181]"pHead->requestid:1796967373998050, version:4, recvDataLen:32"
+12-11 13:36:13.999  5592  5986 D HARDCODER: [client.h,recvEvent:244]"LocalsocketClient recvEvent EVENT_DATA, funcid:1003, timestamp:1396640327ms, bodylen:32"
+12-11 13:36:13.999  5592  5986 D HARDCODER: [protocol.h,onCallback:1315]"onCallback c2JavaCallback:0xb87580d8, funcid:1003, requestid:1796967373998050, bodyFormat:2, retCode:0, data:0x0, len:0"
+12-11 13:36:14.012 32056 32138 W Settings: Setting airplane_mode_on has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
+12-11 13:36:14.051  2616  3889 D CachedAppOptimizer: do compactProcess
+12-11 13:36:14.105  2616  2616 W MiuiMemoryServi: type=1400 audit(0.0:366500): avc:  denied  { write } for  dev="tmpfs" ino=4097 scontext=u:r:system_server:s0 tcontext=u:object_r:zygote_tmpfs:s0 tclass=file permissive=0
+12-11 13:36:14.258  2616  3401 D PowerManagerService: [xiaomi_power]acquireWakeLockInternal: lock=111356096, flags=0x1, tag="NetworkStats", ws=null, uid=1000, pid=2616
+12-11 13:36:14.288  2616  3401 D PowerManagerService: [xiaomi_power]releaseWakeLockInternal: lock=111356096 [NetworkStats], flags=0x0
+12-11 13:36:14.291  2616  3401 D ActivityManager: Broadcast: Intent { act=com.android.server.action.NETWORK_STATS_UPDATED flg=0x40000010 } ordered=false userid=-1 options=Bundle[{android:broadcast.deferralPolicy=2, android:broadcast.deliveryGroupPolicy=1}]
+12-11 13:36:14.291  2616  3401 D ActivityManager: [xiaomi_power]Enqueueing broadcast: com.android.server.action.NETWORK_STATS_UPDATED replacePending=false
+12-11 13:36:14.300  2616  3889 D CachedAppOptimizer: do compactProcess
+12-11 13:36:14.312 26934 27761 D JavaheapMonitor: Java heap used=19M max=256M, proc: com.miui.misound
+12-11 13:36:14.313 26934 27761 V JavaheapMonitor: Check java heap usage finished! Next check delay: 300000
+12-11 13:36:14.369  2616  2616 W MiuiMemoryServi: type=1400 audit(0.0:366501): avc:  denied  { write } for  dev="tmpfs" ino=4097 scontext=u:r:system_server:s0 tcontext=u:object_r:zygote_tmpfs:s0 tclass=file permissive=0
+12-11 13:36:14.533  2616  5178 D SLM-SRV-SLAService: checktemp temperature = 16925 temperature_average = 16731 isPerformanceMode = false thermal_enable_slm = true
+12-11 13:36:14.537  2616  3889 D CachedAppOptimizer: do compactProcess
+12-11 13:36:14.585  2616  2616 W MiuiMemoryServi: type=1400 audit(0.0:366502): avc:  denied  { write } for  dev="tmpfs" ino=4097 scontext=u:r:system_server:s0 tcontext=u:object_r:zygote_tmpfs:s0 tclass=file permissive=0
+12-11 13:36:14.612  2616  3923 I SmartPower: com.android.permissioncontroller/10220(21495): background->idle(3001ms) R(service unbind com.android.permissioncontroller/.permission.service.PermissionControllerServiceImpl) adj=905.
+12-11 13:36:14.716  2616  3889 D CachedAppOptimizer: do compactProcess
+12-11 13:36:14.769  2616  2616 W MiuiMemoryServi: type=1400 audit(0.0:366503): avc:  denied  { write } for  dev="tmpfs" ino=4097 scontext=u:r:system_server:s0 tcontext=u:object_r:zygote_tmpfs:s0 tclass=file permissive=0
+12-11 13:36:14.888  2616  3889 D CachedAppOptimizer: do compactProcess
+12-11 13:36:14.961  2616  2616 W MiuiMemoryServi: type=1400 audit(0.0:366504): avc:  denied  { write } for  dev="tmpfs" ino=4097 scontext=u:r:system_server:s0 tcontext=u:object_r:zygote_tmpfs:s0 tclass=file permissive=0
+12-11 13:36:15.189  2616  2616 W MiuiMemoryServi: type=1400 audit(0.0:366505): avc:  denied  { write } for  dev="tmpfs" ino=36517322 scontext=u:r:system_server:s0 tcontext=u:object_r:audioserver_tmpfs:s0 tclass=file permissive=0
+12-11 13:36:15.189  2616  2616 W MiuiMemoryServi: type=1400 audit(0.0:366506): avc:  denied  { write } for  dev="tmpfs" ino=36517316 scontext=u:r:system_server:s0 tcontext=u:object_r:audioserver_tmpfs:s0 tclass=file permissive=0
+12-11 13:36:15.222  2616  3889 D CachedAppOptimizer: do compactProcess
+12-11 13:36:15.478  2616  3889 D CachedAppOptimizer: do compactProcess
+12-11 13:36:15.486 19677 19815 D JavaheapMonitor: Java heap used=2M max=256M, proc: com.miui.analytics
+12-11 13:36:15.487 19677 19815 V JavaheapMonitor: Check java heap usage finished! Next check delay: 300000
+12-11 13:36:15.647  2616  3889 D CachedAppOptimizer: do compactProcess
+12-11 13:36:15.678  2616  3404 I MiuiNetworkPolicy: bandwidth: 1 KB/s, Max bandwidth: 945 KB/s
+12-11 13:36:15.697  2616  2616 W MiuiMemoryServi: type=1400 audit(0.0:366513): avc:  denied  { write } for  dev="tmpfs" ino=4097 scontext=u:r:system_server:s0 tcontext=u:object_r:zygote_tmpfs:s0 tclass=file permissive=0
+12-11 13:36:15.759  2616  5111 I SmartPower: com.google.android.gms/10115(15130): idle->background(5722ms) R(service unbind com.google.android.gms/.chimera.PersistentApiService) adj=100.
+12-11 13:36:15.760 15130 15130 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.auth.aang.events.services.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-11 13:36:15.774 15130 15130 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.feedback.internal.IFeedbackService dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsApiService }
+12-11 13:36:15.808  2616  3889 D CachedAppOptimizer: do compactProcess
+12-11 13:36:15.857  2616  3923 I SmartPower: com.tencent.mobileqq/10302(13646): background->idle(3002ms) R(broadcast start Intent { act=com.tencent.mobileqq.broadcast.qq flg=0x10 pkg=com.tencent.mobileqq (has extras) }) adj=905.
+12-11 13:36:15.865  2616  2616 W MiuiMemoryServi: type=1400 audit(0.0:366514): avc:  denied  { write } for  dev="tmpfs" ino=4097 scontext=u:r:system_server:s0 tcontext=u:object_r:zygote_tmpfs:s0 tclass=file permissive=0
+12-11 13:36:15.987  2616  3889 D CachedAppOptimizer: do compactProcess
+12-11 13:36:16.049  2616  2616 W MiuiMemoryServi: type=1400 audit(0.0:366515): avc:  denied  { write } for  dev="tmpfs" ino=4097 scontext=u:r:system_server:s0 tcontext=u:object_r:zygote_tmpfs:s0 tclass=file permissive=0
+12-11 13:36:16.254  2616  3889 D CachedAppOptimizer: do compactProcess
+12-11 13:36:16.260  4796  4796 D ControlCenterHeaderExpandController: onExpansionChanged: progress =  0.0
+12-11 13:36:16.260  4796  4796 D ControlCenterHeaderExpandController: onExpansionChanged: progress =  0.0
+12-11 13:36:16.264  4796  4796 D ControlCenterHeaderExpandController: onExpansionChanged: progress =  0.0
+12-11 13:36:16.273  4796  4796 D ControlCenterHeaderExpandController: onExpansionChanged: progress =  0.0
+12-11 13:36:16.309  2616  2616 W MiuiMemoryServi: type=1400 audit(0.0:366516): avc:  denied  { write } for  dev="tmpfs" ino=4097 scontext=u:r:system_server:s0 tcontext=u:object_r:zygote_tmpfs:s0 tclass=file permissive=0
+12-11 13:36:16.466  2616  3889 D CachedAppOptimizer: do compactProcess
+12-11 13:36:16.521  2616  2616 W MiuiMemoryServi: type=1400 audit(0.0:366517): avc:  denied  { write } for  dev="tmpfs" ino=4097 scontext=u:r:system_server:s0 tcontext=u:object_r:zygote_tmpfs:s0 tclass=file permissive=0
+12-11 13:36:16.710  2616  3889 D CachedAppOptimizer: do compactProcess
+12-11 13:36:16.769  2616  2616 W MiuiMemoryServi: type=1400 audit(0.0:366518): avc:  denied  { write } for  dev="tmpfs" ino=4097 scontext=u:r:system_server:s0 tcontext=u:object_r:zygote_tmpfs:s0 tclass=file permissive=0
+12-11 13:36:16.808  1519  1582 E ANDR-PERF-OPTSHANDLER: Unable to find the correct node storage pointers for                   resource index=68, node path=/proc/sys/walt/sched_downmigrate
+12-11 13:36:16.808  1519  1582 E ANDR-PERF-OPTSHANDLER: Unable to find the correct node storage pointers for                   resource index=68, node path=/proc/sys/walt/sched_upmigrate
+12-11 13:36:16.808  1519  1582 E ANDR-PERF-RESOURCEQS: Failed to reset optimization [3, 56]
+12-11 13:36:16.809  1519  1582 E ANDR-PERF-OPTSHANDLER: Unable to find the correct node storage pointers for                   resource index=68, node path=/proc/sys/walt/sched_upmigrate
+12-11 13:36:16.809  1519  1582 E ANDR-PERF-OPTSHANDLER: Unable to find the correct node storage pointers for                   resource index=68, node path=/proc/sys/walt/sched_downmigrate
+12-11 13:36:16.809  1519  1582 E ANDR-PERF-RESOURCEQS: Failed to reset optimization [3, 56]
+12-11 13:36:16.809  1519  1582 E ANDR-PERF-RESOURCEQS: Failed to reset optimization [3, 61]
+12-11 13:36:16.902  7797  8696 D JavaheapMonitor: Java heap used=29M max=256M, proc: com.miui.personalassistant
+12-11 13:36:16.902  7797  8696 V JavaheapMonitor: Check java heap usage finished! Next check delay: 300000
+12-11 13:36:16.953  2616  3889 D CachedAppOptimizer: do compactProcess
+12-11 13:36:17.013  2616  2616 W MiuiMemoryServi: type=1400 audit(0.0:366519): avc:  denied  { write } for  dev="tmpfs" ino=4097 scontext=u:r:system_server:s0 tcontext=u:object_r:zygote_tmpfs:s0 tclass=file permissive=0
+12-11 13:36:17.071 10408 10845 D JavaheapMonitor: Java heap used=21M max=256M, proc: com.miui.powerkeeper
+12-11 13:36:17.072 10408 10845 V JavaheapMonitor: Check java heap usage finished! Next check delay: 300000
+12-11 13:36:17.073  2616  2616 W MiuiMemoryServi: type=1400 audit(0.0:366520): avc:  denied  { write } for  dev="tmpfs" ino=36513464 scontext=u:r:system_server:s0 tcontext=u:object_r:app_zygote_tmpfs:s0:c512,c768 tclass=file permissive=0
+12-11 13:36:17.146  9258 16086 D JavaheapMonitor: Java heap used=21M max=256M, proc: com.miui.voicetrigger
+12-11 13:36:17.147  9258 16086 V JavaheapMonitor: Check java heap usage finished! Next check delay: 300000
+12-11 13:36:17.174  2616  3889 D CachedAppOptimizer: do compactProcess
+12-11 13:36:17.225  2616  2616 W MiuiMemoryServi: type=1400 audit(0.0:366521): avc:  denied  { write } for  dev="tmpfs" ino=4097 scontext=u:r:system_server:s0 tcontext=u:object_r:zygote_tmpfs:s0 tclass=file permissive=0
+12-11 13:36:17.374  2616  3889 D CachedAppOptimizer: do compactProcess
+12-11 13:36:17.429  2616  2616 W MiuiMemoryServi: type=1400 audit(0.0:366522): avc:  denied  { write } for  dev="tmpfs" ino=4097 scontext=u:r:system_server:s0 tcontext=u:object_r:zygote_tmpfs:s0 tclass=file permissive=0
+12-11 13:36:17.508  2616  5111 D PowerManagerService: [xiaomi_power]acquireWakeLockInternal: lock=22385993, flags=0x1, tag="StnManagerCallback", ws=null, uid=10267, pid=15281
+12-11 13:36:17.509  2616  5111 D Aurogon :  packageName = com.tencent.mm isAllowWakeUpList 
+12-11 13:36:17.516  2616  5111 D ActivityManager: Broadcast: Intent { flg=0x10 cmp=com.tencent.mm/.booter.NotifyReceiver (has extras) } ordered=false userid=0 options=null
+12-11 13:36:17.517  2616  5111 D ActivityManager: [xiaomi_power]Enqueueing broadcast: null replacePending=false
+12-11 13:36:17.541  2616  5111 D BroadcastQueue: Logging broadcast for com.tencent.mm, stopped=false, firstLaunch=false
+12-11 13:36:17.550  7701 18344 D JavaheapMonitor: Java heap used=11M max=256M, proc: com.tencent.soter.soterserver
+12-11 13:36:17.551  7701 18344 V JavaheapMonitor: Check java heap usage finished! Next check delay: 300000
+12-11 13:36:17.570  2616  5111 D ActivityManager: Broadcast: Intent { act=com.tencent.mm.ACTION.note_tracemsg_lock flg=0x10 pkg=com.tencent.mm (has extras) } ordered=false userid=0 options=null
+12-11 13:36:17.570  2616  5111 D ActivityManager: [xiaomi_power]Enqueueing broadcast: com.tencent.mm.ACTION.note_tracemsg_lock replacePending=false
+12-11 13:36:17.572  2616  5111 D PowerManagerService: [xiaomi_power]acquireWakeLockInternal: lock=116699482, flags=0x1, tag="MicroMsg.SyncService", ws=null, uid=10267, pid=5592
+12-11 13:36:17.573  2616  5111 D Aurogon :  packageName = com.tencent.mm isAllowWakeUpList 
+12-11 13:36:17.577  2616  3889 D CachedAppOptimizer: do compactProcess
+12-11 13:36:17.624  2616  5111 D PowerManagerService: [xiaomi_power]acquireWakeLockInternal: lock=164962187, flags=0x1, tag="MicroMsg.MMAutoAuth", ws=null, uid=10267, pid=15281
+12-11 13:36:17.624  2616  5111 D Aurogon :  packageName = com.tencent.mm isAllowWakeUpList 
+12-11 13:36:17.630  2616  5111 D PowerManagerService: [xiaomi_power]acquireWakeLockInternal: lock=266139752, flags=0x1, tag="MicroMsg.PlatformCommC2JavaCallBack", ws=null, uid=10267, pid=15281
+12-11 13:36:17.631  2616  5111 D Aurogon :  packageName = com.tencent.mm isAllowWakeUpList 
+12-11 13:36:17.633  2616  5111 D PowerManagerService: [xiaomi_power]releaseWakeLockInternal: lock=266139752 [MicroMsg.PlatformCommC2JavaCallBack], flags=0x0
+12-11 13:36:17.638  2616  5111 D PowerManagerService: [xiaomi_power]acquireWakeLockInternal: lock=77287478, flags=0x1, tag="MicroMsg.PlatformCommC2JavaCallBack", ws=null, uid=10267, pid=15281
+12-11 13:36:17.638  2616  5111 D Aurogon :  packageName = com.tencent.mm isAllowWakeUpList 
+12-11 13:36:17.641 15281 11946 I mars::stn: [longlink_connect_monitor.cc:560, OnHeartbeatAlarmSet]:longlink_progress on_heartbeat_set, time: 1396643969, time interval:210000
+12-11 13:36:17.655  2616  4548 D PowerManagerService: [xiaomi_power]acquireWakeLockInternal: lock=176477129, flags=0x1, tag="MicroMsg:ReentrantGuard", ws=null, uid=10267, pid=15281
+12-11 13:36:17.655  2616  4548 D Aurogon :  packageName = com.tencent.mm isAllowWakeUpList 
+12-11 13:36:17.657  2616  4548 D PowerManagerService: [xiaomi_power]releaseWakeLockInternal: lock=164962187 [MicroMsg.MMAutoAuth], flags=0x0
+12-11 13:36:17.659  2616  4548 D PowerManagerService: [xiaomi_power]acquireWakeLockInternal: lock=164962187, flags=0x1, tag="MicroMsg.MMAutoAuth", ws=null, uid=10267, pid=15281
+12-11 13:36:17.659  2616  4548 D Aurogon :  packageName = com.tencent.mm isAllowWakeUpList 
+12-11 13:36:17.660  2616  4548 D PowerManagerService: [xiaomi_power]releaseWakeLockInternal: lock=176477129 [MicroMsg:ReentrantGuard], flags=0x0
+12-11 13:36:17.665  2616  4548 D PowerManagerService: [xiaomi_power]acquireWakeLockInternal: lock=266139752, flags=0x1, tag="MicroMsg.PlatformCommC2JavaCallBack", ws=null, uid=10267, pid=15281
+12-11 13:36:17.665  2616  4548 D Aurogon :  packageName = com.tencent.mm isAllowWakeUpList 
+12-11 13:36:17.668  2616  4548 D PowerManagerService: [xiaomi_power]releaseWakeLockInternal: lock=266139752 [MicroMsg.PlatformCommC2JavaCallBack], flags=0x0
+12-11 13:36:17.671  2616  4548 D PowerManagerService: [xiaomi_power]acquireWakeLockInternal: lock=221619329, flags=0x1, tag="MicroMsg.PlatformCommC2JavaCallBack", ws=null, uid=10267, pid=15281
+12-11 13:36:17.672  2616  4548 D Aurogon :  packageName = com.tencent.mm isAllowWakeUpList 
+12-11 13:36:17.682  2616  4548 D ActivityManager: Broadcast: Intent { act=com.tencent.mm.ACTION.note_tracemsg_unlock flg=0x10 pkg=com.tencent.mm (has extras) } ordered=false userid=0 options=null
+12-11 13:36:17.683  2616  4548 D ActivityManager: [xiaomi_power]Enqueueing broadcast: com.tencent.mm.ACTION.note_tracemsg_unlock replacePending=false
+12-11 13:36:17.685  2616  4548 D PowerManagerService: [xiaomi_power]releaseWakeLockInternal: lock=116699482 [MicroMsg.SyncService], flags=0x0
+12-11 13:36:17.696  2616  4548 D PowerManagerService: [xiaomi_power]releaseWakeLockInternal: lock=77287478 [MicroMsg.PlatformCommC2JavaCallBack], flags=0x0
+12-11 13:36:17.714  5592  5606 I com.tencent.mm: This is sticky GC, maxfree is 33554432 minfree is 8388608
+12-11 13:36:17.714  5592  5606 I com.tencent.mm: Background young concurrent copying GC freed 43MB AllocSpace bytes, 28(908KB) LOS objects, 44% free, 52MB/95MB, paused 564us,368us total 233.793ms
+12-11 13:36:17.730  2616  3889 D CachedAppOptimizer: do compactProcess
+12-11 13:36:17.793  2616  2616 W MiuiMemoryServi: type=1400 audit(0.0:366524): avc:  denied  { write } for  dev="tmpfs" ino=4097 scontext=u:r:system_server:s0 tcontext=u:object_r:zygote_tmpfs:s0 tclass=file permissive=0
+12-11 13:36:17.801  5592  5592 V AudioManager: direct return isWiredHeadsetOn from audioservice/audiodeviceinventory, get directly to avoid waiting too long.
+12-11 13:36:17.840  7723 18889 D JavaheapMonitor: Java heap used=5M max=256M, proc: org.mipay.android.manager
+12-11 13:36:17.841  7723 18889 V JavaheapMonitor: Check java heap usage finished! Next check delay: 300000
+12-11 13:36:17.846  2616  5111 D PowerManagerService: [xiaomi_power]acquireWakeLockInternal: lock=256546266, flags=0x1, tag="NotificationManagerService:post:com.tencent.mm", ws=WorkSource{10267 com.tencent.mm}, uid=1000, pid=2616
+12-11 13:36:17.849  2616  5111 D PowerManagerService: [xiaomi_power]releaseWakeLockInternal: lock=256546266 [NotificationManagerService:post:com.tencent.mm], flags=0x0
+12-11 13:36:17.975  2616  3889 D CachedAppOptimizer: do compactProcess
+12-11 13:36:18.013  2616  5111 D PowerManagerService: [xiaomi_power]releaseWakeLockInternal: lock=22385993 [StnManagerCallback], flags=0x0
+12-11 13:36:18.033  2616  2616 W MiuiMemoryServi: type=1400 audit(0.0:366525): avc:  denied  { write } for  dev="tmpfs" ino=4097 scontext=u:r:system_server:s0 tcontext=u:object_r:zygote_tmpfs:s0 tclass=file permissive=0
+12-11 13:36:18.056 27641 27732 D JavaheapMonitor: Java heap used=5M max=256M, proc: com.milink.service
+12-11 13:36:18.056 27641 27732 V JavaheapMonitor: Check java heap usage finished! Next check delay: 300000
+12-11 13:36:18.072  2616  2780 D BroadcastQueue: Logging broadcast for com.tencent.mm, stopped=false, firstLaunch=false
+12-11 13:36:18.073  2616  2780 D BroadcastQueue: Logging broadcast for com.tencent.mm, stopped=false, firstLaunch=false
+12-11 13:36:18.124  5592  5979 D HARDCODER: [header.h,genReqPack:46]"getReqPack funcid:1013, dataLen:16 callertid:5746 timestamp:1396644452"
+12-11 13:36:18.124  5592  5979 D HARDCODER: [header.h,genReqPack:111]"genReqPack pb header len:32 requestid:1796967378124701"
+12-11 13:36:18.124  5592  5979 D HARDCODER: [protocol.h,requestUnifyCpuIOThreadCoreGpu:1190]"requestUnifyCpuIOThreadCoreGpu requestid:1796967378124701, scene:201, action:127040, cpulevel:2, iolevel:2, bindlen:0, gpulevel:1, timeoutms:1030"
+12-11 13:36:18.124  5592  5979 D HARDCODER: [com_tencent_mm_hardcoder_HardCoderJNI.cpp,Java_com_tencent_mm_hardcoder_HardCoderJNI_requestUnifyCpuIOThreadCoreGpu:358]"requestUnifyCpuIOThreadCoreGpu, requestId:1796967378124701, scene:201, action:127040, cpulevel:2, iolevel:2, bindtids len:1, " "gpulevel:0 timeout:1030 tid:5746 timestamp:" PRId64
+12-11 13:36:18.125  5592  5986 D HARDCODER: [localsocket.h,loop:185]"loop, poll success, revents&POLLIN:1, read pipe ret:4"
+12-11 13:36:18.125  5592  5986 D HARDCODER: [localsocket.h,checkCanWrite:63]"checkCanWrite poll ret:1 revent&POLLOUT:4, fd:515"
+12-11 13:36:18.126  2320  2329 W MiuiBooster: "requestCpuHighFreq, final level:2, final timeoutms:1030"
+12-11 13:36:18.126  2320  2329 W MiuiBooster: "perf_hint_hc_QCOM start"
+12-11 13:36:18.126  2320  2329 E MiuiBooster: "big_core_value or little_core_value is NULL"
+12-11 13:36:18.126  2320  2329 W MiuiBooster: "requestCpuHighFreq, perf_handle:0"
+12-11 13:36:18.126  5592  5986 D HARDCODER: [localsocket.h,loop:160]"loop, send sendPack finish, ret:48, fd:515, len:48, offset:48, queue:0, costtime:1 "
+12-11 13:36:18.126  5592  5986 D HARDCODER: [localsocket.h,loop:206]"loop, poll success, events&POLLIN:1, recv fd:515, ret:32"
+12-11 13:36:18.126  5592  5986 D HARDCODER: [client.h,recvEvent:181]"pHead->requestid:1796967378124701, version:4, recvDataLen:32"
+12-11 13:36:18.126  5592  5986 D HARDCODER: [client.h,recvEvent:244]"LocalsocketClient recvEvent EVENT_DATA, funcid:1013, timestamp:1396644453ms, bodylen:32"
+12-11 13:36:18.126  5592  5986 D HARDCODER: [protocol.h,onCallback:1315]"onCallback c2JavaCallback:0xb87580d8, funcid:1013, requestid:1796967378124701, bodyFormat:2, retCode:-10004, data:0x0, len:0"
+12-11 13:36:18.162  2616  5111 D PowerManagerService: [xiaomi_power]releaseWakeLockInternal: lock=164962187 [MicroMsg.MMAutoAuth], flags=0x0
+12-11 13:36:18.209  2616  3889 D CachedAppOptimizer: do compactProcess
+12-11 13:36:18.261  2616  2616 W MiuiMemoryServi: type=1400 audit(0.0:366526): avc:  denied  { write } for  dev="tmpfs" ino=4097 scontext=u:r:system_server:s0 tcontext=u:object_r:zygote_tmpfs:s0 tclass=file permissive=0
+12-11 13:36:18.361  2189  2189 I adbd    : in ShellService: export ANDROID_LOG_TAGS=''; exec logcat '-d' '-t' '300'

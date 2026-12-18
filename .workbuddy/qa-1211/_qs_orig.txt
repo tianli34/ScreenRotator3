@@ -1,0 +1,1 @@
+wifi,cell,airplane,mute,flashlight,screenshot,batterysaver,settings,gps,rotation,bt,custom(com.miui.screenrecorder/.service.QuickService),nfc,custom(com.milink.service/com.milink.ui.service.MiLinkTileService),edit

@@ -1,3 +1,5 @@
 applications:
   - name: Screen Rotation 隐私政策
     locator: wbapp_lhVdHQJEQEUqJkfWFD3ggM
+  - name: 安卓屏幕旋转工具隐私政策
+    locator: wbapp_Sv21huCEVRYVR2Va36DdVJ

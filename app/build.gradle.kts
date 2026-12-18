@@ -24,6 +24,17 @@ android {
         versionName = "1.0"
     }
 
+    // 分渠道构建：Play 保持原名称 Screen Rotation / 屏幕旋转，应用宝使用「安卓屏幕旋转工具」
+    flavorDimensions += "store"
+    productFlavors {
+        create("play") {
+            dimension = "store"
+        }
+        create("yingyongbao") {
+            dimension = "store"
+        }
+    }
+
     signingConfigs {
         create("release") {
             storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))

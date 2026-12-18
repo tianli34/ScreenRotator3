@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 应用宝渠道（简体中文）：安装名、顶部标题均须与应用宝创建名 / 软著名完全一致 -->
+<resources>
+    <string name="app_name">安卓屏幕旋转工具</string>
+    <string name="app_title">安卓屏幕旋转工具</string>
+</resources>

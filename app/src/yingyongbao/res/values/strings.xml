@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 应用宝渠道（英文，默认语言）：安装名须与创建名 / 软著名一致 -->
+<resources>
+    <string name="app_name">安卓屏幕旋转工具</string>
+    <!-- 英文界面顶部标题保留短名 -->
+    <string name="app_title">Screen Rotation</string>
+</resources>

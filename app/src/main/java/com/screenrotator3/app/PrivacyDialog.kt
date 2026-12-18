@@ -48,7 +48,10 @@ class PrivacyDialog(private val activity: Activity) {
         }
         dialog = d
 
-        b.privacyText.text = activity.getString(R.string.privacy_body)
+        b.privacyText.text = activity.getString(
+            R.string.privacy_body,
+            activity.getString(R.string.app_name)
+        )
 
         if (review) {
             b.btnAgree.setText(R.string.privacy_reopen_close)

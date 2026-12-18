@@ -4,10 +4,7 @@
     中文在 values-zh/strings.xml，两边 key 必须一一对应。
 -->
 <resources>
-    <!-- Launcher label: must match the store listing name exactly (应用宝三一致校验) -->
-    <string name="app_name">安卓屏幕旋转工具</string>
-    <!-- In-app header title: English UI keeps the short English name -->
-    <string name="app_title">Screen Rotation</string>
+    <!-- 应用名称（app_name）与顶部标题（app_title）按渠道定义：见 src/play 与 src/yingyongbao -->
 
     <!-- Top-right menu: everything except the five orientation cards lives here -->
     <string name="menu_open">Open menu</string>
@@ -112,7 +109,7 @@
     <string name="version_label">Version %1$s</string>
 
     <string name="privacy_body"><![CDATA[
-Screen Rotation ("the App") works entirely on your device and collects no personal information.
+%1$s ("the App") works entirely on your device and collects no personal information.
 
 1. Information we collect
 The App does not collect, store, or transmit any personal data. It does not request the Internet permission, works entirely offline, and requires no account or login. It only reads the device orientation and display state needed for orientation control, processed locally and never sent out.

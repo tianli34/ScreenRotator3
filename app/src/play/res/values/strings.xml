@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Google Play 渠道（英文，默认语言）：保持原名称 -->
+<resources>
+    <string name="app_name">Screen Rotation</string>
+    <string name="app_title">Screen Rotation</string>
+</resources>

@@ -69,6 +69,7 @@
     <string name="tile_menu_row_selected">%1$s, selected</string>
 
     <string name="toast_permission_required">Grant the display over other apps permission first</string>
+    <string name="toast_overlay_find_in_list">If you land on the app list, pick %1$s and turn on the switch</string>
     <string name="toast_theme_system">Theme: system</string>
     <string name="toast_theme_light">Theme: light</string>
     <string name="toast_theme_dark">Theme: dark</string>

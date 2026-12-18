@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.widget.Toast
 
 /**
  * 把用户送到「本应用的悬浮窗开关」那一页。
@@ -25,14 +26,30 @@ import android.provider.Settings
  * 2. 原生 `ACTION_MANAGE_OVERLAY_PERMISSION` + `package:` —— 老 AOSP 上的等价写法。
  *    HyperOS 会忽略 package 数据、落到总列表，所以只能排在第二。
  * 3. 只带 action 的总列表 —— 最后一档，至少把人送到能开权限的地方，不能「点了没反应」。
+ *
+ * Android 16 Google Play 镜像（SettingsGoogle）上的实测结论，别再重复踩：
+ * - 第一档对应的 `Settings$AppDrawOverlaySettingsActivity` 在清单里声明了
+ *   `android.permission.INTERNAL_SYSTEM_WINDOW`（signature|privileged），第三方应用一拉起就
+ *   抛 SecurityException（logcat：`Permission Denial ... requires INTERNAL_SYSTEM_WINDOW`）。
+ *   只有 shell / 系统 uid 能直达，所以「补个 extra 就能修好」那条路走不通 —— 实测给两个带
+ *   package 的 Intent 加上 `android.provider.extra.APP_PACKAGE` 后，从应用里依旧落总列表。
+ * - 第二档的 `Settings$OverlaySettingsActivity` 是导出的，但它的 SPA 页面无视 `package:` 数据，
+ *   直接转发到「Display over other apps」总列表，没有第三方可达的深链能直达单应用页。
+ * 所以在这类 ROM 上只能落到总列表：列表按字母排，本应用沉在底部，给一句提示免得用户找不到。
  */
 object OverlayPermissionPage {
 
     /** 打开本应用的悬浮窗开关页；三档都拉不起来时返回 false。 */
     fun open(activity: Activity): Boolean {
         val pkg = activity.packageName
-        for (intent in candidates(pkg)) {
-            if (start(activity, intent)) return true
+        candidates(pkg).forEachIndexed { index, intent ->
+            if (start(activity, intent)) {
+                // 第一档被拒，说明这个 ROM 不让我们直达单应用页，后两档只能到总列表（或干脆没
+                // 直达能力），提示一句「在列表里找本应用」——在直达单应用页的 ROM 上第一档就成了，
+                // 不会走到这里
+                if (index > 0) showListHint(activity)
+                return true
+            }
         }
         return false
     }
@@ -42,6 +59,18 @@ object OverlayPermissionPage {
         Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$pkg")),
         Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
     )
+
+    /** 列表里显示的是桌面名（`app_name`），提示里也用同一个，用户才能对上号。 */
+    private fun showListHint(activity: Activity) {
+        val label = runCatching {
+            activity.applicationInfo.loadLabel(activity.packageManager).toString()
+        }.getOrDefault(activity.getString(R.string.app_name))
+        Toast.makeText(
+            activity,
+            activity.getString(R.string.toast_overlay_find_in_list, label),
+            Toast.LENGTH_LONG
+        ).show()
+    }
 
     /**
      * 直接 startActivity，失败就换下一档，不先做 resolveActivity 预判。

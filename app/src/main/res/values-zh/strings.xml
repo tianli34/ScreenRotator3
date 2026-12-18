@@ -68,6 +68,7 @@
     <string name="tile_menu_row_selected">%1$s，当前选中</string>
 
     <string name="toast_permission_required">请先授予「显示在其他应用上层」权限</string>
+    <string name="toast_overlay_find_in_list">若跳到应用列表，请选择「%1$s」并打开开关</string>
     <string name="toast_theme_system">主题：跟随系统</string>
     <string name="toast_theme_light">主题：浅色</string>
     <string name="toast_theme_dark">主题：深色</string>

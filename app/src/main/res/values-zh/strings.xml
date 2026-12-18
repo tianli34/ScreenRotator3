@@ -22,7 +22,6 @@
     <string name="theme_dark">深色</string>
 
     <!-- 语言选项用各自的写法展示自己，不随界面语言翻译 -->
-    <string name="language_system">跟随系统</string>
     <string name="language_en" translatable="false">English</string>
     <string name="language_zh" translatable="false">简体中文</string>
 
@@ -72,7 +71,6 @@
     <string name="toast_theme_system">主题：跟随系统</string>
     <string name="toast_theme_light">主题：浅色</string>
     <string name="toast_theme_dark">主题：深色</string>
-    <string name="toast_language_system">语言：跟随系统</string>
     <string name="toast_language_en">语言：English</string>
     <string name="toast_language_zh">语言：简体中文</string>
     <string name="toast_tile_added">已请求添加磁贴，请在控制中心确认</string>

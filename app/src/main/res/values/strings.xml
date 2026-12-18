@@ -22,7 +22,6 @@
     <string name="theme_dark">Dark</string>
 
     <!-- Each language is shown in its own script, so it is never translated -->
-    <string name="language_system">System</string>
     <string name="language_en" translatable="false">English</string>
     <string name="language_zh" translatable="false">简体中文</string>
 
@@ -73,7 +72,6 @@
     <string name="toast_theme_system">Theme: system</string>
     <string name="toast_theme_light">Theme: light</string>
     <string name="toast_theme_dark">Theme: dark</string>
-    <string name="toast_language_system">Language: system</string>
     <string name="toast_language_en">Language: English</string>
     <string name="toast_language_zh">Language: 简体中文</string>
     <string name="toast_tile_added">Tile requested, confirm it in Control Center</string>

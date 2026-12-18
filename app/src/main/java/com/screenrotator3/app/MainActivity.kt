@@ -396,7 +396,6 @@ class MainActivity : Activity(), SettingsSheet.Host {
     }
 
     private fun languageToast(language: AppLanguage): Int = when (language) {
-        AppLanguage.SYSTEM -> R.string.toast_language_system
         AppLanguage.ENGLISH -> R.string.toast_language_en
         AppLanguage.CHINESE -> R.string.toast_language_zh
     }

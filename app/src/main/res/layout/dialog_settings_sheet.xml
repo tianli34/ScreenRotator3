@@ -168,8 +168,9 @@
                     android:text="@string/theme_dark" />
             </LinearLayout>
 
-            <!-- 语言：与外观同一套三段选择器。语言名用各自的写法展示自己，
-                 所以界面语言变了这三段仍然认得出哪一段是自己。 -->
+            <!-- 语言：与外观同一套选择器，只有英文和简体中文两项（不设「跟随系统」，
+                 默认值仅在首次启动时按系统语言定）。语言名用各自的写法展示自己，
+                 所以界面语言变了这两段仍然认得出哪一段是自己。 -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -187,11 +188,6 @@
                 android:background="@drawable/bg_segment_track"
                 android:orientation="horizontal"
                 android:padding="4dp">
-
-                <TextView
-                    android:id="@+id/segLangSystem"
-                    style="@style/Widget.ScreenRotator.Segment"
-                    android:text="@string/language_system" />
 
                 <TextView
                     android:id="@+id/segLangEn"

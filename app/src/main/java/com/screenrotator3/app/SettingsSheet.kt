@@ -233,7 +233,6 @@ class SettingsSheet(
     private fun languageSegments(
         b: DialogSettingsSheetBinding
     ): List<Pair<TextView, AppLanguage>> = listOf(
-        b.segLangSystem to AppLanguage.SYSTEM,
         b.segLangEn to AppLanguage.ENGLISH,
         b.segLangZh to AppLanguage.CHINESE
     )

@@ -23,8 +23,6 @@ object DisplayContext {
 
     /**
      * 给 Activity 用：外观 + 语言。
-     *
-     * 两项都跟随系统时原样返回，交给系统处理（也顺手剥掉旧的包装层）。
      */
     fun wrap(base: Context): Context = apply(base, withTheme = true)
 
@@ -41,8 +39,6 @@ object DisplayContext {
         val theme = if (withTheme) ThemePrefs.load(raw) else ThemeMode.SYSTEM
         val language = LanguagePrefs.load(raw)
 
-        if (theme == ThemeMode.SYSTEM && language == AppLanguage.SYSTEM) return raw
-
         val config = Configuration(raw.resources.configuration)
 
         if (theme != ThemeMode.SYSTEM) {
@@ -57,7 +53,7 @@ object DisplayContext {
 
         // setLocale 会顺带把 layoutDirection 设成该语言的方向。中英文都是 LTR；
         // 将来加阿语/希语时布局方向才会真正翻转（清单已 supportsRtl=true）。
-        language.locale?.let(config::setLocale)
+        config.setLocale(language.locale)
 
         return Wrapped(raw.createConfigurationContext(config))
     }

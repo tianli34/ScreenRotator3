@@ -9,14 +9,17 @@ import android.widget.ScrollView
 import kotlin.math.abs
 
 /**
- * 设置面板的根布局：整块面板都可以跟随手势上下移动，下拉到阈值或快速下甩即收起。
+ * 设置面板的根布局：整块面板都可以向下跟手拖动，下拉到阈值或快速下甩即收起。
+ *
+ * 面板贴底且内容已经完整展开，所以只允许向下拖动，向上拖动不会把面板抬离屏幕底部；
+ * 向上的手势完整留给内部滚动区滚动内容。
  *
  * 手势识别放在父级的拦截流程里，而不是只挂一层 OnTouchListener：
  * 面板里几乎都是可点控件（开关、整行、分段按钮），它们会先吃掉 ACTION_DOWN，
  * 父级的 OnTouchListener 收不到后续事件。这里在 [onInterceptTouchEvent] 里统一观察：
- * 轻点不抢（点击照常落到子控件）；只有明显的纵向拖动、且内部滚动区在这个方向已经
- * 没有可滚动的余量时才接管（滚动区到头后继续拖会无缝转为拖动面板），
- * 接管后子控件收到 CANCEL，不会误触发开关或按钮。
+ * 轻点不抢（点击照常落到子控件）；只有明显的向下拖动、且内部滚动区已经滚到顶部时
+ * 才接管（滚动区滚到顶后继续下拉会无缝转为拖动面板），接管后子控件收到 CANCEL，
+ * 不会误触发开关或按钮。
  */
 class SheetPanelLayout @JvmOverloads constructor(
     context: Context,
@@ -28,7 +31,7 @@ class SheetPanelLayout @JvmOverloads constructor(
     interface DragListener {
         fun onDragStart()
 
-        /** [offset] 相对起拖位置：向下为正，向上为负（已经过向上限幅）。 */
+        /** 相对起拖位置的向下位移，非负。 */
         fun onDrag(offset: Float)
 
         /** 松手：[velocityY] 向下为正，单位 px/s。 */
@@ -41,7 +44,6 @@ class SheetPanelLayout @JvmOverloads constructor(
     private var scrollView: ScrollView? = null
 
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
-    private val maxUpOffset = context.dp(MAX_UP_DP).toFloat()
 
     // 速度用屏幕坐标采样后自己算最近一小段的平均速度：
     // 面板跟手后，事件坐标会被 translationY 反向抵消，VelocityTracker 取到的位移接近 0。
@@ -170,17 +172,14 @@ class SheetPanelLayout @JvmOverloads constructor(
     }
 
     /**
-     * 纵向拖动超过阈值、横向不占主导，且滚动区在拖动方向上已经滚到头（或内容根本不需要滚动）时接管。
-     * 手指向下 = 内容向上滚（direction = -1）；手指向上 = 内容向下滚（direction = 1）。
+     * 只有明显的向下拖动、横向不占主导，且滚动区已经滚到顶部（或内容不需要滚动）时才接管。
+     * 向上拖动不拦截：内容能滚就滚，不能滚就停住，面板不会被抬离屏幕底部。
      */
     private fun shouldStartDrag(ev: MotionEvent, index: Int): Boolean {
         val dx = ev.getRawX(index) - downX
         val dy = ev.getRawY(index) - downY
-        if (dy > -touchSlop && dy < touchSlop) return false
-        if (abs(dy) <= abs(dx)) return false
-        val direction = if (dy > 0f) -1 else 1
-        val scrollHasRoom = scrollView?.canScrollVertically(direction) == true
-        return !scrollHasRoom
+        if (dy <= touchSlop || dy <= abs(dx)) return false
+        return scrollView?.canScrollVertically(-1) != true
     }
 
     private fun startDragging(ev: MotionEvent, index: Int) {
@@ -197,9 +196,8 @@ class SheetPanelLayout @JvmOverloads constructor(
         dragListener?.onDragStart()
     }
 
-    /** 向下 1:1 跟手；向上同样跟手，但最多抬到顶部预留的空白（再往上会被窗口裁掉）。 */
-    private fun followOffset(rawDeltaY: Float): Float =
-        if (rawDeltaY >= 0f) rawDeltaY else rawDeltaY.coerceAtLeast(-maxUpOffset)
+    /** 只向下跟手；手回抬到起点以上时停在原位，不允许面板上升到「空中」。 */
+    private fun followOffset(rawDeltaY: Float): Float = rawDeltaY.coerceAtLeast(0f)
 
     private fun resetGesture() {
         activePointerId = MotionEvent.INVALID_POINTER_ID
@@ -269,9 +267,6 @@ class SheetPanelLayout @JvmOverloads constructor(
     private data class Sample(val time: Long, val y: Float)
 
     companion object {
-        /** 面板向上拖时最多能抬多高（dp）；对话框内容顶部预留同样高度的透明空白，避免被窗口裁切。 */
-        const val MAX_UP_DP = 64f
-
         /** 计算松手速度时只看最后这段时间内的采样（ms）。 */
         private const val VELOCITY_WINDOW_MS = 100L
     }

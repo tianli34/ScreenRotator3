@@ -34,27 +34,45 @@ object DisplayContext {
      */
     fun wrapLocale(base: Context): Context = apply(base, withTheme = false)
 
-    private fun apply(base: Context, withTheme: Boolean): Context {
-        val raw = if (base is Wrapped) base.baseContext else base
-        val theme = if (withTheme) ThemePrefs.load(raw) else ThemeMode.SYSTEM
-        val language = LanguagePrefs.load(raw)
-
-        val config = Configuration(raw.resources.configuration)
-
-        if (theme != ThemeMode.SYSTEM) {
-            val night = if (theme == ThemeMode.DARK) {
-                Configuration.UI_MODE_NIGHT_YES
-            } else {
-                Configuration.UI_MODE_NIGHT_NO
+    /**
+     * 把外观与语言偏好写进 [base] 的副本，不改动传入的 Configuration。
+     *
+     * [systemUiMode] 是系统当前的 uiMode：「跟随系统」时要靠它还原夜间位——
+     * Activity 里已经应用过一次显式主题的 Configuration 会带着旧的 night 位，不能拿来判断系统当前是亮还是暗。
+     * 保留 [base] 里屏幕尺寸 / 方向等窗口相关字段，供 Activity 就地刷新资源时使用。
+     */
+    fun applyPreferences(context: Context, base: Configuration, systemUiMode: Int): Configuration {
+        val config = Configuration(base)
+        when (ThemePrefs.load(context)) {
+            ThemeMode.SYSTEM -> {
+                val systemNight = systemUiMode and Configuration.UI_MODE_NIGHT_MASK
+                config.uiMode =
+                    (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or systemNight
             }
-            // 只改 NIGHT 位，保留 UI_MODE_TYPE_*（车机 / 手表 / 电视）与其它位
-            config.uiMode = (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
-        }
 
+            ThemeMode.LIGHT -> config.uiMode =
+                (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                    Configuration.UI_MODE_NIGHT_NO
+
+            ThemeMode.DARK -> config.uiMode =
+                (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                    Configuration.UI_MODE_NIGHT_YES
+        }
         // setLocale 会顺带把 layoutDirection 设成该语言的方向。中英文都是 LTR；
         // 将来加阿语/希语时布局方向才会真正翻转（清单已 supportsRtl=true）。
-        config.setLocale(language.locale)
+        config.setLocale(LanguagePrefs.load(context).locale)
+        return config
+    }
 
+    private fun apply(base: Context, withTheme: Boolean): Context {
+        val raw = if (base is Wrapped) base.baseContext else base
+        val baseConfig = raw.resources.configuration
+        val config = if (withTheme) {
+            applyPreferences(raw, baseConfig, baseConfig.uiMode)
+        } else {
+            // 服务 / 磁贴 / Toast 绝不碰 uiMode，只覆盖 locale（原因见 wrapLocale 注释）
+            Configuration(baseConfig).apply { setLocale(LanguagePrefs.load(raw).locale) }
+        }
         return Wrapped(raw.createConfigurationContext(config))
     }
 }

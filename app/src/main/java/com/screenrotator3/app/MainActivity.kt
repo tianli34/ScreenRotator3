@@ -13,6 +13,7 @@ import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.Icon
 import android.os.Build
@@ -53,13 +54,6 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     /** 宽限窗口的截止时刻（uptimeMillis）；窗口内还没落地就显示「正在切换」。 */
     private var transitionUntil = 0L
-
-    /**
-     * 切主题 / 切语言需要 recreate，面板属于旧界面会被一起销毁。
-     * 记下「重建后把面板重新展开」，让选择后看起来面板没有收起；
-     * 通过 [onSaveInstanceState] 传给重建后的新实例。
-     */
-    private var reopenSheetAfterRecreate = false
 
     private val transitionTimeout = Runnable { refresh(animate = true) }
 
@@ -143,9 +137,6 @@ class MainActivity : Activity(), SettingsSheet.Host {
             // 缺悬浮窗权限时，过去靠顶部横幅提示；现在它就是菜单里的第一行，
             // 所以首次打开直接把菜单摆出来，否则五张卡片点了都不会有反应。
             if (!hasOverlayPermission()) binding.root.post { openSheet() }
-        } else if (savedInstanceState.getBoolean(KEY_REOPEN_SHEET, false)) {
-            // 切主题 / 切语言触发的重建：新实例建好后把面板原样展开，不让用户觉得选择后它就收起了
-            binding.root.post { openSheet() }
         }
 
         intent?.getStringExtra(RotationTileService.EXTRA_PENDING_MODE)?.let { key ->
@@ -178,9 +169,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     override fun onPostResume() {
         super.onPostResume()
-        // Activity.recreate()（应用内切主题）会复用同一个 Window，新实例不会再回调
-        // onAttachedToWindow，系统栏图标明暗会停在旧主题上；这里在已 attach 时补设一次。
-        // 冷启动的 onPostResume 早于窗口 attach，此时控制器尚不可用，交给 onAttachedToWindow。
+        // 窗口已 attach 时补设一次系统栏图标明暗（冷启动的 onPostResume 早于 attach，
+        // 此时控制器尚不可用，交给 onAttachedToWindow）。
         if (window.decorView.isAttachedToWindow) updateSystemBarAppearance()
     }
 
@@ -208,11 +198,6 @@ class MainActivity : Activity(), SettingsSheet.Host {
         }
         syncRequestedOrientation()
         refresh(animate = false)
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        if (reopenSheetAfterRecreate) outState.putBoolean(KEY_REOPEN_SHEET, true)
     }
 
     override fun onDestroy() {
@@ -368,10 +353,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     override fun applyTheme(mode: ThemeMode) {
         ThemePrefs.save(this, mode)
-        // 界面要按新主题重建，旧面板随旧界面一起销毁；重建完成后由新实例重新展开
-        reopenSheetAfterRecreate = true
-        sheet?.dismiss()
-        recreate()
+        applyDisplayPreferences()
     }
 
     /** 菜单里的「关于」项：版本号与隐私政策都收在这一项里，点开弹窗。 */
@@ -395,24 +377,74 @@ class MainActivity : Activity(), SettingsSheet.Host {
     /**
      * 应用内切语言。
      *
-     * 界面靠 [recreate] 重新走 attachBaseContext 拿到新 locale；通知、磁贴、通知通道
-     * 不会随 Activity 重建，所以要显式刷一次文案（服务没在跑时不会把它拉起来）。
-     * 顺序与 [applyTheme] 一致：先标记重建后重开面板，再落盘、刷新、重建。
+     * 通知、磁贴、通知通道不会跟着界面配置走，所以显式刷一次文案（服务没在跑时不会把它拉起来）；
+     * 界面本身与切主题共用 [applyDisplayPreferences]，就地刷新资源和视图，不重建 Activity。
      */
     override fun applyLanguage(language: AppLanguage) {
         if (LanguagePrefs.load(this) == language) return
         LanguagePrefs.save(this, language)
 
-        // 面板属于旧语言的界面，先收掉，避免 recreate 时窗口泄漏；重建完成后会被重新展开
-        reopenSheetAfterRecreate = true
-        sheet?.dismiss()
-
         RotationService.onDisplayChanged(this)
         RotationTileService.requestRefresh(this)
 
-        // 新实例从 attachBaseContext 拿到新语言；savedInstanceState 非空，
-        // 所以不会重播入场动画，只按 KEY_REOPEN_SHEET 的标记把面板重新展开
-        recreate()
+        applyDisplayPreferences()
+    }
+
+    /**
+     * 应用内切换主题 / 语言的就地刷新：不调用 recreate()。
+     *
+     * recreate 会把 Activity 连窗口、设置面板一起销毁再建，用户看到的就是面板「收一下再弹出来」。
+     * 这里改成三步：① 按新偏好更新 Activity 的 Configuration（语言与夜间位）并重设主题；
+     * ② 按新资源重新 inflate 主界面内容；③ 让仍然打开的设置面板在同一窗口里换掉内容。
+     * 整个过程同一个窗口、同一个 Dialog，不播任何入场/退场动画。
+     */
+    private fun applyDisplayPreferences() {
+        val app = applicationContext
+        val config = DisplayContext.applyPreferences(
+            app,
+            resources.configuration,
+            app.resources.configuration.uiMode
+        )
+        @Suppress("DEPRECATION")
+        resources.updateConfiguration(config, resources.displayMetrics)
+
+        // 主题属性在创建时解析：重设主题，后面重新 inflate 的视图才会取到新主题下的颜色与样式
+        setTheme(R.style.Theme_ScreenRotator)
+        rebuildContent()
+
+        updateSystemBarAppearance()
+        sheet?.rebuild()
+    }
+
+    /** 按当前资源配置重新构建主界面；保留滚动位置与还没到期的切换宽限计时。 */
+    private fun rebuildContent() {
+        val oldRoot = binding.root
+        val oldScrollY = oldRoot.scrollY
+        val transitionRemaining = (transitionUntil - SystemClock.uptimeMillis()).coerceAtLeast(0L)
+        oldRoot.removeCallbacks(transitionTimeout)
+        dotPulse?.cancel()
+        dotPulse = null
+
+        // 窗口背景来自主题属性，先换成新主题的底色，避免切换瞬间露出旧底色
+        window.setBackgroundDrawable(ColorDrawable(getColor(R.color.bg)))
+
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        applyInsets()
+        cards.clear()
+        bindCards()
+        bindHeader()
+        // 新视图上的状态圆点需要从头绘制一次，不能沿用旧 view 的「上次状态」
+        lastState = null
+        refresh(animate = false)
+
+        if (transitionRemaining > 0) {
+            binding.root.postDelayed(transitionTimeout, transitionRemaining)
+        }
+        if (oldScrollY > 0) {
+            binding.root.post { binding.root.scrollTo(0, oldScrollY) }
+        }
     }
 
     // ---------------------------------------------------------------- 通知栏控制条
@@ -764,9 +796,6 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     private companion object {
         const val REQUEST_NOTIFICATIONS = 200
-
-        /** recreate 前写入实例状态：新实例要重新展开设置面板。 */
-        const val KEY_REOPEN_SHEET = "reopen_settings_sheet"
 
         /**
          * 提交方向后的宽限时长：要盖住「服务起步 → 挂上 1×1 悬浮窗 → 系统旋转 → 界面重建」，

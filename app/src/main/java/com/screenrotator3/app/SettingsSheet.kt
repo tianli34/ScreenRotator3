@@ -92,29 +92,67 @@ class SettingsSheet(
         applyInsets(b.panel)
         d.show()
 
-        d.window?.let { window ->
-            window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            window.setDimAmount(0.42f)
-            window.setGravity(Gravity.BOTTOM)
-            window.setLayout(
-                WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.WRAP_CONTENT
-            )
-            // 自己吃系统栏：面板才能一直铺到屏幕下沿，圆角上沿才是「贴底」而不是「浮在中间」。
-            // 被系统栏占掉的那几段高度由 applyInsets 里的 padding 补回来。
-            // 用兼容入口统一处理透明系统栏、对比度纱罩、挖孔模式与旧版本回退。
-            WindowCompat.enableEdgeToEdge(window)
-            val night = (activity.resources.configuration.uiMode and
-                Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-            val controller = WindowCompat.getInsetsController(window, window.decorView)
-            controller.isAppearanceLightStatusBars = !night
-            controller.isAppearanceLightNavigationBars = !night
-        }
+        d.window?.let { window -> applyWindowAppearance(window) }
 
         bindDragToDismiss(d, b)
         refresh()
         host.onSheetVisibilityChanged(true)
+    }
+
+    /**
+     * 主题或语言切换后就地换掉面板内容。
+     *
+     * 不 dismiss / 不重新 show：同一个 Dialog 窗口一直留在屏幕上，不播退场与入场动画，
+     * 只是按新的资源把内容重新 inflate 一遍并绑定好。滚动位置也会还原，
+     * 观感上就是面板原地换了配色 / 文案。
+     */
+    fun rebuild() {
+        val d = dialog ?: return
+        if (!d.isShowing) return
+        dragAnimator?.cancel()
+        dragAnimator = null
+
+        val old = binding
+        val scrollY = old?.scroll?.scrollY ?: 0
+        old?.panel?.dragListener = null
+
+        val b = DialogSettingsSheetBinding.inflate(activity.layoutInflater)
+        d.setContentView(b.panel)
+        binding = b
+
+        bindRows(b)
+        applyInsets(b.panel)
+        d.window?.let { window -> applyWindowAppearance(window) }
+        bindDragToDismiss(d, b)
+        refresh()
+
+        if (scrollY > 0) {
+            b.scroll.post { if (binding === b) b.scroll.scrollTo(0, scrollY) }
+        }
+    }
+
+    /**
+     * 面板窗口的外观：透明背景、暗遮罩、贴底、吃系统栏，并按当前主题同步系统栏图标明暗。
+     * show 与 [rebuild] 共用，切主题后图标明暗才能跟着翻转。
+     */
+    private fun applyWindowAppearance(window: Window) {
+        window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        window.setDimAmount(DIM_AMOUNT)
+        window.setGravity(Gravity.BOTTOM)
+        window.setLayout(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.WRAP_CONTENT
+        )
+        // 自己吃系统栏：面板才能一直铺到屏幕下沿，圆角上沿才是「贴底」而不是「浮在中间」。
+        // 被系统栏占掉的那几段高度由 applyInsets 里的 padding 补回来。
+        // 用兼容入口统一处理透明系统栏、对比度纱罩、挖孔模式与旧版本回退。
+        WindowCompat.enableEdgeToEdge(window)
+        val night = (activity.resources.configuration.uiMode and
+            Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.isAppearanceLightStatusBars = !night
+        controller.isAppearanceLightNavigationBars = !night
     }
 
     fun dismiss() {
@@ -192,7 +230,7 @@ class SettingsSheet(
             }
         }
 
-        // 与主题完全同构：点已选中的那一段不做任何事，避免多余的 recreate 闪一下
+        // 与主题完全同构：点已选中的那一段不做任何事，避免多余的重建闪一下
         languageSegments(b).forEach { (view, language) ->
             view.setOnClickListener {
                 if (host.language() == language) return@setOnClickListener

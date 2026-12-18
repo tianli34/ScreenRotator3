@@ -10,10 +10,7 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
-import android.view.MotionEvent
-import android.view.VelocityTracker
 import android.view.View
-import android.view.ViewConfiguration
 import android.view.Window
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
@@ -66,7 +63,7 @@ class SettingsSheet(
     private var dialog: Dialog? = null
     private var binding: DialogSettingsSheetBinding? = null
     private var dragAnimator: ValueAnimator? = null
-    private var dragTracker: VelocityTracker? = null
+    private var dragBaseOffset = 0f
 
     val isShowing: Boolean get() = dialog?.isShowing == true
 
@@ -74,18 +71,21 @@ class SettingsSheet(
         if (isShowing) return
 
         val b = DialogSettingsSheetBinding.inflate(activity.layoutInflater)
+        // 顶部多留一段透明空白，面板向上拖动时不会被窗口顶边裁掉；高度与手势上限同源
+        b.root.setPadding(0, activity.dp(SheetPanelLayout.MAX_UP_DP), 0, 0)
         val d = Dialog(activity, R.style.Theme_ScreenRotator_Sheet).apply {
-            setContentView(b.panel)
+            setContentView(b.root)
             setCanceledOnTouchOutside(true)
         }
         binding = b
         dialog = d
+        // 透明留白落在窗口内部，收不到 WindowManager 的「窗口外」判定，自己补上点击关闭
+        b.root.setOnClickListener { dismiss() }
 
         d.setOnDismissListener {
             dragAnimator?.cancel()
             dragAnimator = null
-            dragTracker?.recycle()
-            dragTracker = null
+            binding?.panel?.dragListener = null
             dialog = null
             binding = null
             host.onSheetVisibilityChanged(false)
@@ -250,81 +250,49 @@ class SettingsSheet(
         }
     }
 
-    // ---------------------------------------------------------------- 下拉关闭
+    // ---------------------------------------------------------------- 手势关闭
 
     /**
-     * 顶部下拉 = 收回面板。横杠既然画成「能拖」的样子，就必须真的能拖。
-     * 起手区是横杠加下面那 12dp 留白（[R.id.dragZone]），不再是标题文字。
+     * 整块面板任意位置都可以跟随手势上升或下降；下拉超过距离阈值（或向下甩得够快）即收起。
+     * 手势判定由 [SheetPanelLayout] 完成，这里只负责把位移画出来、松手后决定滑出还是弹回。
      *
-     * 面板是贴底 Dialog，窗口高度就是面板高度、下边界压在屏幕底部：
+     * 面板是贴底 Dialog，下边界压在屏幕底部（窗口顶部另留了一段透明空白供向上抬起）：
      * 挪窗口会被 WindowManager 夹回去（往下没反应、往上倒是能动），所以挪的是面板本身，
      * 位移同时带着遮罩一起变淡，松手时按距离或速度决定「滑出去」还是「弹回来」。
+     * 向上拖动最多抬到窗口顶部预留的透明留白，松手后回落到原位。
      */
     private fun bindDragToDismiss(d: Dialog, b: DialogSettingsSheetBinding) {
         val window = d.window ?: return
-        val slop = ViewConfiguration.get(activity).scaledTouchSlop
         val dismissDistance = activity.dp(DISMISS_DP).toFloat()
         val dismissVelocity = activity.dp(DISMISS_VELOCITY_DP).toFloat()
-        val tracker = VelocityTracker.obtain()
-        dragTracker = tracker
 
-        var downRawY = 0f
-        var offset = 0f
-        var dragging = false
+        b.panel.dragListener = object : SheetPanelLayout.DragListener {
+            override fun onDragStart() {
+                // 停掉可能还在跑的复位/收起动画，从面板当前所在位置接着跟手
+                dragAnimator?.cancel()
+                dragAnimator = null
+                dragBaseOffset = b.panel.translationY
+            }
 
-        b.panel.setOnTouchListener { _, ev ->
-            when (ev.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    // 只有从顶部（横杠 + 留白）起手才算下拉，下面的滚动区域留给 ScrollView
-                    if (ev.y > b.dragZone.bottom + activity.dp(10)) {
-                        false
-                    } else {
-                        downRawY = ev.rawY
-                        offset = 0f
-                        dragging = false
-                        tracker.clear()
-                        tracker.addMovement(ev)
-                        true
+            override fun onDrag(offset: Float) {
+                applyOffset(window, b.panel, dragBaseOffset + offset)
+            }
+
+            override fun onDragEnd(offset: Float, velocityY: Float) {
+                val total = dragBaseOffset + offset
+                val height = b.panel.height.toFloat()
+                val flungDown = total > 0f && velocityY > dismissVelocity
+                if (total > dismissDistance || flungDown) {
+                    animateOffset(window, b.panel, total, height, 170L) {
+                        if (d.isShowing) d.dismiss()
                     }
+                } else {
+                    animateOffset(window, b.panel, total, 0f, 200L)
                 }
+            }
 
-                MotionEvent.ACTION_MOVE -> {
-                    tracker.addMovement(ev)
-                    val delta = ev.rawY - downRawY
-                    if (!dragging) {
-                        if (delta <= slop) return@setOnTouchListener true
-                        // 手指真的开始下拉：停掉可能还在跑的复位动画，从当前位移接着走
-                        dragAnimator?.cancel()
-                        dragAnimator = null
-                        dragging = true
-                    }
-                    offset = delta.coerceAtLeast(0f)
-                    applyOffset(window, b.panel, offset)
-                    true
-                }
-
-                MotionEvent.ACTION_UP -> {
-                    if (!dragging) return@setOnTouchListener true
-                    tracker.addMovement(ev)
-                    tracker.computeCurrentVelocity(1000)
-                    val flung = tracker.yVelocity > dismissVelocity
-                    val height = b.panel.height.toFloat()
-                    if (offset > dismissDistance || flung) {
-                        animateOffset(window, b.panel, offset, height, 170L) {
-                            if (d.isShowing) d.dismiss()
-                        }
-                    } else {
-                        animateOffset(window, b.panel, offset, 0f, 200L)
-                    }
-                    true
-                }
-
-                MotionEvent.ACTION_CANCEL -> {
-                    if (dragging) animateOffset(window, b.panel, offset, 0f, 200L)
-                    true
-                }
-
-                else -> false
+            override fun onDragCancel(offset: Float) {
+                animateOffset(window, b.panel, dragBaseOffset + offset, 0f, 200L)
             }
         }
     }
@@ -333,10 +301,11 @@ class SettingsSheet(
      * 位移与遮罩同步：面板往下走多少，背景就亮回多少。
      *
      * 移动的是面板 View 的 translationY，不是窗口的 [WindowManager.LayoutParams.y]。
-     * 窗口是 GRAVITY_BOTTOM 且高度只有面板那么高，下边界就压在屏幕底部：
+     * 窗口是 GRAVITY_BOTTOM、下边界压在屏幕底部，顶部留了供向上拖动用的透明空白：
      * 往下挪窗口会被 WindowManager 夹回原位（实测纹丝不动），往上倒是能挪——
      * 那正是「往下拖反而往上升」的由来。改挪面板，窗口不动，
-     * 面板超出窗口下沿的部分被裁掉，裁掉的正好是屏幕外的部分，观感就是滑下去。
+     * 面板超出窗口下沿的部分被裁掉，裁掉的正好是屏幕外的部分，观感就是滑下去；
+     * 向上抬起不会超出顶部留白，所以不会被窗口上沿裁到。
      */
     private fun applyOffset(window: Window, panel: View, offset: Float) {
         panel.translationY = offset

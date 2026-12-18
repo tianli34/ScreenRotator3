@@ -4,35 +4,44 @@
     面板只承担「方向按钮之外」的事——权限、三个系统级入口、外观和语言，
     所以主界面可以退回到一屏五个方向。
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/panel"
+<!--
+    外层容器比面板多出一段顶部透明留白：面板向上拖动时不会被窗口顶边裁掉，
+    留在窗口内的透明区域由点击监听继续承担「点面板外关闭」。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_sheet_panel"
-    android:clickable="true"
-    android:orientation="vertical"
-    android:paddingStart="16dp"
-    android:paddingTop="10dp"
-    android:paddingEnd="16dp"
-    android:paddingBottom="14dp">
+    android:background="@android:color/transparent">
 
-    <View
-        android:id="@+id/handle"
-        android:layout_width="36dp"
-        android:layout_height="4dp"
-        android:layout_gravity="center_horizontal"
-        android:alpha="0.45"
-        android:background="@drawable/bg_sheet_handle" />
-
-    <!-- 面板不再写标题：「设置与入口」「方向锁定在主界面」这类话对常来的人只是噪音，
-         横杠加面板本身已经说明了它是什么。顶部这一小段留白同时是下拉关闭的起手区
-         （见 SettingsSheet.bindDragToDismiss）。也不放「完成」按钮 ——
-         贴底面板的关闭方式是「下拉 / 点面板外 / 返回键」，何况悬浮球常驻右上角，
-         按钮摆在那儿只会被它盖住一半。 -->
-    <View
-        android:id="@+id/dragZone"
+    <com.screenrotator3.app.SheetPanelLayout
+        android:id="@+id/panel"
         android:layout_width="match_parent"
-        android:layout_height="12dp" />
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="@drawable/bg_sheet_panel"
+        android:clickable="true"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="14dp">
+
+        <View
+            android:id="@+id/handle"
+            android:layout_width="36dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:alpha="0.45"
+            android:background="@drawable/bg_sheet_handle" />
+
+        <!-- 面板不再写标题：「设置与入口」「方向锁定在主界面」这类话对常来的人只是噪音，
+             横杠加面板本身已经说明了它是什么。顶部留白与横杠一起构成拖动把手，
+             而整块面板任意位置都能上下拖动（见 SheetPanelLayout）。也不放「完成」按钮 ——
+             贴底面板的关闭方式是「下拉 / 点面板外 / 返回键」，何况悬浮球常驻右上角，
+             按钮摆在那儿只会被它盖住一半。 -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="12dp" />
 
     <com.screenrotator3.app.MaxHeightScrollView
         android:id="@+id/scroll"
@@ -210,4 +219,5 @@
                 android:text="@string/about_row_title" />
         </LinearLayout>
     </com.screenrotator3.app.MaxHeightScrollView>
-</LinearLayout>
+    </com.screenrotator3.app.SheetPanelLayout>
+</FrameLayout>

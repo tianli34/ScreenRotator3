@@ -54,6 +54,13 @@ class MainActivity : Activity(), SettingsSheet.Host {
     /** 宽限窗口的截止时刻（uptimeMillis）；窗口内还没落地就显示「正在切换」。 */
     private var transitionUntil = 0L
 
+    /**
+     * 切主题 / 切语言需要 recreate，面板属于旧界面会被一起销毁。
+     * 记下「重建后把面板重新展开」，让选择后看起来面板没有收起；
+     * 通过 [onSaveInstanceState] 传给重建后的新实例。
+     */
+    private var reopenSheetAfterRecreate = false
+
     private val transitionTimeout = Runnable { refresh(animate = true) }
 
     /**
@@ -136,6 +143,9 @@ class MainActivity : Activity(), SettingsSheet.Host {
             // 缺悬浮窗权限时，过去靠顶部横幅提示；现在它就是菜单里的第一行，
             // 所以首次打开直接把菜单摆出来，否则五张卡片点了都不会有反应。
             if (!hasOverlayPermission()) binding.root.post { openSheet() }
+        } else if (savedInstanceState.getBoolean(KEY_REOPEN_SHEET, false)) {
+            // 切主题 / 切语言触发的重建：新实例建好后把面板原样展开，不让用户觉得选择后它就收起了
+            binding.root.post { openSheet() }
         }
 
         intent?.getStringExtra(RotationTileService.EXTRA_PENDING_MODE)?.let { key ->
@@ -198,6 +208,11 @@ class MainActivity : Activity(), SettingsSheet.Host {
         }
         syncRequestedOrientation()
         refresh(animate = false)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (reopenSheetAfterRecreate) outState.putBoolean(KEY_REOPEN_SHEET, true)
     }
 
     override fun onDestroy() {
@@ -353,16 +368,10 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     override fun applyTheme(mode: ThemeMode) {
         ThemePrefs.save(this, mode)
-        // 界面要按新主题重建，面板属于旧界面，先收掉再重建
+        // 界面要按新主题重建，旧面板随旧界面一起销毁；重建完成后由新实例重新展开
+        reopenSheetAfterRecreate = true
         sheet?.dismiss()
-        Toast.makeText(this, themeToast(mode), Toast.LENGTH_SHORT).show()
         recreate()
-    }
-
-    private fun themeToast(mode: ThemeMode): Int = when (mode) {
-        ThemeMode.SYSTEM -> R.string.toast_theme_system
-        ThemeMode.LIGHT -> R.string.toast_theme_light
-        ThemeMode.DARK -> R.string.toast_theme_dark
     }
 
     /** 菜单里的「关于」项：版本号与隐私政策都收在这一项里，点开弹窗。 */
@@ -388,34 +397,22 @@ class MainActivity : Activity(), SettingsSheet.Host {
      *
      * 界面靠 [recreate] 重新走 attachBaseContext 拿到新 locale；通知、磁贴、通知通道
      * 不会随 Activity 重建，所以要显式刷一次文案（服务没在跑时不会把它拉起来）。
-     * 顺序与 [applyTheme] 一致：先收面板，再落盘、刷新、重建。
+     * 顺序与 [applyTheme] 一致：先标记重建后重开面板，再落盘、刷新、重建。
      */
     override fun applyLanguage(language: AppLanguage) {
         if (LanguagePrefs.load(this) == language) return
         LanguagePrefs.save(this, language)
 
-        // 面板属于旧语言的界面，先收掉，避免 recreate 时窗口泄漏
+        // 面板属于旧语言的界面，先收掉，避免 recreate 时窗口泄漏；重建完成后会被重新展开
+        reopenSheetAfterRecreate = true
         sheet?.dismiss()
 
         RotationService.onDisplayChanged(this)
         RotationTileService.requestRefresh(this)
 
-        // 这一条 Toast 必须用「新语言」的资源取：this.resources 此刻仍是旧 locale。
-        // applicationContext 未经包装，正好作为干净 base。
-        Toast.makeText(
-            DisplayContext.wrapLocale(applicationContext),
-            languageToast(language),
-            Toast.LENGTH_SHORT
-        ).show()
-
         // 新实例从 attachBaseContext 拿到新语言；savedInstanceState 非空，
-        // 所以不会重播入场动画，也不会自动再弹面板（与切换主题一致）
+        // 所以不会重播入场动画，只按 KEY_REOPEN_SHEET 的标记把面板重新展开
         recreate()
-    }
-
-    private fun languageToast(language: AppLanguage): Int = when (language) {
-        AppLanguage.ENGLISH -> R.string.toast_language_en
-        AppLanguage.CHINESE -> R.string.toast_language_zh
     }
 
     // ---------------------------------------------------------------- 通知栏控制条
@@ -767,6 +764,9 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     private companion object {
         const val REQUEST_NOTIFICATIONS = 200
+
+        /** recreate 前写入实例状态：新实例要重新展开设置面板。 */
+        const val KEY_REOPEN_SHEET = "reopen_settings_sheet"
 
         /**
          * 提交方向后的宽限时长：要盖住「服务起步 → 挂上 1×1 悬浮窗 → 系统旋转 → 界面重建」，

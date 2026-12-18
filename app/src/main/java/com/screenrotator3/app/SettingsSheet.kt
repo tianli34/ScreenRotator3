@@ -7,6 +7,7 @@ import android.app.Activity
 import android.app.Dialog
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -171,7 +172,8 @@ class SettingsSheet(
         )
         b.rowTile.useAction(activity.getString(R.string.row_tile_action)) { host.requestAddTile() }
 
-        // 纯文本按钮「关于」：打开弹窗后才给版本号与隐私政策入口
+        // 纯文本按钮「关于」：灰色带下划线，打开弹窗后才给版本号与隐私政策入口
+        b.btnAbout.paintFlags = b.btnAbout.paintFlags or Paint.UNDERLINE_TEXT_FLAG
         b.btnAbout.setOnClickListener {
             dismiss()
             host.openAbout()

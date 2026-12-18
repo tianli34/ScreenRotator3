@@ -86,14 +86,21 @@ class MainActivity : Activity(), SettingsSheet.Host {
         bindCards()
         bindHeader()
 
-        // 国内商店（应用宝）要求首次启动先弹隐私政策、明确同意后才能继续。
-        // 同意之前不申请任何权限、不拉起服务；这套启动逻辑统一放进 onConsentReady。
-        if (!PrivacyConsent.isAccepted(this)) {
+        // 首启隐私门禁按渠道启用（应用宝等国内商店硬性要求；Google Play 不要求首启弹窗）。
+        // 启用门禁的渠道里，同意之前不申请任何权限、不拉起服务；这套启动逻辑统一放进 onConsentReady。
+        if (isPrivacyGatePending()) {
             showPrivacyGate(savedInstanceState)
         } else {
             onConsentReady(savedInstanceState)
         }
     }
+
+    /**
+     * 当前渠道是否还需要走首启隐私征询：由 flavor 资源 `privacy_gate_enabled` 决定。
+     * play = false（仅保留「关于 → 隐私政策」应用内入口）；yingyongbao = true。
+     */
+    private fun isPrivacyGatePending(): Boolean =
+        resources.getBoolean(R.bool.privacy_gate_enabled) && !PrivacyConsent.isAccepted(this)
 
     /**
      * 展示首次隐私征询弹窗。未同意期间它必须始终存在，不能被返回键、点外部或
@@ -114,7 +121,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
      */
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (!PrivacyConsent.isAccepted(this)) {
+        if (isPrivacyGatePending()) {
             PrivacyDialog.exitApp(this)
             return
         }
@@ -182,8 +189,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
     override fun onResume() {
         super.onResume()
         // 未同意前不刷新主页状态；若弹窗因任何意外不在了（而不只是被销毁重建），立刻补回来，
-        // 保证同意之前主页永远不会成为可操作的前台内容。
-        if (!PrivacyConsent.isAccepted(this)) {
+        // 保证同意之前主页永远不会成为可操作的前台内容（仅启用首启门禁的渠道；Play 渠道直接放行）。
+        if (isPrivacyGatePending()) {
             if (privacyDialog?.binding == null && !isFinishing && !isDestroyed) {
                 showPrivacyGate(null)
             }

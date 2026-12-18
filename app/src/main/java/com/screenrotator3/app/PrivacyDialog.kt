@@ -3,11 +3,13 @@ package com.screenrotator3.app
 import android.app.Activity
 import android.app.Dialog
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.WindowManager
+import androidx.core.view.WindowCompat
 import com.screenrotator3.app.databinding.DialogPrivacyBinding
 
 /**
@@ -99,6 +101,14 @@ class PrivacyDialog(private val activity: Activity) {
             val margin = (20 * activity.resources.displayMetrics.density).toInt()
             lp.horizontalMargin = margin.toFloat()
             w.attributes = lp
+
+            // 主题里不再写 windowLightStatusBar / windowLightNavigationBar（系统栏图标明暗统一走
+            // WindowInsetsControllerCompat）；弹窗获得焦点时也要与主界面保持同一套明暗。
+            val night = (activity.resources.configuration.uiMode and
+                Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+            val controller = WindowCompat.getInsetsController(w, w.decorView)
+            controller.isAppearanceLightStatusBars = !night
+            controller.isAppearanceLightNavigationBars = !night
         }
     }
 

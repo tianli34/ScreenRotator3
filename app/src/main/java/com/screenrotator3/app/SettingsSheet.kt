@@ -15,12 +15,12 @@ import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.Window
-import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.screenrotator3.app.databinding.DialogSettingsSheetBinding
 
@@ -104,13 +104,13 @@ class SettingsSheet(
             )
             // 自己吃系统栏：面板才能一直铺到屏幕下沿，圆角上沿才是「贴底」而不是「浮在中间」。
             // 被系统栏占掉的那几段高度由 applyInsets 里的 padding 补回来。
-            window.setDecorFitsSystemWindows(false)
-            window.navigationBarColor = Color.TRANSPARENT
-            window.setNavigationBarContrastEnforced(false)
+            // 用兼容入口统一处理透明系统栏、对比度纱罩、挖孔模式与旧版本回退。
+            WindowCompat.enableEdgeToEdge(window)
             val night = (activity.resources.configuration.uiMode and
                 Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-            val light = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            window.insetsController?.setSystemBarsAppearance(if (night) 0 else light, light)
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            controller.isAppearanceLightStatusBars = !night
+            controller.isAppearanceLightNavigationBars = !night
         }
 
         bindDragToDismiss(d, b)

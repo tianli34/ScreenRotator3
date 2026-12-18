@@ -15,6 +15,7 @@ import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Toast
+import androidx.core.view.WindowCompat
 import com.screenrotator3.app.databinding.ActivityTileMenuBinding
 import kotlin.math.min
 
@@ -46,8 +47,16 @@ class TileMenuActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 全屏透明窗口：旧版本也要铺到系统栏后面（遮罩盖满整屏、面板按 insets 让位），
+        // Android 15+ 由系统强制无边框。遮罩恒为深色，图标固定用浅色。
+        WindowCompat.enableEdgeToEdge(window)
+
         binding = ActivityTileMenuBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        // 遮罩恒为深色，系统栏图标固定用浅色；放在 setContentView 之后，窗口已有 decorView。
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.isAppearanceLightStatusBars = false
+        controller.isAppearanceLightNavigationBars = false
 
         clampPanelWidth()
         applyInsets()

@@ -22,11 +22,11 @@ import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.WindowInsets
-import android.view.WindowInsetsController
 import android.view.animation.DecelerateInterpolator
 import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import com.screenrotator3.app.databinding.ActivityMainBinding
 
 /**
@@ -73,8 +73,10 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.setDecorFitsSystemWindows(false)
-        window.setNavigationBarContrastEnforced(false)
+        // 统一的向后兼容入口：Android 15+ 由系统强制无边框，旧版本在这里打开；
+        // 同时把系统栏设为透明、关闭对比度纱罩，并写入 ALWAYS 的挖孔模式。
+        // 不要再直接调 setDecorFitsSystemWindows / setStatusBarColor / setNavigationBarColor —— 它们在 API 35 已弃用。
+        WindowCompat.enableEdgeToEdge(window)
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -221,12 +223,13 @@ class MainActivity : Activity(), SettingsSheet.Host {
         }
     }
 
+    /** 随应用主题（而非系统主题）同步状态栏 / 导航栏图标明暗，用兼容控制器避免依赖已弃用的主题参数。 */
     private fun updateSystemBarAppearance() {
         val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
-        val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-            WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-        window.insetsController?.setSystemBarsAppearance(if (night) 0 else light, light)
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.isAppearanceLightStatusBars = !night
+        controller.isAppearanceLightNavigationBars = !night
     }
 
     private fun bindHeader() {

@@ -1,16 +1,18 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <!--
+        无边框（edge-to-edge）由各窗口在代码里调用 WindowCompat.enableEdgeToEdge(window) 开启，
+        系统栏图标明暗由 WindowInsetsControllerCompat 设置。
+        这里不再声明 statusBarColor / navigationBarColor / windowLayoutInDisplayCutoutMode：
+        前两者在 Android 15 已弃用，shortEdges 在 Android 15 非悬浮窗上被强制当作 ALWAYS，
+        继续声明会被 Google Play 判为「使用已弃用的无边框 API 或参数」。
+    -->
     <style name="Theme.ScreenRotator" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:colorPrimary">@color/accent</item>
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:windowBackground">@color/bg</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
         <item name="android:textColorPrimary">@color/text_primary</item>
         <item name="android:textColorSecondary">@color/text_secondary</item>
         <item name="android:windowActionModeOverlay">true</item>
-        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
         <item name="android:windowDisablePreview">true</item>
     </style>
 
@@ -28,11 +30,6 @@
         <item name="android:backgroundDimEnabled">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowContentOverlay">@null</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
-        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
         <item name="android:windowDisablePreview">true</item>
         <item name="android:windowAnimationStyle">@style/Animation.ScreenRotator.Popup</item>
     </style>
@@ -54,7 +51,6 @@
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:backgroundDimEnabled">true</item>
         <item name="android:backgroundDimAmount">0.42</item>
-        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
         <item name="android:windowAnimationStyle">@style/Animation.ScreenRotator.Sheet</item>
     </style>
 

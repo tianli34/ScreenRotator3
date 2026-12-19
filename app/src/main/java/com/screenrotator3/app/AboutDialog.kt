@@ -39,7 +39,7 @@ class AboutDialog(private val activity: Activity) {
 
         b.tvAboutVersion.text = activity.getString(
             R.string.version_label,
-            AppInfo.versionName(activity)
+            AppInfo.displayVersionName(activity)
         )
         b.btnAboutPrivacy.setOnClickListener {
             d.dismiss()

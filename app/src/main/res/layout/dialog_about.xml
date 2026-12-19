@@ -2,7 +2,7 @@
 <!--
     菜单「关于」弹窗：应用名、版本号与隐私政策入口。
     - 应用名取 @string/app_name（按渠道定义，与隐私政策正文里的称呼一致）；
-    - 版本号由代码从 PackageManager 读取 versionName 填入（AppInfo.versionName）；
+    - 版本号由代码从 PackageManager 读取 versionName 填入（AppInfo.displayVersionName）；
     - 「隐私政策」行打开 PrivacyDialog 的 review 模式看全文：
       主界面 → 菜单 → 关于 → 隐私政策，共 3 次点击（商店要求 ≤4 次可达）。
 -->

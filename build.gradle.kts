@@ -22,7 +22,8 @@ if (buildRequested) {
         "versionName must use MAJOR.MINOR.PATCH.BUILD (for example 1.0.2.9)"
     }
     val (major, minor, patch, build) = parts
-    val nextName = if (build < 9) {
+    val buildSegmentCount = 20 // 第 4 段 0..19，满 20 进 1 到第 3 段
+    val nextName = if (build < buildSegmentCount - 1) {
         "$major.$minor.$patch.${build + 1}"
     } else {
         "$major.$minor.${patch + 1}.0"

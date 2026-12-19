@@ -52,6 +52,9 @@ class MainActivity : Activity(), SettingsSheet.Host {
     /** 上一次看到的模式，用来识别「方向刚被改了」，见 [trackTransition]。 */
     private var lastSeenMode: RotationMode? = null
 
+    /** 从应用图标快捷方式选择方向、但尚未授予悬浮窗权限时，等授权返回后补执行。 */
+    private var pendingLaunchMode: RotationMode? = null
+
     /** 宽限窗口的截止时刻（uptimeMillis）；窗口内还没落地就显示「正在切换」。 */
     private var transitionUntil = 0L
 
@@ -139,25 +142,42 @@ class MainActivity : Activity(), SettingsSheet.Host {
             if (!hasOverlayPermission()) binding.root.post { openSheet() }
         }
 
-        intent?.getStringExtra(RotationTileService.EXTRA_PENDING_MODE)?.let { key ->
-            // 磁贴在后台没能直接拉起服务，落到界面里补这一次切换
-            val pending = RotationMode.fromKey(key)
-            binding.root.post {
-                RotationService.setMode(this, pending)
-                beginTransition()
-                refresh(animate = true)
-            }
-        }
+        intent?.let { handleModeLaunch(it, post = true) }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent.getStringExtra(RotationTileService.EXTRA_PENDING_MODE)?.let { key ->
-            RotationService.setMode(this, RotationMode.fromKey(key))
-            syncRequestedOrientation()
-            beginTransition()
-            refresh(animate = true)
+        setIntent(intent)
+        if (!isPrivacyGatePending()) handleModeLaunch(intent)
+    }
+
+    /** 处理快捷设置磁贴的兜底选择，以及应用图标长按菜单的五个方向入口。 */
+    private fun handleModeLaunch(launchIntent: Intent, post: Boolean = false) {
+        val key = when {
+            launchIntent.action == ACTION_LAUNCHER_MODE ->
+                launchIntent.getStringExtra(EXTRA_LAUNCHER_MODE)
+            else -> launchIntent.getStringExtra(RotationTileService.EXTRA_PENDING_MODE)
+        } ?: return
+        val mode = RotationMode.fromKey(key)
+        if (!mode.isAuto && !hasOverlayPermission()) {
+            // 不启动锁定服务（否则服务会因缺权限退出并把模式重置为自动）；授权后再完成用户刚才的选择。
+            pendingLaunchMode = mode
+            if (!isPrivacyGatePending()) binding.root.post { openSheet() }
+            return
         }
+        if (post) {
+            binding.root.post { applyModeSelection(mode) }
+        } else {
+            applyModeSelection(mode)
+        }
+    }
+
+    private fun applyModeSelection(mode: RotationMode) {
+        pendingLaunchMode = null
+        RotationService.setMode(this, mode)
+        syncRequestedOrientation()
+        beginTransition()
+        refresh(animate = true)
     }
 
     override fun onAttachedToWindow() {
@@ -196,6 +216,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
             }
             return
         }
+        if (hasOverlayPermission()) pendingLaunchMode?.let(::applyModeSelection)
         syncRequestedOrientation()
         refresh(animate = false)
     }
@@ -608,6 +629,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
      * 已经持有同一方向（服务还在跑）时不做任何事，避免重复拉起。
      */
     private fun ensureApplied() {
+        // 应用图标快捷方式即将应用它指定的方向，启动时不要先恢复上次模式造成闪切。
+        if (intent?.action == ACTION_LAUNCHER_MODE) return
         // 没有权限时不硬拉服务，菜单里的权限行会引导用户
         if (!hasOverlayPermission()) return
         val mode = RotationPrefs.load(this)
@@ -796,6 +819,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     private companion object {
         const val REQUEST_NOTIFICATIONS = 200
+        const val ACTION_LAUNCHER_MODE = "com.screenrotator3.app.action.SET_MODE"
+        const val EXTRA_LAUNCHER_MODE = "extra_launcher_mode"
 
         /**
          * 提交方向后的宽限时长：要盖住「服务起步 → 挂上 1×1 悬浮窗 → 系统旋转 → 界面重建」，

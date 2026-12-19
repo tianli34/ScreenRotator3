@@ -88,6 +88,18 @@
 
     <string name="tile_label">Rotation</string>
 
+    <!-- Launcher long-press shortcuts -->
+    <string name="shortcut_auto_short">Auto</string>
+    <string name="shortcut_auto_long">Follow system orientation</string>
+    <string name="shortcut_portrait_short">Portrait</string>
+    <string name="shortcut_portrait_long">Lock portrait orientation</string>
+    <string name="shortcut_reverse_portrait_short">Reverse portrait</string>
+    <string name="shortcut_reverse_portrait_long">Lock reverse portrait orientation</string>
+    <string name="shortcut_landscape_short">Landscape</string>
+    <string name="shortcut_landscape_long">Lock landscape orientation</string>
+    <string name="shortcut_reverse_landscape_short">Reverse landscape</string>
+    <string name="shortcut_reverse_landscape_long">Lock reverse landscape orientation</string>
+
     <!-- First-run privacy consent dialog (required by CN stores) -->
     <string name="privacy_title">Privacy Policy</string>
     <string name="privacy_updated">Last updated: December 17, 2026</string>

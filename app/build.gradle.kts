@@ -111,6 +111,14 @@ android {
     buildFeatures {
         viewBinding = true
     }
+
+    // 应用内可自由切换中英文，不能依赖 Play 按系统语言下发的语言 split：
+    // 把全部语言资源打进 base，避免系统语言为英文的设备选「简体中文」时缺 zh 资源。
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
 }
 
 kotlin {

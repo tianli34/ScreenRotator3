@@ -20,8 +20,9 @@ import kotlin.math.roundToInt
  * 悬浮球窗口管理：负责吸附、拖动、展开/收起时的窗口尺寸与位置，
  * 图形与命中判定交给 [FloatingBallView]。
  *
- * 展开/收起是「一个窗口、一条曲线」：窗口矩形（x / y / 边长）和内容的展开进度
- * 由同一个 ValueAnimator 逐帧推进。
+ * 展开/收起是「一个窗口、一条曲线」：同一个 ValueAnimator 逐帧推进逻辑窗口矩形和内容进度，
+ * 但实际 WindowManager 窗口只在过渡开始/结束时调整；过渡期间在稳定宿主窗口内平移绘制。
+ * 拖动吸边仍逐帧更新窗口位置，因为宿主必须跟着手指移动。
  *
  * 上一版是两段拼出来的：内容先滑到一个「锚点」（= 球心 − 被推进屏幕后的盘心），
  * 动画结束后再把窗口从 200dp 缩回 54dp，最后还补一次贴边。
@@ -47,6 +48,8 @@ class FloatingBallController(
     private var params: WindowManager.LayoutParams? = null
     private var ballView: FloatingBallView? = null
     private var frameAnimator: ValueAnimator? = null
+    /** 面板过渡时的逻辑矩形；WindowManager 参数保存的是固定宿主矩形。 */
+    private var visualFrame: Frame? = null
     private var expanded = false
     private var dragging = false
     private var currentMode = RotationMode.AUTO
@@ -152,6 +155,8 @@ class FloatingBallController(
         // 窗口都要撤了，别再补一次「收起后转屏」
         afterCollapse = null
         cancelFrameAnimation()
+        visualFrame = null
+        ballView?.setPanelTransitioning(false)
         val view = ballView ?: return
         ballView = null
         params = null
@@ -169,9 +174,11 @@ class FloatingBallController(
         expanded = true
         view.expanded = true
 
-        // 面板以球心为中心展开，贴边时由 panelFrameFor 把整块面板推进屏幕内
-        val target = panelFrameFor(p.x + p.width / 2f, p.y + p.height / 2f)
-        animateFrame(target, 1f, EXPAND_MS)
+        // 面板以当前球心为中心展开，贴边时由 panelFrameFor 把整块面板推进屏幕内。
+        // 过渡中的逻辑矩形可能不同于宿主窗口矩形，因此优先读取 visualFrame。
+        val current = visualFrame ?: Frame(p.x, p.y, p.width)
+        val target = panelFrameFor(current.cx, current.cy)
+        animateFrame(target, 1f, EXPAND_MS, keepWindowStable = true)
 
         handler.removeCallbacks(autoCollapse)
         handler.postDelayed(autoCollapse, AUTO_COLLAPSE_DELAY_MS)
@@ -186,10 +193,9 @@ class FloatingBallController(
         expanded = false
         view.expanded = false
         handler.removeCallbacks(autoCollapse)
-        // 落点直接算成「已经贴好边」的球位，收紧过程里一次走完，
-        // 不再等动画结束再补一次贴边位移（那一下就是看得见的「跳」）
+        // 落点直接算成「已经贴好边」的球位；逻辑窗口与内容一次走完，动画中不逐帧重设 WM 窗口。
         afterCollapse = after
-        animateFrame(restFrame(), 0f, COLLAPSE_MS) { runAfterCollapse() }
+        animateFrame(restFrame(), 0f, COLLAPSE_MS, onEnd = { runAfterCollapse() }, keepWindowStable = true)
     }
 
     private fun runAfterCollapse() {
@@ -202,7 +208,8 @@ class FloatingBallController(
     private fun snapToEdge() {
         val p = params ?: return
         if (expanded) return
-        rememberPosition(p.x + p.width / 2f, p.y + p.height / 2f)
+        val current = visualFrame ?: Frame(p.x, p.y, p.width)
+        rememberPosition(current.cx, current.cy)
         // 一定是收起态：中途被拖动打断时 fraction 可能停在半开，
         // 这里必须收到 0，否则球尺寸的窗口里会留下半个盘
         animateFrame(restFrame(), 0f, SNAP_MS)
@@ -266,46 +273,69 @@ class FloatingBallController(
     private fun applyFrame(frame: Frame, fraction: Float) {
         val p = params ?: return
         val view = ballView ?: return
-        p.x = frame.x
-        p.y = frame.y
-        p.width = frame.size
-        p.height = frame.size
-        view.fraction = fraction
-        update(view, p)
+        visualFrame = null
+        view.setVisualFrame(0, 0, frame.size, fraction)
+        if (setLayoutFrame(p, frame)) {
+            update(view, p)
+            resumePanelInputNextFrame(view)
+        } else {
+            view.setPanelTransitioning(false)
+        }
     }
 
     /**
-     * 让「窗口矩形 + 展开进度」沿同一条曲线一起走。
+     * 推进逻辑窗口矩形和内容进度。
      *
-     * 两者必须同步：窗口先缩、内容后收会画出半个面板；内容先收、窗口后缩，
-     * 球就会在终点跳一下。用同一个 t 驱动就不会有这类时序问题。
+     * 展开/收起时，actual WindowManager frame 固定在包住起终点的宿主矩形内；每帧只改 View
+     * 内的绘制偏移和大小，最后再切回目标窗口尺寸。这样保留原来的几何轨迹，但消除每帧
+     * `updateViewLayout` 的逐帧窗口 relayout 成本。拖动吸边仍走普通逐帧窗口更新。
      */
     private fun animateFrame(
         target: Frame,
         targetFraction: Float,
         duration: Long,
-        onEnd: (() -> Unit)? = null
+        onEnd: (() -> Unit)? = null,
+        keepWindowStable: Boolean = false
     ) {
+        cancelFrameAnimation()
         val p = params ?: return
         val view = ballView ?: return
-        cancelFrameAnimation()
 
-        val fromX = p.x
-        val fromY = p.y
-        val fromSize = p.width
+        // 若从已取消的面板动画切换到普通吸边动画，先把窗口还原到当前可见的逻辑矩形。
+        if (!keepWindowStable) {
+            val interruptedFrame = visualFrame
+            if (interruptedFrame != null) {
+                visualFrame = null
+                view.setVisualFrame(0, 0, interruptedFrame.size, view.fraction)
+                view.setPanelTransitioning(false)
+                if (setLayoutFrame(p, interruptedFrame)) update(view, p)
+            }
+        }
+
+        val from = visualFrame ?: Frame(p.x, p.y, p.width)
+        val host = if (keepWindowStable) enclosingFrame(from, target) else null
         val fromFraction = view.fraction
 
+        if (host != null) {
+            visualFrame = from
+            view.setPanelTransitioning(true)
+            view.setVisualFrame(from.x - host.x, from.y - host.y, from.size, fromFraction)
+            if (setLayoutFrame(p, host)) update(view, p)
+        }
+
         val render: (Float) -> Unit = { t ->
-            view.fraction = fromFraction + (targetFraction - fromFraction) * t
-            val size = (fromSize + (target.size - fromSize) * t).roundToInt()
-            val x = (fromX + (target.x - fromX) * t).roundToInt()
-            val y = (fromY + (target.y - fromY) * t).roundToInt()
-            if (x != p.x || y != p.y || size != p.width) {
-                p.x = x
-                p.y = y
-                p.width = size
-                p.height = size
-                update(view, p)
+            val frame = Frame(
+                x = (from.x + (target.x - from.x) * t).roundToInt(),
+                y = (from.y + (target.y - from.y) * t).roundToInt(),
+                size = (from.size + (target.size - from.size) * t).roundToInt()
+            )
+            val fraction = fromFraction + (targetFraction - fromFraction) * t
+            if (host != null) {
+                visualFrame = frame
+                view.setVisualFrame(frame.x - host.x, frame.y - host.y, frame.size, fraction)
+            } else {
+                view.setVisualFrame(0, 0, frame.size, fraction)
+                if (setLayoutFrame(p, frame)) update(view, p)
             }
         }
 
@@ -319,8 +349,7 @@ class FloatingBallController(
             override fun onAnimationCancel(animation: Animator) {
                 cancelled = true
                 if (frameAnimator === animator) frameAnimator = null
-                // 被取消（拖动、换目标、转屏）不补最后那一帧，避免把状态钉回旧目标；
-                // 但挂在动画后面的动作（比如「收起后再转屏」）仍需执行，不然方向就丢了。
+                // 不补最后一帧，让下一次动画/转屏从当前视觉位置接手；挂在动画后的动作仍执行。
                 onEnd?.invoke()
             }
 
@@ -328,11 +357,27 @@ class FloatingBallController(
                 if (cancelled) return
                 if (frameAnimator === animator) frameAnimator = null
                 render(1f)
+                if (host != null) {
+                    visualFrame = null
+                    view.setVisualFrame(0, 0, target.size, targetFraction)
+                    if (setLayoutFrame(p, target)) update(view, p)
+                    resumePanelInputNextFrame(view)
+                }
                 onEnd?.invoke()
             }
         })
         frameAnimator = animator
         animator.start()
+    }
+
+    /** 更新正方形窗口参数；返回 true 表示 WindowManager 需要收到一次更新。 */
+    private fun setLayoutFrame(p: WindowManager.LayoutParams, frame: Frame): Boolean {
+        if (p.x == frame.x && p.y == frame.y && p.width == frame.size && p.height == frame.size) return false
+        p.x = frame.x
+        p.y = frame.y
+        p.width = frame.size
+        p.height = frame.size
+        return true
     }
 
     private fun cancelFrameAnimation() {
@@ -343,6 +388,27 @@ class FloatingBallController(
 
     private fun update(view: FloatingBallView, p: WindowManager.LayoutParams) {
         runCatching { windowManager.updateViewLayout(view, p) }
+    }
+
+    /** 尺寸切换后等到下一帧，再恢复触摸命中，避开切换帧的旧坐标。 */
+    private fun resumePanelInputNextFrame(view: FloatingBallView) {
+        view.postOnAnimation {
+            if (ballView === view && frameAnimator == null && visualFrame == null) {
+                view.setPanelTransitioning(false)
+            }
+        }
+    }
+
+    /**
+     * 为一段静态宿主动画求最小正方形包围框。正常展开/收起时，小球本来就落在面板框内，
+     * 因而宿主恰好就是 200dp 面板；包围框也覆盖被取消后反向接续的情况。
+     */
+    private fun enclosingFrame(first: Frame, second: Frame): Frame {
+        val left = minOf(first.x, second.x)
+        val top = minOf(first.y, second.y)
+        val right = maxOf(first.x + first.size, second.x + second.size)
+        val bottom = maxOf(first.y + first.size, second.y + second.size)
+        return Frame(left, top, maxOf(right - left, bottom - top))
     }
 
     /** 窗口矩形：左上角坐标 + 边长（球与面板都是正方形）。 */

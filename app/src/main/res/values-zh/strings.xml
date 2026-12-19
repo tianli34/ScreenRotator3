@@ -87,6 +87,18 @@
 
     <string name="tile_label">屏幕方向</string>
 
+    <!-- 长按应用图标的快捷方式 -->
+    <string name="shortcut_auto_short">自动</string>
+    <string name="shortcut_auto_long">跟随系统方向</string>
+    <string name="shortcut_portrait_short">竖屏</string>
+    <string name="shortcut_portrait_long">锁定为竖屏</string>
+    <string name="shortcut_reverse_portrait_short">反向竖屏</string>
+    <string name="shortcut_reverse_portrait_long">锁定为反向竖屏</string>
+    <string name="shortcut_landscape_short">横屏</string>
+    <string name="shortcut_landscape_long">锁定为横屏</string>
+    <string name="shortcut_reverse_landscape_short">反向横屏</string>
+    <string name="shortcut_reverse_landscape_long">锁定为反向横屏</string>
+
     <!-- 首次启动隐私政策弹窗（国内商店硬性要求） -->
     <string name="privacy_title">隐私政策</string>
     <string name="privacy_updated">更新日期：2026 年 12 月 17 日</string>

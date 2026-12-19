@@ -146,8 +146,8 @@ class SettingsSheet(
         )
         // 自己吃系统栏：面板才能一直铺到屏幕下沿，圆角上沿才是「贴底」而不是「浮在中间」。
         // 被系统栏占掉的那几段高度由 applyInsets 里的 padding 补回来。
-        // 用兼容入口统一处理透明系统栏、对比度纱罩、挖孔模式与旧版本回退。
-        WindowCompat.enableEdgeToEdge(window)
+        // 不调 WindowCompat.enableEdgeToEdge：其内部会调用 API 35 已弃用的系统栏取色方法；
+        // Android 15+ 由系统强制无边框，Android 12–14 走主题的透明栏色（见 themes.xml）。
         val night = (activity.resources.configuration.uiMode and
             Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val controller = WindowCompat.getInsetsController(window, window.decorView)

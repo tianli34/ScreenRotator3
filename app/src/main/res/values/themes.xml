@@ -1,16 +1,20 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!--
-        无边框（edge-to-edge）由各窗口在代码里调用 WindowCompat.enableEdgeToEdge(window) 开启，
-        系统栏图标明暗在 attach 后用 WindowInsetsControllerCompat 同步；这里的 windowLight* 只是
-        首帧之前的默认值（它们没有被 Android 15 弃用）。
-        这里不再声明 statusBarColor / navigationBarColor / windowLayoutInDisplayCutoutMode：
-        前两者在 Android 15 已弃用，shortEdges 在 Android 15 非悬浮窗上被强制当作 ALWAYS，
-        继续声明会被 Google Play 判为「使用已弃用的无边框 API 或参数」。
+        系统栏（状态栏 / 导航栏）处理：
+        - Android 15+（targetSdk 35+）由系统强制无边框，栏色设置被忽略，各窗口在代码里按 insets 让位；
+        - Android 12–14 不调 WindowCompat.enableEdgeToEdge（androidx.core 1.17.0 内部会调用
+          Window.setStatusBarColor / setNavigationBarColor / setDecorFitsSystemWindows，它们在 API 35
+          已弃用，Google Play 会判为「使用已弃用的 API 或参数实现无边框设计」）。
+          这里用透明的 statusBarColor / navigationBarColor + windowBackground 让系统栏区域呈现窗口底色；
+          windowLight* 只是图标明暗的首帧默认值，attach 后再由 WindowInsetsControllerCompat 同步。
+        这里不声明 windowLayoutInDisplayCutoutMode：shortEdges 等参数在 Android 15 已弃用。
     -->
     <style name="Theme.ScreenRotator" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:colorPrimary">@color/accent</item>
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
         <item name="android:textColorPrimary">@color/text_primary</item>
@@ -27,12 +31,15 @@
         面板内的所有颜色都由 @color 显式指定，因此亮/暗主题仍按 values-night 切换。
     -->
     <style name="Theme.ScreenRotator.Popup" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@android:color/transparent</item>
+        <!-- 遮罩直接由窗口背景铺满整屏（含系统栏后方）；根布局里的 scrim 只负责接收点外部关闭 -->
+        <item name="android:windowBackground">@color/scrim</item>
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowIsFloating">false</item>
         <item name="android:backgroundDimEnabled">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowContentOverlay">@null</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:windowDisablePreview">true</item>

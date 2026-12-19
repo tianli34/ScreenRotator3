@@ -9,11 +9,11 @@
     android:layout_height="match_parent"
     android:background="@android:color/transparent">
 
+    <!-- 遮罩由窗口背景 @color/scrim 绘制（系统栏后方也能铺满），这里仅作为点外部关闭的触摸层 -->
     <View
         android:id="@+id/scrim"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@color/scrim" />
+        android:layout_height="match_parent" />
 
     <FrameLayout
         android:id="@+id/panelHost"

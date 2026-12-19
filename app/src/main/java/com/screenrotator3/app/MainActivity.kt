@@ -135,10 +135,13 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // 统一的向后兼容入口：Android 15+ 由系统强制无边框，旧版本在这里打开；
-        // 同时把系统栏设为透明、关闭对比度纱罩，并写入 ALWAYS 的挖孔模式。
-        // 不要再直接调 setDecorFitsSystemWindows / setStatusBarColor / setNavigationBarColor —— 它们在 API 35 已弃用。
-        WindowCompat.enableEdgeToEdge(window)
+        // Android 15+（targetSdk 35+）由系统强制无边框，内容通过 applyInsets() 让位；
+        // Android 12–14 的系统栏透明由主题里的透明栏色 + windowBackground 承担（见 themes.xml）。
+        // 不要再调 WindowCompat.enableEdgeToEdge：androidx.core 1.17.0 的实现内部会直接调用
+        // Window.setStatusBarColor / setNavigationBarColor / setDecorFitsSystemWindows，
+        // 这些 API 在 Android 15 已弃用，Google Play 会判为「使用已弃用的 API 或参数实现无边框设计」。
+        // 这里只关闭三键导航栏的对比度纱罩（setNavigationBarContrastEnforced 未被弃用）。
+        window.isNavigationBarContrastEnforced = false
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)

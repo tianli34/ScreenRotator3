@@ -47,9 +47,10 @@ class TileMenuActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // 全屏透明窗口：旧版本也要铺到系统栏后面（遮罩盖满整屏、面板按 insets 让位），
-        // Android 15+ 由系统强制无边框。遮罩恒为深色，图标固定用浅色。
-        WindowCompat.enableEdgeToEdge(window)
+        // 全屏遮罩由主题的 windowBackground（@color/scrim）铺满整屏（含系统栏后方），
+        // Android 15+ 则由系统强制无边框、面板按 applyInsets() 让位。
+        // 不调 WindowCompat.enableEdgeToEdge：它内部会调用 API 35 已弃用的系统栏取色方法。
+        window.isNavigationBarContrastEnforced = false
 
         binding = ActivityTileMenuBinding.inflate(layoutInflater)
         setContentView(binding.root)

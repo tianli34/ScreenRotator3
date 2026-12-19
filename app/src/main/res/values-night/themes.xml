@@ -1,9 +1,11 @@
 <resources>
-    <!-- 无边框在代码里用 WindowCompat 开启，原因见 values/themes.xml；windowLight* 只是首帧默认值 -->
+    <!-- 系统栏处理见 values/themes.xml；windowLight* 只是首帧默认值 -->
     <style name="Theme.ScreenRotator" parent="android:Theme.Material.NoActionBar">
         <item name="android:colorPrimary">@color/accent</item>
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:textColorPrimary">@color/text_primary</item>

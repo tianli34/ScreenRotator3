@@ -88,8 +88,8 @@
     <string name="tile_label">屏幕方向</string>
 
     <!-- 长按应用图标的快捷方式 -->
-    <string name="shortcut_auto_short">跟随系统</string>
-    <string name="shortcut_auto_long">跟随系统</string>
+    <string name="shortcut_auto_short">自动</string>
+    <string name="shortcut_auto_long">自动</string>
     <string name="shortcut_portrait_short">竖屏</string>
     <string name="shortcut_portrait_long">竖屏</string>
     <string name="shortcut_reverse_portrait_short">反向竖屏</string>

@@ -89,8 +89,8 @@
     <string name="tile_label">Rotation</string>
 
     <!-- Launcher long-press shortcuts -->
-    <string name="shortcut_auto_short">Follow system</string>
-    <string name="shortcut_auto_long">Follow system</string>
+    <string name="shortcut_auto_short">Auto</string>
+    <string name="shortcut_auto_long">Auto</string>
     <string name="shortcut_portrait_short">Portrait</string>
     <string name="shortcut_portrait_long">Portrait</string>
     <string name="shortcut_reverse_portrait_short">Reverse portrait</string>

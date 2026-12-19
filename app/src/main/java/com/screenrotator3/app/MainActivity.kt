@@ -129,6 +129,14 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
+    /** 添加磁贴结果提示的当前实例；到点主动收起，避免残留到系统默认的 SHORT 时长。 */
+    private var tileToast: Toast? = null
+
+    private val cancelTileToast = Runnable {
+        tileToast?.cancel()
+        tileToast = null
+    }
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(DisplayContext.wrap(newBase))
     }
@@ -297,6 +305,9 @@ class MainActivity : Activity(), SettingsSheet.Host {
     }
 
     override fun onDestroy() {
+        mainHandler.removeCallbacks(cancelTileToast)
+        tileToast?.cancel()
+        tileToast = null
         // 宽限窗口的定时刷新挂在根视图上，界面一走就必须摘掉，否则会拿死掉的 binding 再刷一次
         runCatching { binding.root.removeCallbacks(transitionTimeout) }
         runCatching { binding.root.removeCallbacks(orientationAudit) }
@@ -720,11 +731,26 @@ class MainActivity : Activity(), SettingsSheet.Host {
                 } else {
                     R.string.toast_tile_unavailable
                 }
-                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                showTileToast(message)
             }
         }.onFailure {
             Toast.makeText(this, R.string.toast_tile_unavailable, Toast.LENGTH_LONG).show()
         }
+    }
+
+    /**
+     * 添加磁贴的结果提示。
+     *
+     * [Toast.LENGTH_SHORT] 的系统基线时长约 2 秒，Android 没有公开的自定义时长参数，
+     * 这里在 [TILE_TOAST_DURATION_MS]（1 秒，即一半）时主动收起。
+     */
+    private fun showTileToast(message: Int) {
+        mainHandler.removeCallbacks(cancelTileToast)
+        tileToast?.cancel()
+        val toast = Toast.makeText(this, message, Toast.LENGTH_SHORT)
+        tileToast = toast
+        toast.show()
+        mainHandler.postDelayed(cancelTileToast, TILE_TOAST_DURATION_MS)
     }
 
     // ---------------------------------------------------------------- 状态刷新
@@ -933,6 +959,9 @@ class MainActivity : Activity(), SettingsSheet.Host {
         const val REQUEST_NOTIFICATIONS = 200
         const val ACTION_LAUNCHER_MODE = "com.screenrotator3.app.action.SET_MODE"
         const val EXTRA_LAUNCHER_MODE = "extra_launcher_mode"
+
+        /** 添加磁贴结果提示的停留时长：Toast.LENGTH_SHORT（约 2 秒）的一半。 */
+        const val TILE_TOAST_DURATION_MS = 1000L
 
         /**
          * 启动后复查资源方向的间隔（相对上一次，累计约 0.2s / 0.7s / 1.5s / 3.0s）。

@@ -18,12 +18,29 @@ class PillSwitch @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : View(context, attrs, defStyleAttr) {
 
-    var checked: Boolean = false
+    private var checkedValue: Boolean = false
+
+    var checked: Boolean
+        get() = checkedValue
         set(value) {
-            if (field == value) return
-            field = value
+            if (checkedValue == value) return
+            checkedValue = value
             animateTo(value)
         }
+
+    /**
+     * 直接就位，不播放滑块动画。
+     *
+     * 切换主题 / 语言时设置面板会重新 inflate，新开关的默认状态是「关」；
+     * 这时若走 [checked] 就会从 0 补间到 1，看起来像用户拨了一下开关。
+     */
+    fun setCheckedImmediate(value: Boolean) {
+        animator?.cancel()
+        animator = null
+        checkedValue = value
+        fraction = if (value) 1f else 0f
+        invalidate()
+    }
 
     var onCheckedChange: ((Boolean) -> Unit)? = null
 

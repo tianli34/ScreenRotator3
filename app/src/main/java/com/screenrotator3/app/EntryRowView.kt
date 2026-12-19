@@ -41,6 +41,9 @@ class EntryRowView @JvmOverloads constructor(
     /** 当前标题：开关的无障碍描述跟着它走，切语言后不能还是旧文案。 */
     private var titleText: CharSequence = ""
 
+    /** 开关是否已按真实状态初始化过：首次绑定直接就位，只有之后的动态变化才播动画。 */
+    private var switchBound = false
+
     init {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
@@ -78,7 +81,13 @@ class EntryRowView @JvmOverloads constructor(
         actionView.visibility = View.GONE
         chevronView.visibility = View.GONE
         switchView.visibility = View.VISIBLE
-        switchView.checked = checked
+        if (switchBound) {
+            switchView.checked = checked
+        } else {
+            switchBound = true
+            // 面板重建后新开关默认是「关」，直接同步到真实状态，避免从左侧滑到右侧
+            switchView.setCheckedImmediate(checked)
+        }
         switchView.contentDescription = titleText
         switchView.onCheckedChange = onChange
         isClickable = false

@@ -8,8 +8,8 @@ val appVersionProperties = Properties().apply {
 val appVersionCode = appVersionProperties.getProperty("versionCode").toIntOrNull()
     ?: error("version.properties must define an integer versionCode")
 val appVersionName = appVersionProperties.getProperty("versionName")
-    ?.takeIf { it.matches(Regex("\\d+\\.\\d+\\.\\d+")) }
-    ?: error("version.properties versionName must use MAJOR.MINOR.PATCH (for example 1.0.1)")
+    ?.takeIf { it.matches(Regex("\\d+\\.\\d+\\.\\d+\\.\\d+")) }
+    ?: error("version.properties versionName must use MAJOR.MINOR.PATCH.BUILD (for example 1.0.2.9)")
 
 plugins {
     id("com.android.application")

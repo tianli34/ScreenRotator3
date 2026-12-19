@@ -16,14 +16,22 @@ object AppInfo {
         packageInfo(context).versionName.orEmpty()
     }.getOrDefault("")
 
-    /** 目标设备展示完整 4 位版本号，其余设备隐藏第 4 位、只展示 3 位。 */
+    /**
+     * 目标设备展示完整 4 位版本号，其余设备隐藏第 4 位、只展示 3 位。
+     *
+     * 个人测试包（-PpersonalBuild）的 versionName 形如 `1.0.1.8-e3602f52`：
+     * 只有目标设备（个人手机）会在版本号后面展示 `-分支短哈希`，其余设备既不展示完整
+     * 4 位，也不带短哈希，保持原有 3 位版本号的外观。
+     */
     fun displayVersionName(context: Context): String {
         val name = versionName(context)
         if (name.isEmpty()) return name
-        val parts = name.split('.')
-        val full = if (parts.size >= 4) parts.take(4).joinToString(".") else name
+        val base = name.substringBefore('-')
+        val suffix = name.substringAfter('-', "")
+        val parts = base.split('.')
+        val full = if (parts.size >= 4) parts.take(4).joinToString(".") else base
         return if (isFullVersionDevice(context)) {
-            full
+            if (suffix.isEmpty()) full else "$full-$suffix"
         } else {
             full.split('.').take(3).joinToString(".")
         }

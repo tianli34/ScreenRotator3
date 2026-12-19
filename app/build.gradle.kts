@@ -11,6 +11,38 @@ val appVersionName = appVersionProperties.getProperty("versionName")
     ?.takeIf { it.matches(Regex("\\d+\\.\\d+\\.\\d+\\.\\d+")) }
     ?: error("version.properties versionName must use MAJOR.MINOR.PATCH.BUILD (for example 1.0.2.9)")
 
+// 个人测试包：只有构建时显式传 -PpersonalBuild（或 -PpersonalBuild=true），才把分支短哈希拼到 versionName 末尾，
+// 方便在个人手机上区分各分支安装包；商店发布构建不要传这个参数。
+val personalBuildFlag = providers.gradleProperty("personalBuild").orNull
+val personalBuild = personalBuildFlag != null && !personalBuildFlag.equals("false", ignoreCase = true)
+
+fun gitOutput(vararg args: String): String? = try {
+    val process = ProcessBuilder(listOf("git") + args)
+        .directory(rootDir)
+        .redirectErrorStream(true)
+        .start()
+    val output = process.inputStream.bufferedReader().use { it.readText() }.trim()
+    if (process.waitFor() == 0) output else null
+} catch (_: Exception) {
+    null
+}
+
+val personalVersionSuffix: String? = if (personalBuild) {
+    val branch = gitOutput("rev-parse", "--abbrev-ref", "HEAD")
+    val arenaBranchHash = branch?.let {
+        Regex("^arena/([0-9a-fA-F]+)-").find(it)?.groupValues?.get(1)
+    }
+    arenaBranchHash
+        ?: gitOutput("rev-parse", "--short=8", "HEAD")
+        ?: throw GradleException("personalBuild 需要通过 Git 获取分支短哈希")
+} else {
+    null
+}
+
+if (personalVersionSuffix != null) {
+    logger.lifecycle("Personal build versionName: $appVersionName-$personalVersionSuffix")
+}
+
 plugins {
     id("com.android.application")
 }
@@ -31,7 +63,11 @@ android {
         minSdk = 31
         targetSdk = 36
         versionCode = appVersionCode
-        versionName = appVersionName
+        versionName = if (personalVersionSuffix != null) {
+            "$appVersionName-$personalVersionSuffix"
+        } else {
+            appVersionName
+        }
     }
 
     // 分渠道构建：Play 保持原名称 Screen Rotation / 屏幕旋转，应用宝使用「安卓屏幕旋转工具」

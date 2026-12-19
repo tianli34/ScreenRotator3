@@ -363,9 +363,17 @@ class FloatingBallController(
                     // for a traversal, producing a visible end-of-collapse jump before WM applies
                     // the smaller window frame.
                     if (setLayoutFrame(p, target)) update(view, p)
-                    visualFrame = null
-                    view.setVisualFrame(0, 0, target.size, targetFraction)
-                    resumePanelInputNextFrame(view)
+                    // updateViewLayout is asynchronous: clearing the virtual offset immediately
+                    // can draw one frame at the host's top-left before WM commits the smaller
+                    // target bounds (most visible when collapsing from a panel near screen top).
+                    // Keep the final visual frame until the next traversal, then switch to the
+                    // committed window-local origin.
+                    view.postOnAnimation {
+                        if (ballView !== view || frameAnimator != null || visualFrame == null) return@postOnAnimation
+                        visualFrame = null
+                        view.setVisualFrame(0, 0, target.size, targetFraction)
+                        resumePanelInputNextFrame(view)
+                    }
                 }
                 onEnd?.invoke()
             }

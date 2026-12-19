@@ -9,7 +9,7 @@ import android.provider.Settings
 /** 读取已安装包信息，与 build.gradle.kts 的 versionName 保持同一处来源。 */
 object AppInfo {
 
-    private const val FULL_VERSION_SSAID = "541b1d2f82f0769e"
+    private const val FULL_VERSION_SSAID = "135aee2f99979779"
 
     /** 当前安装包的 versionName；读取失败时返回空串，界面只显示「版本 」而不是崩掉。 */
     fun versionName(context: Context): String = runCatching {

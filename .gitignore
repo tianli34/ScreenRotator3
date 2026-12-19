@@ -13,3 +13,5 @@ local.properties
 /signing/
 # IDE 生成的 Gradle daemon JVM criteria：会锁死 JDK 版本（本机为 AS 内置 JDK 25）并触发下载，导致命令行 JDK 21 构建失败，勿提交
 gradle/gradle-daemon-jvm.properties
+# 本机构建工具（如 bundletool jar），体积大，不入库
+.workbuddy/tools/

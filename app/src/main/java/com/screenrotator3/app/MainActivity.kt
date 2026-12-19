@@ -16,11 +16,17 @@ import android.content.res.Configuration
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.Icon
+import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
+import android.util.Log
+import android.view.Display
 import android.view.HapticFeedbackConstants
+import android.view.Surface
 import android.view.View
 import android.view.WindowInsets
 import android.view.animation.DecelerateInterpolator
@@ -71,6 +77,57 @@ class MainActivity : Activity(), SettingsSheet.Host {
     private val stateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) = refresh(animate = true)
     }
+
+    /**
+     * 启动过渡结束后复查「资源方向」是否跟上「窗口实际方向」。
+     *
+     * 触发场景（HyperOS 3.0.5 偶发一次）：撤销通知权限杀进程后立即 am start，系统在启动过渡里
+     * 对 Activity 应用 fixed rotation（applyFixedRotationTransform ROTATION_90），
+     * Activity 以横屏配置 inflate 出 layout-land；过渡结束显示已回到 ROTATION_0（竖屏），
+     * 系统却没把 Activity 重新拉起，资源仍停在 land，于是竖屏上只剩五张横屏卡片。
+     * 这里只在「资源方向与窗口实际方向不一致」时 recreate 一次，把 inflater 和资源一起换新；
+     * 用冷却时间防止系统持续给错配置时来回重建。
+     */
+    private val orientationAudit = object : Runnable {
+        override fun run() {
+            if (isFinishing || isDestroyed) return
+            if (isResourceOrientationStale()) {
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastOrientationRepairAt >= ORIENTATION_REPAIR_COOLDOWN_MS) {
+                    lastOrientationRepairAt = now
+                    val bounds = windowManager.currentWindowMetrics.bounds
+                    Log.w(
+                        TAG,
+                        "资源方向滞后：config.orientation=${resources.configuration.orientation}, " +
+                            "window=${bounds.width()}x${bounds.height()}，重建 Activity"
+                    )
+                    recreate()
+                    return
+                }
+            }
+            orientationAuditIndex++
+            if (orientationAuditIndex < ORIENTATION_AUDIT_INTERVALS_MS.size) {
+                binding.root.postDelayed(
+                    this,
+                    ORIENTATION_AUDIT_INTERVALS_MS[orientationAuditIndex]
+                )
+            }
+        }
+    }
+
+    private var orientationAuditIndex = 0
+
+    /** 只关心默认屏旋转变化：fixed rotation 取消、真实显示回到竖屏时会回调，立刻触发复查。 */
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) = Unit
+        override fun onDisplayRemoved(displayId: Int) = Unit
+
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId == Display.DEFAULT_DISPLAY) scheduleOrientationAudit()
+        }
+    }
+
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(DisplayContext.wrap(newBase))
@@ -202,12 +259,16 @@ class MainActivity : Activity(), SettingsSheet.Host {
             IntentFilter(RotationService.ACTION_STATE_CHANGED),
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
+        getSystemService(DisplayManager::class.java).registerDisplayListener(displayListener, mainHandler)
         ensureApplied()
         refresh(animate = false)
     }
 
     override fun onResume() {
         super.onResume()
+        // 冷启动时 onResume 往往早于启动过渡结束；先立即查一次，再按间隔复查
+        // （DisplayListener / 窗口获焦也会重新触发），覆盖过渡结束那一刻资源没刷新的情况。
+        scheduleOrientationAudit()
         // 未同意前不刷新主页状态；若弹窗因任何意外不在了（而不只是被销毁重建），立刻补回来，
         // 保证同意之前主页永远不会成为可操作的前台内容（仅启用首启门禁的渠道；Play 渠道直接放行）。
         if (isPrivacyGatePending()) {
@@ -221,9 +282,21 @@ class MainActivity : Activity(), SettingsSheet.Host {
         refresh(animate = false)
     }
 
+    override fun onPause() {
+        binding.root.removeCallbacks(orientationAudit)
+        super.onPause()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // 过渡动画结束、窗口拿到焦点后再排一轮复查（慢动画或长过渡也能覆盖到）
+        if (hasFocus) scheduleOrientationAudit()
+    }
+
     override fun onDestroy() {
         // 宽限窗口的定时刷新挂在根视图上，界面一走就必须摘掉，否则会拿死掉的 binding 再刷一次
         runCatching { binding.root.removeCallbacks(transitionTimeout) }
+        runCatching { binding.root.removeCallbacks(orientationAudit) }
         // Dialog 挂在 Activity 上，不主动收会漏窗
         sheet?.dismiss()
         sheet = null
@@ -251,7 +324,43 @@ class MainActivity : Activity(), SettingsSheet.Host {
         if (requestedOrientation != target) requestedOrientation = target
     }
 
+    // ---------------------------------------------------------------- 启动方向自校验
+
+    private fun scheduleOrientationAudit() {
+        if (isFinishing || isDestroyed) return
+        orientationAuditIndex = 0
+        binding.root.removeCallbacks(orientationAudit)
+        binding.root.postDelayed(orientationAudit, ORIENTATION_AUDIT_INTERVALS_MS[0])
+    }
+
+    /**
+     * 资源当前是否仍按错误的横竖方向解析。
+     *
+     * 以窗口实际宽高为依据（分屏 / 小窗下布局方向跟随窗口，而不是整块屏幕的旋转），
+     * 窗口恰好为正方形时才退回默认屏的显示旋转。
+     */
+    private fun isResourceOrientationStale(): Boolean {
+        val resource = resources.configuration.orientation
+        if (resource == Configuration.ORIENTATION_UNDEFINED) return false
+        val expected = if (windowOrientationIsLandscape()) {
+            Configuration.ORIENTATION_LANDSCAPE
+        } else {
+            Configuration.ORIENTATION_PORTRAIT
+        }
+        return resource != expected
+    }
+
+    private fun windowOrientationIsLandscape(): Boolean {
+        val bounds = windowManager.currentWindowMetrics.bounds
+        if (bounds.width() != bounds.height()) return bounds.width() > bounds.height()
+        val rotation = getSystemService(DisplayManager::class.java)
+            .getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: Surface.ROTATION_0
+        return rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270
+    }
+
     override fun onStop() {
+        getSystemService(DisplayManager::class.java).unregisterDisplayListener(displayListener)
+        binding.root.removeCallbacks(orientationAudit)
         runCatching { unregisterReceiver(stateReceiver) }
         super.onStop()
     }
@@ -818,9 +927,24 @@ class MainActivity : Activity(), SettingsSheet.Host {
     }
 
     private companion object {
+        const val TAG = "MainActivity"
+
         const val REQUEST_NOTIFICATIONS = 200
         const val ACTION_LAUNCHER_MODE = "com.screenrotator3.app.action.SET_MODE"
         const val EXTRA_LAUNCHER_MODE = "extra_launcher_mode"
+
+        /**
+         * 启动后复查资源方向的间隔（相对上一次，累计约 0.2s / 0.7s / 1.5s / 3.0s）。
+         * fixed rotation 的启动过渡通常在 1 秒内结束，多档复查用来覆盖过渡结束的瞬间。
+         */
+        val ORIENTATION_AUDIT_INTERVALS_MS = longArrayOf(200L, 500L, 800L, 1500L)
+
+        /** 两次「方向不符 → recreate」之间的最小间隔，防止系统持续给错配置时无限重建。 */
+        const val ORIENTATION_REPAIR_COOLDOWN_MS = 1500L
+
+        /** 上次因方向资源滞后而重建的时刻（elapsedRealtime），跨 recreate 后的新实例共享。 */
+        @Volatile
+        var lastOrientationRepairAt = 0L
 
         /**
          * 提交方向后的宽限时长：要盖住「服务起步 → 挂上 1×1 悬浮窗 → 系统旋转 → 界面重建」，

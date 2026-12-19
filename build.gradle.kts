@@ -27,14 +27,12 @@ if (buildRequested) {
     } else {
         "$major.$minor.${patch + 1}.0"
     }
-    val nextCode = properties.getProperty("versionCode").toIntOrNull()
+    val versionCode = properties.getProperty("versionCode").toIntOrNull()
         ?: error("version.properties must define an integer versionCode")
-    require(nextCode < Int.MAX_VALUE) { "versionCode has reached Android's maximum value" }
     properties.setProperty("versionName", nextName)
-    properties.setProperty("versionCode", (nextCode + 1).toString())
     versionFile.writeText(
         "# One global sequence shared by all distribution channels using this applicationId.\n" +
-            "versionName=$nextName\nversionCode=${nextCode + 1}\n"
+            "versionName=$nextName\nversionCode=$versionCode\n"
     )
-    logger.lifecycle("Build version advanced to $nextName (versionCode ${nextCode + 1}).")
+    logger.lifecycle("Build version advanced to $nextName (versionCode $versionCode unchanged).")
 }

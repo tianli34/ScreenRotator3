@@ -90,13 +90,13 @@
 
     <!-- Launcher long-press shortcuts -->
     <string name="shortcut_auto_short">Follow system</string>
-    <string name="shortcut_auto_long">Follow system orientation</string>
+    <string name="shortcut_auto_long">Follow system</string>
     <string name="shortcut_portrait_short">Portrait</string>
-    <string name="shortcut_portrait_long">Lock portrait orientation</string>
+    <string name="shortcut_portrait_long">Portrait</string>
     <string name="shortcut_reverse_portrait_short">Reverse portrait</string>
-    <string name="shortcut_reverse_portrait_long">Lock reverse portrait orientation</string>
+    <string name="shortcut_reverse_portrait_long">Reverse portrait</string>
     <string name="shortcut_landscape_short">Landscape</string>
-    <string name="shortcut_landscape_long">Lock landscape orientation</string>
+    <string name="shortcut_landscape_long">Landscape</string>
 
     <!-- First-run privacy consent dialog (required by CN stores) -->
     <string name="privacy_title">Privacy Policy</string>

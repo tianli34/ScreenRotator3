@@ -358,9 +358,13 @@ class FloatingBallController(
                 if (frameAnimator === animator) frameAnimator = null
                 render(1f)
                 if (host != null) {
+                    // Commit the real window bounds before clearing the virtual offset. If the
+                    // view is reset first, it can be drawn at (0, 0) inside the still-large host
+                    // for a traversal, producing a visible end-of-collapse jump before WM applies
+                    // the smaller window frame.
+                    if (setLayoutFrame(p, target)) update(view, p)
                     visualFrame = null
                     view.setVisualFrame(0, 0, target.size, targetFraction)
-                    if (setLayoutFrame(p, target)) update(view, p)
                     resumePanelInputNextFrame(view)
                 }
                 onEnd?.invoke()

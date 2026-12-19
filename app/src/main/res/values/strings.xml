@@ -71,8 +71,6 @@
     <string name="toast_ball_needs_permission">The floating ball needs the overlay permission too</string>
     <string name="toast_notification_denied">Notifications not allowed, the bar will not appear, you can retry anytime</string>
     <string name="toast_notification_blocked">The system will not ask again, allow notifications in this app settings</string>
-    <string name="toast_bar_on">Notification bar on</string>
-    <string name="toast_bar_off">Notification bar off</string>
 
     <string name="notify_channel_name">Screen orientation</string>
     <string name="notify_channel_desc">Stays while locked, with five quick directions</string>

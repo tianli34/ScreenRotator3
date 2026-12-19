@@ -600,7 +600,6 @@ class MainActivity : Activity(), SettingsSheet.Host {
         if (!enable) {
             NotificationBarPrefs.setEnabled(this, false)
             RotationService.setNotificationBarEnabled(this, false)
-            Toast.makeText(this, R.string.toast_bar_off, Toast.LENGTH_SHORT).show()
             refresh(animate = true)
             return
         }
@@ -638,7 +637,6 @@ class MainActivity : Activity(), SettingsSheet.Host {
     private fun enableNotificationBar() {
         NotificationBarPrefs.setEnabled(this, true)
         RotationService.setNotificationBarEnabled(this, true)
-        Toast.makeText(this, R.string.toast_bar_on, Toast.LENGTH_SHORT).show()
         refresh(animate = true)
     }
 

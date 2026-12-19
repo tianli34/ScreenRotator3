@@ -7,7 +7,6 @@ import android.graphics.Paint
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
-import android.view.ViewTreeObserver
 import kotlin.math.hypot
 import kotlin.math.min
 
@@ -18,8 +17,8 @@ import kotlin.math.min
  * 上=竖屏，下=反向竖屏，左=横屏，右=反向横屏，中心=自动。
  * 圆心即「自动」，因为它是离开锁定的出口，顺手就能点到。
  *
- * 展开/收起由 [FloatingBallController] 的同一条动画驱动逻辑窗口矩形与 [fraction]；
- * 过渡期间窗口固定在包住起终点的宿主矩形内，只移动/绘制逻辑内容，避免逐帧重设窗口布局。
+ * 展开/收起由 [FloatingBallController] 的同一条动画逐帧驱动窗口矩形与 [fraction]，
+ * 窗口和内容永远同一个进度，过渡期间不存在「窗口还大、内容已小」的空档。
  */
 class FloatingBallView(context: Context) : View(context) {
 
@@ -55,28 +54,8 @@ class FloatingBallView(context: Context) : View(context) {
     private val ringStrokeWidthPx = context.dp(2).toFloat()
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
 
-    /** View 内的逻辑绘制矩形；size=0 时（首次布局前）使用 View 自身边界。 */
-    private var visualOffsetX = 0
-    private var visualOffsetY = 0
+    /** 逻辑绘制边长；0 时（首次布局前）使用 View 自身边界。窗口矩形由控制器逐帧提交。 */
     private var visualSize = 0
-    private var insetsObserver: ViewTreeObserver? = null
-
-    /** 展开/收起过渡期间忽略手势，避免触摸到尚未到位的虚拟面板。 */
-    private var panelTransitioning = false
-    private var touchSequenceActive = false
-    private var ignoreTouchSequence = false
-
-    /** 让触摸区域跟随逻辑绘制窗口，而不是提前扩成整个静态宿主窗口。 */
-    private val insetsListener = ViewTreeObserver.OnComputeInternalInsetsListener { insets ->
-        val size = if (visualSize > 0) visualSize else min(width, height)
-        insets.setTouchableInsets(ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_REGION)
-        insets.touchableRegion.set(
-            visualOffsetX,
-            visualOffsetY,
-            visualOffsetX + size,
-            visualOffsetY + size
-        )
-    }
 
     /**
      * 展开进度：0 = 收起成球，1 = 完全展开。
@@ -93,51 +72,18 @@ class FloatingBallView(context: Context) : View(context) {
         }
 
     /**
-     * 更新窗口内的逻辑绘制矩形。面板过渡时，WindowManager 窗口保持静止，
-     * 只在这个稳定窗口里平移绘制内容；这样无需每帧重设悬浮窗的 bounds。
+     * 更新逻辑绘制边长和展开进度。窗口矩形由控制器逐帧提交，内容始终画在窗口左上角。
      */
-    fun setVisualFrame(offsetX: Int, offsetY: Int, size: Int, fraction: Float) {
+    fun setVisualFrame(size: Int, fraction: Float) {
         val nextFraction = fraction.coerceIn(0f, 1f)
-        val frameChanged = visualOffsetX != offsetX || visualOffsetY != offsetY || visualSize != size
-        if (!frameChanged && this.fraction == nextFraction) return
+        if (visualSize == size && this.fraction == nextFraction) return
 
-        visualOffsetX = offsetX
-        visualOffsetY = offsetY
         visualSize = size
         if (this.fraction != nextFraction) this.fraction = nextFraction
         else invalidate()
     }
 
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        val observer = viewTreeObserver
-        if (observer.isAlive) observer.addOnComputeInternalInsetsListener(insetsListener)
-        insetsObserver = observer
-    }
-
-    override fun onDetachedFromWindow() {
-        insetsObserver?.let { observer ->
-            if (observer.isAlive) observer.removeOnComputeInternalInsetsListener(insetsListener)
-        }
-        insetsObserver = null
-        super.onDetachedFromWindow()
-    }
-
-    /**
-     * 面板窗口在切换尺寸的短动画期间会覆盖最终区域；忽略这段时间的新手势。
-     * 已经开始的手势也要等到 UP/CANCEL 才解除屏蔽，避免动画结束后收到半段事件。
-     */
-    fun setPanelTransitioning(value: Boolean) {
-        if (panelTransitioning == value) return
-        panelTransitioning = value
-        if (value) {
-            ignoreTouchSequence = touchSequenceActive
-            pressed = null
-            dragging = false
-        }
-    }
-
-    /** 面板逻辑是否展开。与 [fraction] 分开；过渡期间的手势由 [panelTransitioning] 屏蔽。 */
+    /** 面板逻辑是否展开。 */
     var expanded: Boolean = false
         set(value) {
             if (field == value) return
@@ -157,11 +103,7 @@ class FloatingBallView(context: Context) : View(context) {
         super.onDraw(canvas)
         val size = if (visualSize > 0) visualSize else min(width, height)
         if (size <= 0) return
-
-        val saveCount = canvas.save()
-        canvas.translate(visualOffsetX.toFloat(), visualOffsetY.toFloat())
         drawContent(canvas, size.toFloat(), fraction)
-        canvas.restoreToCount(saveCount)
     }
 
     private fun drawContent(canvas: Canvas, size: Float, f: Float) {
@@ -233,18 +175,6 @@ class FloatingBallView(context: Context) : View(context) {
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-            touchSequenceActive = true
-            if (panelTransitioning) ignoreTouchSequence = true
-        }
-        if (panelTransitioning || ignoreTouchSequence) {
-            if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
-                touchSequenceActive = false
-                ignoreTouchSequence = false
-            }
-            return true
-        }
-
         if (!expanded) {
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -267,12 +197,10 @@ class FloatingBallView(context: Context) : View(context) {
                 }
 
                 MotionEvent.ACTION_UP -> {
-                    touchSequenceActive = false
                     if (dragging) callbacks?.onDragEnd() else callbacks?.onTap()
                 }
 
                 MotionEvent.ACTION_CANCEL -> {
-                    touchSequenceActive = false
                     if (dragging) callbacks?.onDragEnd()
                 }
             }
@@ -292,7 +220,6 @@ class FloatingBallView(context: Context) : View(context) {
                 }
 
                 MotionEvent.ACTION_UP -> {
-                    touchSequenceActive = false
                     val target = hitTest(event.x, event.y)
                     if (target != null && target == pressed) callbacks?.onSelect(target)
                     pressed = null
@@ -300,7 +227,6 @@ class FloatingBallView(context: Context) : View(context) {
                 }
 
                 MotionEvent.ACTION_CANCEL -> {
-                    touchSequenceActive = false
                     pressed = null
                     invalidate()
                 }
@@ -311,7 +237,7 @@ class FloatingBallView(context: Context) : View(context) {
 
     /**
      * 命中判定与稳定态的绘制几何一致：按钮半径和「离圆心多远」都随 [fraction] 缩放。
-     * 展开/收起过渡期间由 [panelTransitioning] 屏蔽触摸，因此这里始终以真实 View 边界为基准。
+     * 窗口矩形逐帧跟随内容，这里以真实 View 边界为基准。
      */
     private fun hitTest(x: Float, y: Float): RotationMode? {
         val cx = width / 2f

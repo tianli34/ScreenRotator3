@@ -61,8 +61,8 @@ class FloatingBallController(
     /** 球贴左边还是右边。转屏后靠它把球放回同一条边。 */
     private var onLeft = false
 
-    /** 球心的纵向相对高度（0..1）。转屏后靠它把球放回同一高度。 */
-    private var yRatio = DEFAULT_Y_RATIO
+    /** 球心的纵向相对高度（0..1）；null 表示尚未拖动过，沿用默认位置。 */
+    private var yRatio: Float? = null
 
     /** 上一次已知的屏幕尺寸，用来过滤「尺寸没变」的 display 回调（刷新率变化也会回调）。 */
     private var knownWidth = 0
@@ -252,7 +252,8 @@ class FloatingBallController(
         val ball = context.dp(BALL_DP)
         val margin = context.dp(EDGE_MARGIN_DP)
         val cx = if (onLeft) margin + ball / 2f else bounds.width() - margin - ball / 2f
-        val cy = bounds.height() * yRatio
+        val cy = yRatio?.let { bounds.height() * it }
+            ?: (bounds.height() * DEFAULT_Y_RATIO - DEFAULT_Y_OFFSET_PX)
         return Frame(
             x = (cx - ball / 2f).roundToInt().coerceIn(0, (bounds.width() - ball).coerceAtLeast(0)),
             y = (cy - ball / 2f).roundToInt().coerceIn(0, (bounds.height() - ball).coerceAtLeast(0)),
@@ -367,6 +368,9 @@ class FloatingBallController(
 
         /** 球心初始的纵向相对高度 */
         const val DEFAULT_Y_RATIO = 0.45f
+
+        /** 默认位置在 [DEFAULT_Y_RATIO] 的基础上再向上偏移的像素数 */
+        const val DEFAULT_Y_OFFSET_PX = 20f
 
         const val EXPAND_MS = 210L
         const val COLLAPSE_MS = 160L

@@ -111,6 +111,7 @@
 
     <!-- 当前版本号：「关于」行副标题与关于弹窗里都显示 -->
     <string name="version_label">版本 %1$s</string>
+    <string name="ssaid_label" translatable="false">SSAID %1$s</string>
 
     <string name="privacy_body"><![CDATA[
 「%1$s」（以下简称“本应用”）的全部功能均在您的设备本地完成，不收集任何个人信息。

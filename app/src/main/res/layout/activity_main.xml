@@ -77,6 +77,16 @@
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
                 </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvSsaid"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:fontFamily="monospace"
+                    android:textColor="@color/text_tertiary"
+                    android:textIsSelectable="true"
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <!-- 42dp 圆底 + 48dp 触摸区：这是整屏唯一的入口，点击区按规范给足 -->

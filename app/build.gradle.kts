@@ -1,6 +1,16 @@
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
+val appVersionPropertiesFile = rootProject.file("version.properties")
+val appVersionProperties = Properties().apply {
+    appVersionPropertiesFile.inputStream().use { load(it) }
+}
+val appVersionCode = appVersionProperties.getProperty("versionCode").toIntOrNull()
+    ?: error("version.properties must define an integer versionCode")
+val appVersionName = appVersionProperties.getProperty("versionName")
+    ?.takeIf { it.matches(Regex("\\d+\\.\\d+\\.\\d+")) }
+    ?: error("version.properties versionName must use MAJOR.MINOR.PATCH (for example 1.0.1)")
+
 plugins {
     id("com.android.application")
 }
@@ -20,8 +30,8 @@ android {
         // 目标方案只面向 Android 12（API 31）及以上
         minSdk = 31
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
     }
 
     // 分渠道构建：Play 保持原名称 Screen Rotation / 屏幕旋转，应用宝使用「安卓屏幕旋转工具」

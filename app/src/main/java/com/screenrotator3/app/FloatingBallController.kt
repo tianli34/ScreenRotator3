@@ -12,6 +12,7 @@ import android.provider.Settings
 import android.util.Log
 import android.view.Display
 import android.view.Gravity
+import android.view.View
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import kotlin.math.roundToInt
@@ -33,6 +34,12 @@ import kotlin.math.roundToInt
  * 现在落点直接算成「已经贴好边」的球位，收缩和贴边一次走完，没有第二段。
  * 球的位置只信两个相对量：贴哪一边（[onLeft]）、纵向相对高度（[yRatio]），
  * 屏幕尺寸变化时按这两个量重算像素位置，球不会留在新屏幕外。
+ *
+ * 收尾还有个窗口时序坑：动画期间窗口固定在宿主矩形里、内容靠视图偏移绘制，
+ * 结束时要「窗口缩到球尺寸」+「偏移清零」两步一起收。`updateViewLayout` 只是
+ * 申请一次异步重排，若偏移清零先于重排落地，中间任何一次绘制都会把球画到旧大窗口
+ * 的 (0,0)（= 面板左上角），等窗口缩好再「回落」到贴边位置。所以偏移清零必须等
+ * 窗口真正采用目标尺寸后才执行（见 [commitFrame] / [sizeSettleListener]）。
  */
 class FloatingBallController(
     private val context: Context,
@@ -50,6 +57,18 @@ class FloatingBallController(
     private var frameAnimator: ValueAnimator? = null
     /** 面板过渡时的逻辑矩形；WindowManager 参数保存的是固定宿主矩形。 */
     private var visualFrame: Frame? = null
+
+    /**
+     * 当前视图偏移所相对的宿主窗口矩形；null 表示偏移以窗口自身为基准（(0,0) 模式）。
+     * 只有这个基准才知道「偏移指向的绝对位置」，窗口重排在途时靠它换算新偏移。
+     */
+    private var visualHost: Frame? = null
+
+    /**
+     * 窗口缩放申请已发出、布局尚未采用目标尺寸时的收尾待办。
+     * 落地前视图偏移保持「相对宿主」不变，由 [sizeSettleListener] 在采用目标尺寸的那次布局里清零。
+     */
+    private var pendingSizeSettle: SizeSettle? = null
     private var expanded = false
     private var dragging = false
     private var currentMode = RotationMode.AUTO
@@ -77,6 +96,24 @@ class FloatingBallController(
 
         override fun onDisplayChanged(displayId: Int) {
             if (displayId == Display.DEFAULT_DISPLAY) settleIntoBounds()
+        }
+    }
+
+    /**
+     * 目标尺寸被布局真正采用的那一刻清零视图偏移。
+     * 布局监听在布局阶段触发、先于同帧绘制，清零后的第一次绘制就是「小窗口 + (0,0)」，
+     * 与上一帧「宿主窗口 + 指向目标的偏移」画的是同一块像素，画面没有断点。
+     */
+    private val sizeSettleListener = object : View.OnLayoutChangeListener {
+        override fun onLayoutChange(
+            view: View, left: Int, top: Int, right: Int, bottom: Int,
+            oldLeft: Int, oldTop: Int, oldRight: Int, oldBottom: Int
+        ) {
+            val settle = pendingSizeSettle ?: return
+            if (right - left != settle.frame.size || bottom - top != settle.frame.size) return
+            val ball = view as? FloatingBallView ?: return
+            clearVisualOffset(ball, settle.frame.size, settle.fraction)
+            resumePanelInputNextFrame(ball)
         }
     }
 
@@ -108,6 +145,7 @@ class FloatingBallController(
 
         val view = FloatingBallView(context)
         view.mode = currentMode
+        view.addOnLayoutChangeListener(sizeSettleListener)
         view.callbacks = object : FloatingBallView.Callbacks {
             override fun onTap() = expand()
 
@@ -156,12 +194,14 @@ class FloatingBallController(
         afterCollapse = null
         cancelFrameAnimation()
         visualFrame = null
+        visualHost = null
         ballView?.setPanelTransitioning(false)
         val view = ballView ?: return
         ballView = null
         params = null
         expanded = false
         dragging = false
+        view.removeOnLayoutChangeListener(sizeSettleListener)
         displayManager.unregisterDisplayListener(displayListener)
         runCatching { windowManager.removeView(view) }
             .onFailure { Log.w(TAG, "移除悬浮球失败", it) }
@@ -271,16 +311,50 @@ class FloatingBallController(
     }
 
     private fun applyFrame(frame: Frame, fraction: Float) {
-        val p = params ?: return
         val view = ballView ?: return
-        visualFrame = null
-        view.setVisualFrame(0, 0, frame.size, fraction)
-        if (setLayoutFrame(p, frame)) {
-            update(view, p)
-            resumePanelInputNextFrame(view)
-        } else {
-            view.setPanelTransitioning(false)
+        if (params == null) return
+        // 从宿主坐标系切回时，先把逻辑矩形对到 frame，偏移仍相对旧宿主；
+        // 清零交给 commitFrame，等窗口真正采用 frame 尺寸再做。
+        val host = visualHost
+        if (host != null) {
+            visualFrame = frame
+            view.setVisualFrame(frame.x - host.x, frame.y - host.y, frame.size, fraction)
         }
+        commitFrame(view, frame, fraction)
+    }
+
+    /**
+     * 把窗口矩形提交给 WindowManager，并把视图偏移安全地切回 (0,0) 模式。
+     *
+     * `updateViewLayout` 只是申请一次异步重排：布局真正采用目标尺寸之前，视图还活在旧的
+     * 大窗口里，这时清零偏移就会把内容画到旧窗口的 (0,0)——收起收尾时正是面板的左上角，
+     * 等窗口缩好再「回落」到贴边位置，也就是「收起后从左上方回落」的元凶。
+     *
+     * 因此：当前布局尺寸已经是目标值就立刻清零；否则保持偏移不动，由 [sizeSettleListener]
+     * 在采用目标尺寸的那次布局里清零（布局先于同帧绘制，前后两帧画的是同一块像素）。
+     */
+    private fun commitFrame(view: FloatingBallView, frame: Frame, fraction: Float) {
+        val p = params ?: return
+        val changed = setLayoutFrame(p, frame)
+        val accepted = if (changed) update(view, p) else true
+        if (view.width == frame.size && view.height == frame.size) {
+            clearVisualOffset(view, frame.size, fraction)
+            resumePanelInputNextFrame(view)
+        } else if (accepted) {
+            pendingSizeSettle = SizeSettle(frame, fraction)
+        } else {
+            // updateViewLayout 被拒：窗口不会变了，退回立即清零（球可能闪现在宿主左上角），至少保住可用性
+            clearVisualOffset(view, frame.size, fraction)
+            resumePanelInputNextFrame(view)
+        }
+    }
+
+    /** 视图偏移归零：内容改以窗口自身为基准绘制（球尺寸窗口画在 (0,0)）。 */
+    private fun clearVisualOffset(view: FloatingBallView, size: Int, fraction: Float) {
+        pendingSizeSettle = null
+        visualFrame = null
+        visualHost = null
+        view.setVisualFrame(0, 0, size, fraction)
     }
 
     /**
@@ -302,13 +376,15 @@ class FloatingBallController(
         val view = ballView ?: return
 
         // 若从已取消的面板动画切换到普通吸边动画，先把窗口还原到当前可见的逻辑矩形。
+        // 窗口提交在前、偏移清零在后：反过来会先把内容画到旧窗口的 (0,0) 一帧。
         if (!keepWindowStable) {
             val interruptedFrame = visualFrame
             if (interruptedFrame != null) {
                 visualFrame = null
-                view.setVisualFrame(0, 0, interruptedFrame.size, view.fraction)
+                visualHost = null
                 view.setPanelTransitioning(false)
                 if (setLayoutFrame(p, interruptedFrame)) update(view, p)
+                view.setVisualFrame(0, 0, interruptedFrame.size, view.fraction)
             }
         }
 
@@ -318,6 +394,7 @@ class FloatingBallController(
 
         if (host != null) {
             visualFrame = from
+            visualHost = host
             view.setPanelTransitioning(true)
             view.setVisualFrame(from.x - host.x, from.y - host.y, from.size, fromFraction)
             if (setLayoutFrame(p, host)) update(view, p)
@@ -358,14 +435,10 @@ class FloatingBallController(
                 if (frameAnimator === animator) frameAnimator = null
                 render(1f)
                 if (host != null) {
-                    // Commit the real window bounds before clearing the virtual offset. If the
-                    // view is reset first, it can be drawn at (0, 0) inside the still-large host
-                    // for a traversal, producing a visible end-of-collapse jump before WM applies
-                    // the smaller window frame.
-                    if (setLayoutFrame(p, target)) update(view, p)
-                    visualFrame = null
-                    view.setVisualFrame(0, 0, target.size, targetFraction)
-                    resumePanelInputNextFrame(view)
+                    // 窗口提交与偏移清零的时序坑见 commitFrame：偏移清零必须等窗口真正
+                    // 采用目标尺寸，否则收起收尾会把球画到宿主窗口的 (0,0)（面板左上角），
+                    // 等窗口缩好后才「回落」到贴边位置。
+                    commitFrame(view, target, targetFraction)
                 }
                 onEnd?.invoke()
             }
@@ -385,13 +458,16 @@ class FloatingBallController(
     }
 
     private fun cancelFrameAnimation() {
+        // 挂起的尺寸收尾一并作废：接下来的动作（新动画 / 拖动 / 转屏摆位）自行负责视图状态
+        pendingSizeSettle = null
         val animator = frameAnimator ?: return
         frameAnimator = null
         animator.cancel()
     }
 
-    private fun update(view: FloatingBallView, p: WindowManager.LayoutParams) {
-        runCatching { windowManager.updateViewLayout(view, p) }
+    /** 请求 WindowManager 更新窗口；返回 false 表示更新被拒（窗口参数未生效）。 */
+    private fun update(view: FloatingBallView, p: WindowManager.LayoutParams): Boolean {
+        return runCatching { windowManager.updateViewLayout(view, p) }.isSuccess
     }
 
     /** 尺寸切换后等到下一帧，再恢复触摸命中，避开切换帧的旧坐标。 */
@@ -420,6 +496,9 @@ class FloatingBallController(
         val cx: Float get() = x + size / 2f
         val cy: Float get() = y + size / 2f
     }
+
+    /** 尺寸收尾待办：窗口采用 [frame] 的尺寸后，把视图偏移清零到 [fraction] 进度。 */
+    private data class SizeSettle(val frame: Frame, val fraction: Float)
 
     private companion object {
         const val TAG = "FloatingBall"

@@ -12,6 +12,7 @@ import android.provider.Settings
 import android.util.Log
 import android.view.Display
 import android.view.Gravity
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import kotlin.math.roundToInt
@@ -50,6 +51,15 @@ class FloatingBallController(
     private var frameAnimator: ValueAnimator? = null
     /** 面板过渡时的逻辑矩形；WindowManager 参数保存的是固定宿主矩形。 */
     private var visualFrame: Frame? = null
+
+    /**
+     * 延迟清零绘制偏移的布局监听。窗口的移动/缩放是异步的（updateViewLayout
+     * 只是把请求发给 WMS，真正生效要等 resized 回调后的下一次 traversal），所以动画
+     * 结束提交窗口后不能同步清零偏移，必须等 View 尺寸真正变成目标尺寸再清，
+     * 否则下一帧会用「旧窗口位置 + 新偏移(0,0)」画出小球——即宿主窗口的左上角，
+     * 表现为收起成小球后又从左上方闪现/回落到落点。
+     */
+    private var pendingResetListener: ViewTreeObserver.OnPreDrawListener? = null
     private var expanded = false
     private var dragging = false
     private var currentMode = RotationMode.AUTO
@@ -155,6 +165,7 @@ class FloatingBallController(
         // 窗口都要撤了，别再补一次「收起后转屏」
         afterCollapse = null
         cancelFrameAnimation()
+        ballView?.let { clearPendingReset(it) }
         visualFrame = null
         ballView?.setPanelTransitioning(false)
         val view = ballView ?: return
@@ -273,6 +284,7 @@ class FloatingBallController(
     private fun applyFrame(frame: Frame, fraction: Float) {
         val p = params ?: return
         val view = ballView ?: return
+        clearPendingReset(view)
         visualFrame = null
         view.setVisualFrame(0, 0, frame.size, fraction)
         if (setLayoutFrame(p, frame)) {
@@ -300,6 +312,7 @@ class FloatingBallController(
         cancelFrameAnimation()
         val p = params ?: return
         val view = ballView ?: return
+        clearPendingReset(view)
 
         // 若从已取消的面板动画切换到普通吸边动画，先把窗口还原到当前可见的逻辑矩形。
         if (!keepWindowStable) {
@@ -358,14 +371,29 @@ class FloatingBallController(
                 if (frameAnimator === animator) frameAnimator = null
                 render(1f)
                 if (host != null) {
-                    // Commit the real window bounds before clearing the virtual offset. If the
-                    // view is reset first, it can be drawn at (0, 0) inside the still-large host
-                    // for a traversal, producing a visible end-of-collapse jump before WM applies
-                    // the smaller window frame.
-                    if (setLayoutFrame(p, target)) update(view, p)
-                    visualFrame = null
-                    view.setVisualFrame(0, 0, target.size, targetFraction)
-                    resumePanelInputNextFrame(view)
+                    // Keep the offset in host coordinates until the target-sized View is
+                    // laid out. updateViewLayout only requests an asynchronous WM relayout.
+                    if (host.size == target.size) {
+                        if (setLayoutFrame(p, target)) update(view, p)
+                        visualFrame = null
+                        view.setVisualFrame(0, 0, target.size, targetFraction)
+                        resumePanelInputNextFrame(view)
+                    } else {
+                        val listener = object : ViewTreeObserver.OnPreDrawListener {
+                            override fun onPreDraw(): Boolean {
+                                if (view.width == target.size && view.height == target.size) {
+                                    clearPendingReset(view)
+                                    visualFrame = null
+                                    view.setVisualFrame(0, 0, target.size, targetFraction)
+                                    resumePanelInputNextFrame(view)
+                                }
+                                return true
+                            }
+                        }
+                        pendingResetListener = listener
+                        view.viewTreeObserver.addOnPreDrawListener(listener)
+                        if (setLayoutFrame(p, target)) update(view, p)
+                    }
                 }
                 onEnd?.invoke()
             }
@@ -382,6 +410,13 @@ class FloatingBallController(
         p.width = frame.size
         p.height = frame.size
         return true
+    }
+
+    private fun clearPendingReset(view: FloatingBallView) {
+        pendingResetListener?.let {
+            if (view.viewTreeObserver.isAlive) view.viewTreeObserver.removeOnPreDrawListener(it)
+        }
+        pendingResetListener = null
     }
 
     private fun cancelFrameAnimation() {

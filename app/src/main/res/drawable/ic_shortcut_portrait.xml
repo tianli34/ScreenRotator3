@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 桌面快捷方式图标：圆底 + 竖屏方向（摄像头圆点在顶部、底部横线为手势条）。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#FF4C6FFF"
+        android:pathData="M24,24 m-24,0 a24,24 0 1 1 48,0 a24,24 0 1 1 -48,0" />
+    <group
+        android:scaleX="1.5"
+        android:scaleY="1.5"
+        android:translateX="6"
+        android:translateY="6">
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M9.3,2.9 L14.7,2.9 Q16.9,2.9 16.9,5.1 L16.9,18.9 Q16.9,21.1 14.7,21.1 L9.3,21.1 Q7.1,21.1 7.1,18.9 L7.1,5.1 Q7.1,2.9 9.3,2.9 Z"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="1.7" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M12,5.1 m-1.15,0 a1.15,1.15 0 1 1 2.3,0 a1.15,1.15 0 1 1 -2.3,0" />
+        <path
+            android:pathData="M10.2,19 L13.8,19"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="1.5" />
+    </group>
+</vector>

@@ -67,6 +67,14 @@ class FloatingBallController(
     /** 收起播完后要执行的动作（选中方向 = 等收起播完再转屏）。动画被取消也会执行。 */
     private var afterCollapse: (() -> Unit)? = null
 
+    /**
+     * 已经请求缩回球尺寸、但视图还没真正布局到该尺寸的窗口矩形。
+     * WindowManager 的窗口位置/尺寸可能晚一帧才生效：在此之前视图必须保持宿主内偏移，
+     * 否则会在旧的 200dp 窗口左上角先画出一个球，然后再「回落」到真正位置。
+     */
+    private var pendingWindowFrame: Frame? = null
+    private val commitPendingRunnable = Runnable { commitPendingWindow(forced = true) }
+
     val isAttached: Boolean get() = ballView != null
 
     private val autoCollapse = Runnable { collapse() }
@@ -108,6 +116,7 @@ class FloatingBallController(
 
         val view = FloatingBallView(context)
         view.mode = currentMode
+        view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> commitPendingWindow(forced = false) }
         view.callbacks = object : FloatingBallView.Callbacks {
             override fun onTap() = expand()
 
@@ -152,8 +161,10 @@ class FloatingBallController(
 
     fun detach() {
         handler.removeCallbacks(autoCollapse)
+        handler.removeCallbacks(commitPendingRunnable)
         // 窗口都要撤了，别再补一次「收起后转屏」
         afterCollapse = null
+        pendingWindowFrame = null
         cancelFrameAnimation()
         visualFrame = null
         ballView?.setPanelTransitioning(false)
@@ -358,14 +369,18 @@ class FloatingBallController(
                 if (frameAnimator === animator) frameAnimator = null
                 render(1f)
                 if (host != null) {
-                    // Commit the real window bounds before clearing the virtual offset. If the
-                    // view is reset first, it can be drawn at (0, 0) inside the still-large host
-                    // for a traversal, producing a visible end-of-collapse jump before WM applies
-                    // the smaller window frame.
-                    if (setLayoutFrame(p, target)) update(view, p)
+                    // 先提交真实窗口矩形，但视图偏移暂不清零：窗口生效前仍在宿主内绘制正确位置。
+                    // 等视图布局到目标尺寸后（见 commitPendingWindow）再清零偏移。
                     visualFrame = null
-                    view.setVisualFrame(0, 0, target.size, targetFraction)
-                    resumePanelInputNextFrame(view)
+                    if (setLayoutFrame(p, target)) {
+                        update(view, p)
+                        pendingWindowFrame = target
+                        handler.removeCallbacks(commitPendingRunnable)
+                        handler.postDelayed(commitPendingRunnable, WINDOW_COMMIT_TIMEOUT_MS)
+                    } else {
+                        view.setVisualFrame(0, 0, target.size, targetFraction)
+                        resumePanelInputNextFrame(view)
+                    }
                 }
                 onEnd?.invoke()
             }
@@ -385,6 +400,8 @@ class FloatingBallController(
     }
 
     private fun cancelFrameAnimation() {
+        // 新的操作开始前，先把还在等待生效的窗口尺寸落实，避免后续计算拿到错误的偏移
+        commitPendingWindow(forced = true)
         val animator = frameAnimator ?: return
         frameAnimator = null
         animator.cancel()
@@ -394,10 +411,25 @@ class FloatingBallController(
         runCatching { windowManager.updateViewLayout(view, p) }
     }
 
+    /**
+     * 窗口已真正变成球尺寸（或超时强制）时，把视图偏移清零。
+     * 布局回调与绘制在同一个 traversal 内，因此这里改偏移不会留下旧位置的一帧。
+     */
+    private fun commitPendingWindow(forced: Boolean) {
+        val target = pendingWindowFrame ?: return
+        val view = ballView ?: return
+        if (!forced && (view.width != target.size || view.height != target.size)) return
+        pendingWindowFrame = null
+        handler.removeCallbacks(commitPendingRunnable)
+        visualFrame = null
+        view.setVisualFrame(0, 0, target.size, view.fraction)
+        resumePanelInputNextFrame(view)
+    }
+
     /** 尺寸切换后等到下一帧，再恢复触摸命中，避开切换帧的旧坐标。 */
     private fun resumePanelInputNextFrame(view: FloatingBallView) {
         view.postOnAnimation {
-            if (ballView === view && frameAnimator == null && visualFrame == null) {
+            if (ballView === view && frameAnimator == null && visualFrame == null && pendingWindowFrame == null) {
                 view.setPanelTransitioning(false)
             }
         }
@@ -434,5 +466,8 @@ class FloatingBallController(
         const val COLLAPSE_MS = 160L
         const val SNAP_MS = 200L
         const val AUTO_COLLAPSE_DELAY_MS = 5_000L
+
+        /** 等待 WindowManager 生效窗口尺寸的兜底时间，超时后强制清零偏移 */
+        const val WINDOW_COMMIT_TIMEOUT_MS = 120L
     }
 }

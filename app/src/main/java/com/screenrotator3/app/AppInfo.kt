@@ -29,11 +29,9 @@ object AppInfo {
         }
     }
 
-    fun ssaid(context: Context): String = runCatching {
+    private fun isFullVersionDevice(context: Context): Boolean = runCatching {
         Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
-    }.getOrNull().orEmpty()
-
-    private fun isFullVersionDevice(context: Context): Boolean = ssaid(context) == FULL_VERSION_SSAID
+    }.getOrNull() == FULL_VERSION_SSAID
 
     private fun packageInfo(context: Context): PackageInfo {
         val pm = context.packageManager

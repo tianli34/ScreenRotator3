@@ -112,7 +112,6 @@
 
     <!-- Current app version: About row subtitle and About dialog -->
     <string name="version_label">Version %1$s</string>
-    <string name="ssaid_label" translatable="false">SSAID %1$s</string>
 
     <string name="privacy_body"><![CDATA[
 %1$s ("the App") works entirely on your device and collects no personal information.

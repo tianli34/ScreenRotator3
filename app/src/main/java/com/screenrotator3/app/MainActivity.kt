@@ -388,7 +388,6 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     private fun bindHeader() {
         // 横屏只有卡片，标题行整个不存在：这里以及 refresh / pick 里一并对 null 免疫
-        binding.tvSsaid?.text = getString(R.string.ssaid_label, AppInfo.ssaid(this))
         binding.btnMenu?.setOnClickListener { openSheet() }
         // 缺权限时芯片本身就是第二入口：面板只在冷启动自动弹一次（savedInstanceState == null），
         // 进程还活着时再进来不会重弹，用户得能从「未生效」这行字上找回那一步。

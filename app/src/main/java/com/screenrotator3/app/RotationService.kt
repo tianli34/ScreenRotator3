@@ -174,8 +174,17 @@ class RotationService : Service() {
      *
      * 注意：部分厂商 ROM（定制系统）划卡会直接杀进程、不回调此方法，那种情况下悬浮窗随进程销毁，
      * 释放结果相同，只是 [RotationPrefs] 里的旧模式不会被清成 auto（自动模式）。
+     *
+     * 只会对主界面所在任务执行释放：[ShortcutActionActivity] / [TileMenuActivity] 跑在各自
+     * 独立的 taskAffinity 任务里，它们完成退出、任务被系统回收时同样会回调 onTaskRemoved，
+     * 不能把刚才通过快捷方式/磁贴锁定的方向误当成「用户划卡」释放掉（真机实测：快捷方式选横屏
+     * 后约 300ms 服务就释放锁定，桌面立刻把屏幕拉回竖屏）。
      */
     override fun onTaskRemoved(rootIntent: Intent?) {
+        if (isTransientTask(rootIntent)) {
+            super.onTaskRemoved(rootIntent)
+            return
+        }
         // 极端时序下若服务刚创建尚未进入 onStartCommand（服务启动命令回调），先兑现前台义务再退出
         if (!hasPromoted) {
             promote(RotationMode.AUTO)
@@ -186,6 +195,13 @@ class RotationService : Service() {
             release(seq = seq)
         }
         super.onTaskRemoved(rootIntent)
+    }
+
+    /** 被移除的任务是否只是快捷方式/磁贴的中转界面，而非应用主任务。 */
+    private fun isTransientTask(rootIntent: Intent?): Boolean {
+        val className = rootIntent?.component?.className ?: return false
+        return className == ShortcutActionActivity::class.java.name ||
+            className == TileMenuActivity::class.java.name
     }
 
     override fun onBind(intent: Intent?) = null

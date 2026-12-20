@@ -2,7 +2,7 @@
 <!--
     长按桌面图标弹出的静态快捷方式。
     常见启动器（AOSP Launcher3 及其衍生）长按菜单最多只展示 4 个，所以这里只放四个方向：
-    跟随系统（自动）、竖屏、反向竖屏、横屏；反向横屏仍可在应用内、通知栏、磁贴与悬浮球里切换。
+    竖屏、反向竖屏、横屏、反向横屏；「自动」仍可在应用内、通知栏、磁贴与悬浮球里切换。
     静态快捷方式没有 rank 字段（rank 只能由动态快捷方式的 ShortcutInfo.Builder 设置），
     展示顺序由启动器决定，因此这里只保留四项并全部配齐图标。
 
@@ -12,16 +12,16 @@
 -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
-        android:shortcutId="rotation_auto"
+        android:shortcutId="rotation_reverse_landscape"
         android:enabled="true"
-        android:icon="@drawable/ic_shortcut_auto"
-        android:shortcutShortLabel="@string/shortcut_auto_short"
-        android:shortcutLongLabel="@string/shortcut_auto_long">
+        android:icon="@drawable/ic_shortcut_reverse_landscape"
+        android:shortcutShortLabel="@string/shortcut_reverse_landscape_short"
+        android:shortcutLongLabel="@string/shortcut_reverse_landscape_long">
         <intent
             android:action="com.screenrotator3.app.action.SET_MODE"
             android:targetPackage="com.screenrotator3.app"
             android:targetClass="com.screenrotator3.app.ShortcutActionActivity">
-            <extra android:name="extra_launcher_mode" android:value="auto" />
+            <extra android:name="extra_launcher_mode" android:value="reverse_landscape" />
         </intent>
     </shortcut>
     <shortcut

@@ -41,7 +41,10 @@ class ShortcutActionActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (!handled) handleShortcut(intent)
+        // 同一个实例被复用只可能是用户又点了一次快捷方式：按新点击重新处理，
+        // 否则连点两次不同方向时第二次会被静默吞掉；新点击会领到新序号，覆盖上一次。
+        handled = false
+        handleShortcut(intent)
     }
 
     private fun handleShortcut(shortcutIntent: Intent) {
@@ -55,22 +58,24 @@ class ShortcutActionActivity : Activity() {
             return
         }
         val mode = RotationMode.fromKey(key)
+        // 序号在点击这一刻领：之后无论直接提交、等授权后补做还是转交主界面，都沿用这个顺序
+        val seq = ModeOrder.issue(this)
 
         if (isPrivacyGatePending()) {
-            forwardToMain(mode)
+            forwardToMain(mode, seq)
             return
         }
         if (!mode.isAuto && !Settings.canDrawOverlays(this)) {
-            forwardToMain(mode)
+            forwardToMain(mode, seq)
             return
         }
 
         handled = true
-        val submitted = RotationService.setMode(this, mode)
+        val submitted = RotationService.setMode(this, mode, seq)
         // 方向停在「自动」且服务随之退出时，没有别的地方会刷新磁贴（与 TileMenuActivity 一致）
         RotationTileService.requestRefresh(this)
         if (!submitted) {
-            forwardToMain(mode)
+            forwardToMain(mode, seq)
             return
         }
 
@@ -84,11 +89,12 @@ class ShortcutActionActivity : Activity() {
      * 把快捷方式的选择交回主界面：保留 action 与选项 extra，[MainActivity.handleModeLaunch]
      * 会识别并继续处理（隐私政策同意后补做、缺权限时挂到授权返回后补做）。
      */
-    private fun forwardToMain(mode: RotationMode) {
+    private fun forwardToMain(mode: RotationMode, seq: Long) {
         handled = true
         val forward = Intent(this, MainActivity::class.java)
             .setAction(ACTION_SHORTCUT_MODE)
             .putExtra(EXTRA_SHORTCUT_MODE, mode.key)
+            .putExtra(RotationService.EXTRA_SEQ, seq)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(forward)
         finish()

@@ -42,7 +42,8 @@ import kotlin.math.roundToInt
  */
 class FloatingBallController(
     private val context: Context,
-    private val onSelect: (RotationMode) -> Unit
+    /** 点击当下回调（调用方在这里领顺序号），返回「收起动画播完后再执行」的提交动作。 */
+    private val onSelect: (RotationMode) -> () -> Unit
 ) {
 
     private val windowManager: WindowManager =
@@ -134,11 +135,9 @@ class FloatingBallController(
             override fun onSelect(mode: RotationMode) {
                 // 等收起动画播完再换方向：转屏会把屏幕尺寸换掉，收在半途就转，
                 // 动画剩下的每一帧都指向旧屏幕的坐标，看着就是乱飞。
-                collapse {
-                    // 必须显式指向构造参数里的回调：直接写 onSelect(mode) 会解析成
-                    // 这个匿名对象自己的方法，把自己递归调用成 StackOverflowError。
-                    this@FloatingBallController.onSelect(mode)
-                }
+                // 领号发生在点击当下：动画收完前若已有更新选择生效，这次提交会因序号过期被丢弃。
+                val commit = this@FloatingBallController.onSelect(mode)
+                collapse(commit)
             }
         }
 

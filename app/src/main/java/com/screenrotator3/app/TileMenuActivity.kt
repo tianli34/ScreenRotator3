@@ -199,15 +199,17 @@ class TileMenuActivity : Activity() {
             return
         }
 
-        val handled = RotationService.setMode(this, mode)
+        val seq = ModeOrder.issue(this)
+        val handled = RotationService.setMode(this, mode, seq)
         // 方向停在「自动」且服务随之退出时，没有别的地方会刷新磁贴
         RotationTileService.requestRefresh(this)
 
         if (!handled) {
-            // 后台启动前台服务被系统拦下时，把这一次选择带回主界面完成
+            // 后台启动前台服务被系统拦下时，把这一次选择带回主界面完成（沿用同一点击序号）
             startActivity(
                 Intent(this, MainActivity::class.java)
                     .putExtra(RotationTileService.EXTRA_PENDING_MODE, mode.key)
+                    .putExtra(RotationService.EXTRA_SEQ, seq)
             )
         }
         dismiss()

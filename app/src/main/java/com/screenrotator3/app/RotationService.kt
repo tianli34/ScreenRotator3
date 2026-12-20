@@ -57,7 +57,12 @@ class RotationService : Service() {
         // applicationContext 未经任何包装，是干净 base；语言由 DisplayContext 重新算
         uiContext = DisplayContext.wrapLocale(applicationContext)
         overlay = OverlayController(this)
-        ball = FloatingBallController(this) { mode -> applyMode(mode) }
+        ball = FloatingBallController(this) { mode ->
+            // 领号必须在点击当下（收起动画之前）：动画结束后若已有更新选择生效，这次提交会过期被丢弃
+            val seq = ModeOrder.issue(this)
+            val commit: () -> Unit = { applyMode(mode, seq) }
+            commit
+        }
         createChannel()
     }
 
@@ -77,10 +82,21 @@ class RotationService : Service() {
         }
         barEnabled = NotificationBarPrefs.isEnabled(this)
 
-        // 第一件事永远是调用 startForeground（提升为前台服务），所有分支（包括「只刷文案」和「马上退出」）都躲不开。
+        // 方向命令先过顺序门：带序号（快捷方式/磁贴/悬浮球/面板/主界面）的沿用点击时领的号；
+        // 通知栏 PendingIntent 无法携带点击时刻，按到达服务这一刻补号。
+        val seq = if (refreshOnly) {
+            0L
+        } else {
+            intent?.getLongExtra(EXTRA_SEQ, 0L)?.takeIf { it > 0 } ?: ModeOrder.issue(this)
+        }
+        val accepted = refreshOnly || ModeOrder.accept(seq)
+
+        // 第一件事永远是调用 startForeground（提升为前台服务），所有分支（包括「只刷文案」、
+        // 「过期命令」和「马上退出」）都躲不开。
         // 只有由 startSafely（安全启动前台服务）打标投递的请求才抵消 pendingStarts（待兑现启动计数），
         // 避免 PendingIntent（延迟意图）或普通 startService（普通启动服务）误扣计数。
-        promote(requested)
+        // 标题取被接受的模式，过期命令不能把通知闪成旧方向。
+        promote(if (accepted) requested else RotationPrefs.load(this))
         if (trackedStart) {
             pendingStarts.getAndUpdate { if (it > 0) it - 1 else 0 }
         }
@@ -96,19 +112,32 @@ class RotationService : Service() {
             return START_NOT_STICKY
         }
 
+        // 晚到的旧命令：方向/开关已经由更新的请求决定，不再改动任何状态
+        if (!accepted) {
+            Log.d(TAG, "忽略过期方向请求 seq=$seq")
+            updateNotification()
+            // 若本条过期命令是唯一拉起服务的原因，没有任何状态可维持：履行完前台义务后退出
+            if (currentMode.isAuto && !overlay.isAttached && !ball.isAttached && !barEnabled) {
+                if (stopSelfResult(startId) && hasPromoted) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                }
+            }
+            return START_NOT_STICKY
+        }
+
         // 既没锁方向、也没开悬浮球、也没要控制条 —— 没有理由常驻
         if (requested.isAuto && !ballEnabled && !barEnabled) {
-            release(startId)
+            release(startId, seq)
             return START_NOT_STICKY
         }
 
         if (!Settings.canDrawOverlays(this)) {
             Log.w(TAG, "悬浮窗权限未授予，停止服务")
-            release(startId)
+            release(startId, seq)
             return START_NOT_STICKY
         }
 
-        applyState(requested, startId)
+        applyState(requested, startId, seq)
         // 不用 START_STICKY（粘性重启策略）：进程若被系统回收，静默拉起会按旧偏好重新锁方向，
         // 与“从最近任务划掉即释放”的语义冲突。宁可等用户手动再选一次。
         return START_NOT_STICKY
@@ -151,25 +180,37 @@ class RotationService : Service() {
         if (!hasPromoted) {
             promote(RotationMode.AUTO)
         }
-        release()
+        // 划卡是用户当下最新的动作：领新号并用它封住此前所有还在路上的旧请求
+        val seq = ModeOrder.issue(this)
+        if (ModeOrder.accept(seq)) {
+            release(seq = seq)
+        }
         super.onTaskRemoved(rootIntent)
     }
 
     override fun onBind(intent: Intent?) = null
 
     /** 悬浮球选中某个方向后走这里：服务已经在跑，只需换锁定状态。 */
-    private fun applyMode(mode: RotationMode) {
-        applyState(mode)
+    private fun applyMode(mode: RotationMode, seq: Long) {
+        if (!ModeOrder.accept(seq)) {
+            Log.d(TAG, "忽略过期的悬浮球选择 seq=$seq")
+            return
+        }
+        applyState(mode, seq = seq)
     }
 
-    private fun applyState(mode: RotationMode, startId: Int = latestStartId) {
+    private fun applyState(
+        mode: RotationMode,
+        startId: Int = latestStartId,
+        seq: Long = ModeOrder.latestIssued()
+    ) {
         if (mode.isAuto && !ballEnabled && !barEnabled) {
-            release(startId)
+            release(startId, seq)
             return
         }
 
         currentMode = mode
-        RotationPrefs.save(this, mode)
+        RotationPrefs.save(this, mode, seq)
         FloatingBallPrefs.setEnabled(this, ballEnabled)
 
         if (mode.isAuto) {
@@ -181,7 +222,7 @@ class RotationService : Service() {
         } else {
             Log.w(TAG, "方向控制窗口创建失败，停止服务")
             RotationRuntime.onReleased()
-            release(startId)
+            release(startId, seq)
             return
         }
 
@@ -226,9 +267,9 @@ class RotationService : Service() {
      * 仅在确认没有后续启动请求（返回 true）时才调用 stopForeground（退出前台并移除通知），
      * 防止队列尚有后续请求时提前降级制造非前台空窗期。
      */
-    private fun release(startId: Int = latestStartId) {
+    private fun release(startId: Int = latestStartId, seq: Long = ModeOrder.latestIssued()) {
         Log.i(TAG, "释放方向锁定：当前 ${currentMode.key}")
-        RotationPrefs.save(this, RotationMode.AUTO)
+        RotationPrefs.save(this, RotationMode.AUTO, seq)
         // 划卡即释放：悬浮球开关也一并复位为关，避免重开应用后开关仍显示「开」却没有球
         FloatingBallPrefs.setEnabled(this, false)
         RotationRuntime.onReleased()
@@ -425,6 +466,9 @@ class RotationService : Service() {
         /** 应用内切语言后由界面投递：只刷新通知与通道文案，不重挂悬浮窗。 */
         private const val ACTION_REFRESH_DISPLAY = "com.screenrotator3.app.action.REFRESH_DISPLAY"
 
+        /** 方向请求的顺序号：调用方在用户点击那一刻领取，随 Intent 带进服务做新旧判定。 */
+        const val EXTRA_SEQ = "extra_seq"
+
         private const val EXTRA_MODE = "extra_mode"
         private const val EXTRA_BALL = "extra_ball"
         private const val EXTRA_TRACKED_START = "extra_tracked_start"
@@ -500,12 +544,17 @@ class RotationService : Service() {
         }
 
         /** 切换到指定方向；[RotationMode.AUTO] 表示释放锁定。返回是否成功交给服务处理。 */
-        fun setMode(context: Context, mode: RotationMode): Boolean {
-            // 先落盘：界面/磁贴立刻读到的就是新状态，避免与进程退出竞态
-            RotationPrefs.save(context, mode)
+        fun setMode(context: Context, mode: RotationMode): Boolean =
+            setMode(context, mode, ModeOrder.issue(context))
+
+        /** 用指定序号提交：延迟补做（等授权/等动画）沿用点击当下领的号，避免覆盖更新的选择。 */
+        fun setMode(context: Context, mode: RotationMode, seq: Long): Boolean {
+            // 先落盘（带序号保护，旧请求不会覆盖新选择）：界面/磁贴立刻读到的就是新状态，避免与进程退出竞态
+            RotationPrefs.save(context, mode, seq)
             val intent = Intent(context, RotationService::class.java)
                 .setAction(ACTION_SET_MODE)
                 .putExtra(EXTRA_MODE, mode.key)
+                .putExtra(EXTRA_SEQ, seq)
 
             if (mode.isAuto && !FloatingBallPrefs.isEnabled(context) &&
                 !NotificationBarPrefs.isEnabled(context)
@@ -524,9 +573,11 @@ class RotationService : Service() {
         fun setNotificationBarEnabled(context: Context, enabled: Boolean): Boolean {
             NotificationBarPrefs.setEnabled(context, enabled)
             val mode = RotationPrefs.load(context)
+            val seq = ModeOrder.issue(context)
             val intent = Intent(context, RotationService::class.java)
                 .setAction(ACTION_SET_MODE)
                 .putExtra(EXTRA_MODE, mode.key)
+                .putExtra(EXTRA_SEQ, seq)
 
             if (!enabled && mode.isAuto && !FloatingBallPrefs.isEnabled(context)) {
                 return stopOrFinishInService(context, intent)
@@ -538,10 +589,12 @@ class RotationService : Service() {
         fun setBallEnabled(context: Context, enabled: Boolean): Boolean {
             FloatingBallPrefs.setEnabled(context, enabled)
             val mode = RotationPrefs.load(context)
+            val seq = ModeOrder.issue(context)
             val intent = Intent(context, RotationService::class.java)
                 .setAction(ACTION_SET_MODE)
                 .putExtra(EXTRA_MODE, mode.key)
                 .putExtra(EXTRA_BALL, enabled)
+                .putExtra(EXTRA_SEQ, seq)
 
             if (!enabled && mode.isAuto && !NotificationBarPrefs.isEnabled(context)) {
                 return stopOrFinishInService(context, intent)

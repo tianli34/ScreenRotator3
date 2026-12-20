@@ -61,6 +61,9 @@ class MainActivity : Activity(), SettingsSheet.Host {
     /** 从应用图标快捷方式选择方向、但尚未授予悬浮窗权限时，等授权返回后补执行。 */
     private var pendingLaunchMode: RotationMode? = null
 
+    /** 待补做的方向选择对应的请求序号：等待授权期间若有更新选择，旧补做会因过期被丢弃。 */
+    private var pendingLaunchSeq = 0L
+
     /** 宽限窗口的截止时刻（uptimeMillis）；窗口内还没落地就显示「正在切换」。 */
     private var transitionUntil = 0L
 
@@ -227,22 +230,30 @@ class MainActivity : Activity(), SettingsSheet.Host {
             else -> launchIntent.getStringExtra(RotationTileService.EXTRA_PENDING_MODE)
         } ?: return
         val mode = RotationMode.fromKey(key)
+        // 转交方带了点击当下的序号就沿用（快捷方式经隐私/授权等待后仍按当时顺序）；
+        // 没带（磁贴兜底等旧路径）在这里补号
+        val seq = launchIntent.getLongExtra(RotationService.EXTRA_SEQ, 0L)
+            .takeIf { it > 0 } ?: ModeOrder.issue(this)
         if (!mode.isAuto && !hasOverlayPermission()) {
             // 不启动锁定服务（否则服务会因缺权限退出并把模式重置为自动）；授权后再完成用户刚才的选择。
             pendingLaunchMode = mode
+            pendingLaunchSeq = seq
             if (!isPrivacyGatePending()) binding.root.post { openSheet() }
             return
         }
         if (post) {
-            binding.root.post { applyModeSelection(mode) }
+            binding.root.post { applyModeSelection(mode, seq) }
         } else {
-            applyModeSelection(mode)
+            applyModeSelection(mode, seq)
         }
     }
 
-    private fun applyModeSelection(mode: RotationMode) {
+    private fun applyModeSelection(mode: RotationMode, seq: Long) {
         pendingLaunchMode = null
-        RotationService.setMode(this, mode)
+        pendingLaunchSeq = 0L
+        // 等授权/隐私同意期间已有更新的方向选择生效：这条过期补做直接丢弃，绝不覆盖新方向
+        if (ModeOrder.isStale(seq)) return
+        RotationService.setMode(this, mode, seq)
         syncRequestedOrientation()
         beginTransition()
         refresh(animate = true)
@@ -288,7 +299,9 @@ class MainActivity : Activity(), SettingsSheet.Host {
             }
             return
         }
-        if (hasOverlayPermission()) pendingLaunchMode?.let(::applyModeSelection)
+        if (hasOverlayPermission()) {
+            pendingLaunchMode?.let { applyModeSelection(it, pendingLaunchSeq) }
+        }
         syncRequestedOrientation()
         refresh(animate = false)
     }

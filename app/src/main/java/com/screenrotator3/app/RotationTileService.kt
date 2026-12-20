@@ -59,13 +59,15 @@ class RotationTileService : TileService() {
     /** 兜底路径：自动 → 竖屏 → 横屏 → 反向竖屏 → 反向横屏 → 自动。 */
     private fun cycleMode() {
         val next = RotationMode.next(RotationPrefs.load(this))
-        val handled = RotationService.setMode(this, next)
+        val seq = ModeOrder.issue(this)
+        val handled = RotationService.setMode(this, next, seq)
 
-        // 极少数系统会拦截「后台启动前台服务」；此时把用户带回界面完成同一次操作
+        // 极少数系统会拦截「后台启动前台服务」；此时把用户带回界面完成同一次操作（沿用同一点击序号）
         if (!handled) {
             val intent = Intent(this, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .putExtra(EXTRA_PENDING_MODE, next.key)
+                .putExtra(RotationService.EXTRA_SEQ, seq)
             runCatching { startActivity(intent) }
         }
         updateTile()

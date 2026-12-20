@@ -64,6 +64,15 @@
     <string name="toast_tile_added">已添加到控制中心</string>
     <string name="toast_tile_already_added">磁贴已在控制中心</string>
     <string name="toast_tile_unavailable">当前系统不支持一键添加，请到控制中心编辑磁贴</string>
+    <string name="tile_help_title">无法再弹出添加确认框</string>
+    <string name="tile_help_intro">你已多次拒绝系统的添加请求，系统不再显示确认框。下面任一方法都能把「屏幕方向」磁贴加到控制中心：</string>
+    <string name="tile_help_reboot_title">1. 重启手机（最省事）</string>
+    <string name="tile_help_reboot_body">拒绝次数只保存在系统内存里，重启后清零；回到这里再点「添加」即可重新弹出确认框，不会丢失任何数据。</string>
+    <string name="tile_help_manual_title">2. 在控制中心手动添加</string>
+    <string name="tile_help_manual_body">下拉打开控制中心 → 点编辑（铅笔图标）→ 找到「屏幕方向」→ 拖到快捷开关区域。</string>
+    <string name="tile_help_clear_title">3. 清除应用数据（清空存储空间）</string>
+    <string name="tile_help_clear_body">系统设置 → 应用 → 屏幕旋转 → 存储 → 清除数据，再回到 App 点「添加」。注意：会清空 App 内已保存的设置。</string>
+    <string name="tile_help_close">知道了</string>
     <string name="toast_ball_needs_permission">悬浮球同样需要悬浮窗权限</string>
     <string name="toast_notification_denied">未允许通知，控制条不会出现；随时可以再打开这个开关</string>
     <string name="toast_notification_blocked">系统已不再弹出授权窗口，请在本应用的通知设置里允许通知</string>

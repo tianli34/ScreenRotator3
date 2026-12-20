@@ -64,6 +64,15 @@
     <string name="toast_tile_added">Added to Control Center</string>
     <string name="toast_tile_already_added">Tile is already in Control Center</string>
     <string name="toast_tile_unavailable">This system cannot add it here, edit tiles in Control Center</string>
+    <string name="tile_help_title">Add prompt is no longer shown</string>
+    <string name="tile_help_intro">You\'ve declined the system request repeatedly, so Android no longer shows the confirmation. Any one of these methods adds the "Screen rotation" tile to Control Center:</string>
+    <string name="tile_help_reboot_title">1. Restart the phone (easiest)</string>
+    <string name="tile_help_reboot_body">The decline count lives in system memory only and resets on restart. Come back and tap Add again to see the confirmation. No data is lost.</string>
+    <string name="tile_help_manual_title">2. Add the tile manually</string>
+    <string name="tile_help_manual_body">Open Control Center → tap Edit (pencil icon) → find "Screen rotation" → drag it into the quick tiles.</string>
+    <string name="tile_help_clear_title">3. Clear app data</string>
+    <string name="tile_help_clear_body">System Settings → Apps → Screen Rotator → Storage → Clear data, then return to the app and tap Add. Note: this erases settings saved in the app.</string>
+    <string name="tile_help_close">Got it</string>
     <string name="toast_ball_needs_permission">The floating ball needs the overlay permission too</string>
     <string name="toast_notification_denied">Notifications not allowed, the bar will not appear, you can retry anytime</string>
     <string name="toast_notification_blocked">The system will not ask again, allow notifications in this app settings</string>

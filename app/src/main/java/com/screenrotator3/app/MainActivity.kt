@@ -52,6 +52,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
     private var sheet: SettingsSheet? = null
     private var privacyDialog: PrivacyDialog? = null
     private var aboutDialog: AboutDialog? = null
+    private var tileHelpDialog: TileHelpDialog? = null
     private var lastState: ChipState? = null
     private var dotPulse: ObjectAnimator? = null
 
@@ -331,6 +332,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
         privacyDialog = null
         aboutDialog?.dismiss()
         aboutDialog = null
+        tileHelpDialog?.dismiss()
+        tileHelpDialog = null
         super.onDestroy()
     }
 
@@ -712,6 +715,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun requestTile() {
         val manager = getSystemService(StatusBarManager::class.java)
+        val requestStartedAt = SystemClock.elapsedRealtime()
         runCatching {
             manager.requestAddTileService(
                 ComponentName(this, RotationTileService::class.java),
@@ -719,18 +723,32 @@ class MainActivity : Activity(), SettingsSheet.Host {
                 Icon.createWithResource(this, R.drawable.ic_tile_service),
                 mainExecutor
             ) { result ->
-                // 用户拒绝 / 取消（或拒绝次数用尽被系统自动拒绝）时保持安静，不打扰用户；
                 // 回调返回 ADDED / ALREADY_ADDED 时磁贴已在控制中心，直接给结果反馈即可。
                 when (result) {
                     StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ->
                         showTileToast(R.string.toast_tile_added)
                     StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED ->
                         showTileToast(R.string.toast_tile_already_added)
+                    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> {
+                        // 用户主动拒绝 / 取消时保持安静；拒绝次数用尽后系统直接自动拒绝，
+                        // 回调在毫秒级返回（来不及操作确认框），此时弹出引导给出补救办法。
+                        if (SystemClock.elapsedRealtime() - requestStartedAt <
+                            AUTO_DENY_CALLBACK_MS
+                        ) {
+                            showTileHelpDialog()
+                        }
+                    }
                 }
             }
         }.onFailure {
             Toast.makeText(this, R.string.toast_tile_unavailable, Toast.LENGTH_LONG).show()
         }
+    }
+
+    /** 系统不再弹出添加确认框（拒绝次数用尽）：弹窗列出确实有效的补救办法。 */
+    private fun showTileHelpDialog() {
+        tileHelpDialog?.dismiss()
+        tileHelpDialog = TileHelpDialog(this).also { it.show() }
     }
 
     /**
@@ -955,6 +973,15 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
         /** 添加磁贴结果提示的停留时长：Toast.LENGTH_SHORT（约 2 秒）的一半。 */
         const val TILE_TOAST_DURATION_MS = 1000L
+
+        /**
+         * 判定「系统自动拒绝添加磁贴」的回调耗时阈值。
+         *
+         * 拒绝次数用尽后 requestAddTileService 直接回调 TILE_NOT_ADDED，通常几毫秒内返回；
+         * 而人工操作确认框至少需要几百毫秒（弹窗入场动画本身就超过 300ms），据此区分
+         * 「用户主动拒绝」与「系统自动拒绝」。
+         */
+        const val AUTO_DENY_CALLBACK_MS = 300L
 
         /**
          * 启动后复查资源方向的间隔（相对上一次，累计约 0.2s / 0.7s / 1.5s / 3.0s）。

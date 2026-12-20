@@ -16,6 +16,10 @@ val appVersionName = appVersionProperties.getProperty("versionName")
 val personalBuildFlag = providers.gradleProperty("personalBuild").orNull
 val personalBuild = personalBuildFlag != null && !personalBuildFlag.equals("false", ignoreCase = true)
 
+// 正式版（release 且未传 -PpersonalBuild）写入 APK/AAB 的 versionName 只保留三段 MAJOR.MINOR.PATCH；
+// 非正式版（debug 或 -PpersonalBuild）保留完整的四段 MAJOR.MINOR.PATCH.BUILD（个人包再追加分支短哈希）。
+val releaseVersionName = appVersionName.split('.').take(3).joinToString(".")
+
 fun gitOutput(vararg args: String): String? = try {
     val process = ProcessBuilder(listOf("git") + args)
         .directory(rootDir)
@@ -39,8 +43,14 @@ val personalVersionSuffix: String? = if (personalBuild) {
     null
 }
 
+val nonFormalVersionName = if (personalVersionSuffix != null) {
+    "$appVersionName-$personalVersionSuffix"
+} else {
+    appVersionName
+}
+
 if (personalVersionSuffix != null) {
-    logger.lifecycle("Personal build versionName: $appVersionName-$personalVersionSuffix")
+    logger.lifecycle("Personal build versionName: $nonFormalVersionName")
 }
 
 plugins {
@@ -63,11 +73,7 @@ android {
         minSdk = 31
         targetSdk = 36
         versionCode = appVersionCode
-        versionName = if (personalVersionSuffix != null) {
-            "$appVersionName-$personalVersionSuffix"
-        } else {
-            appVersionName
-        }
+        versionName = nonFormalVersionName
     }
 
     // 分渠道构建：Play 保持原名称 Screen Rotation / 屏幕旋转，应用宝使用「安卓屏幕旋转工具」
@@ -118,6 +124,21 @@ android {
         language {
             enableSplit = false
         }
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        // 正式版：APK/AAB 里的 versionName 就是三段版本号；非正式版沿用 defaultConfig 的完整版本号。
+        val formalRelease = variant.buildType == "release" && personalVersionSuffix == null
+        if (formalRelease) {
+            variant.outputs.forEach { output ->
+                output.versionName.set(releaseVersionName)
+            }
+        }
+        logger.lifecycle(
+            "Variant ${variant.name} versionName: ${if (formalRelease) releaseVersionName else nonFormalVersionName}"
+        )
     }
 }
 

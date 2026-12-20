@@ -24,6 +24,24 @@
     </style>
 
     <!--
+        桌面快捷方式的中转 Activity：完全不可见，不画任何内容，创建后立刻 finish。
+        继承 Theme.ScreenRotator 以沿用亮/暗主题下的系统栏图标明暗；
+        Android 12+ 的启动画面也设为透明，避免点快捷方式时闪一下应用图标。
+    -->
+    <style name="Theme.ScreenRotator.Invisible" parent="Theme.ScreenRotator">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowSplashScreenBackground">@android:color/transparent</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_blank</item>
+    </style>
+
+    <!--
         磁贴弹出的悬浮选择窗：一个全屏透明、自身带遮罩的 Activity。
         不是系统 Dialog，因为 Dialog 在锁屏 / 控制中心收起过程中的行为不可控；
         Activity 才能被 TileService.startActivityAndCollapse 正常拉起。

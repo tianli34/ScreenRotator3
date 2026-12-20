@@ -222,8 +222,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
     /** 处理快捷设置磁贴的兜底选择，以及应用图标长按菜单的五个方向入口。 */
     private fun handleModeLaunch(launchIntent: Intent, post: Boolean = false) {
         val key = when {
-            launchIntent.action == ACTION_LAUNCHER_MODE ->
-                launchIntent.getStringExtra(EXTRA_LAUNCHER_MODE)
+            launchIntent.action == ShortcutActionActivity.ACTION_SHORTCUT_MODE ->
+                launchIntent.getStringExtra(ShortcutActionActivity.EXTRA_SHORTCUT_MODE)
             else -> launchIntent.getStringExtra(RotationTileService.EXTRA_PENDING_MODE)
         } ?: return
         val mode = RotationMode.fromKey(key)
@@ -766,7 +766,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
      */
     private fun ensureApplied() {
         // 应用图标快捷方式即将应用它指定的方向，启动时不要先恢复上次模式造成闪切。
-        if (intent?.action == ACTION_LAUNCHER_MODE) return
+        if (intent?.action == ShortcutActionActivity.ACTION_SHORTCUT_MODE) return
         // 没有权限时不硬拉服务，菜单里的权限行会引导用户
         if (!hasOverlayPermission()) return
         val mode = RotationPrefs.load(this)
@@ -957,8 +957,6 @@ class MainActivity : Activity(), SettingsSheet.Host {
         const val TAG = "MainActivity"
 
         const val REQUEST_NOTIFICATIONS = 200
-        const val ACTION_LAUNCHER_MODE = "com.screenrotator3.app.action.SET_MODE"
-        const val EXTRA_LAUNCHER_MODE = "extra_launcher_mode"
 
         /** 添加磁贴结果提示的停留时长：Toast.LENGTH_SHORT（约 2 秒）的一半。 */
         const val TILE_TOAST_DURATION_MS = 1000L

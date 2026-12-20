@@ -28,6 +28,22 @@
             界面需要表达方向时统一在 MainActivity.syncRequestedOrientation() 里按锁定状态调用
             setRequestedOrientation()，保证界面与悬浮窗请求同一个方向。
         -->
+        <!--
+            桌面图标快捷方式的中转 Activity：无内容、全透明，点快捷方式直接切换方向后 finish，
+            不打开主界面。静态快捷方式只能指向 Activity，所以由它承接。缺权限、隐私门禁未通过
+            或前台服务被拦截时，会把选择转交 MainActivity 走现有引导/兜底流程。
+            exported=true 才能被启动器拉起；excludeFromRecents + noHistory + 独立 taskAffinity
+            保证不留最近任务，也不挤占主界面任务栈。
+        -->
+        <activity
+            android:name=".ShortcutActionActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:noHistory="true"
+            android:taskAffinity="com.screenrotator3.app.ShortcutAction"
+            android:theme="@style/Theme.ScreenRotator.Invisible" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true">

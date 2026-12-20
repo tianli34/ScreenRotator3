@@ -5,6 +5,10 @@
     跟随系统（自动）、竖屏、反向竖屏、横屏；反向横屏仍可在应用内、通知栏、磁贴与悬浮球里切换。
     静态快捷方式没有 rank 字段（rank 只能由动态快捷方式的 ShortcutInfo.Builder 设置），
     展示顺序由启动器决定，因此这里只保留四项并全部配齐图标。
+
+    目标 Activity 是 ShortcutActionActivity（无内容透明中转页）：点击后直接切换方向，
+    不打开主界面；缺悬浮窗权限、隐私门禁未通过或后台启动前台服务被拦时，
+    它会带着同一个 action/extra 转交 MainActivity 走现有的引导与兜底流程。
 -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
@@ -16,7 +20,7 @@
         <intent
             android:action="com.screenrotator3.app.action.SET_MODE"
             android:targetPackage="com.screenrotator3.app"
-            android:targetClass="com.screenrotator3.app.MainActivity">
+            android:targetClass="com.screenrotator3.app.ShortcutActionActivity">
             <extra android:name="extra_launcher_mode" android:value="auto" />
         </intent>
     </shortcut>
@@ -29,7 +33,7 @@
         <intent
             android:action="com.screenrotator3.app.action.SET_MODE"
             android:targetPackage="com.screenrotator3.app"
-            android:targetClass="com.screenrotator3.app.MainActivity">
+            android:targetClass="com.screenrotator3.app.ShortcutActionActivity">
             <extra android:name="extra_launcher_mode" android:value="portrait" />
         </intent>
     </shortcut>
@@ -42,7 +46,7 @@
         <intent
             android:action="com.screenrotator3.app.action.SET_MODE"
             android:targetPackage="com.screenrotator3.app"
-            android:targetClass="com.screenrotator3.app.MainActivity">
+            android:targetClass="com.screenrotator3.app.ShortcutActionActivity">
             <extra android:name="extra_launcher_mode" android:value="reverse_portrait" />
         </intent>
     </shortcut>
@@ -55,7 +59,7 @@
         <intent
             android:action="com.screenrotator3.app.action.SET_MODE"
             android:targetPackage="com.screenrotator3.app"
-            android:targetClass="com.screenrotator3.app.MainActivity">
+            android:targetClass="com.screenrotator3.app.ShortcutActionActivity">
             <extra android:name="extra_launcher_mode" android:value="landscape" />
         </intent>
     </shortcut>

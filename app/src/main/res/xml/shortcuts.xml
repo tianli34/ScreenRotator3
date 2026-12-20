@@ -12,19 +12,6 @@
 -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
-        android:shortcutId="rotation_reverse_landscape"
-        android:enabled="true"
-        android:icon="@drawable/ic_shortcut_reverse_landscape"
-        android:shortcutShortLabel="@string/shortcut_reverse_landscape_short"
-        android:shortcutLongLabel="@string/shortcut_reverse_landscape_long">
-        <intent
-            android:action="com.screenrotator3.app.action.SET_MODE"
-            android:targetPackage="com.screenrotator3.app"
-            android:targetClass="com.screenrotator3.app.ShortcutActionActivity">
-            <extra android:name="extra_launcher_mode" android:value="reverse_landscape" />
-        </intent>
-    </shortcut>
-    <shortcut
         android:shortcutId="rotation_portrait"
         android:enabled="true"
         android:icon="@drawable/ic_shortcut_portrait"
@@ -61,6 +48,19 @@
             android:targetPackage="com.screenrotator3.app"
             android:targetClass="com.screenrotator3.app.ShortcutActionActivity">
             <extra android:name="extra_launcher_mode" android:value="landscape" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="rotation_reverse_landscape"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_reverse_landscape"
+        android:shortcutShortLabel="@string/shortcut_reverse_landscape_short"
+        android:shortcutLongLabel="@string/shortcut_reverse_landscape_long">
+        <intent
+            android:action="com.screenrotator3.app.action.SET_MODE"
+            android:targetPackage="com.screenrotator3.app"
+            android:targetClass="com.screenrotator3.app.ShortcutActionActivity">
+            <extra android:name="extra_launcher_mode" android:value="reverse_landscape" />
         </intent>
     </shortcut>
 </shortcuts>

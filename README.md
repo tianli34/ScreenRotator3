@@ -236,6 +236,8 @@
 ./gradlew assembleDebug
 ```
 
+打包任务成功后会通过系统文件管理器自动打开产物所在目录；不需要弹窗时（如 CI）追加 `-PopenBuildOutput=false` 关闭。
+
 若 Gradle 分发包下载缓慢，可改用镜像（例如 `https://mirrors.cloud.tencent.com/gradle/gradle-8.9-bin.zip`）
 替换 `gradle/wrapper/gradle-wrapper.properties` 中的 `distributionUrl`。
 

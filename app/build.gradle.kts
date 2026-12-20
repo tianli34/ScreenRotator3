@@ -160,3 +160,48 @@ kotlin {
 dependencies {
     implementation("androidx.core:core-ktx:1.17.0")
 }
+
+// 构建产物生成后自动打开其所在目录（资源管理器 / Finder / 文件管理器）；
+// 传 -PopenBuildOutput=false 可关闭，适合 CI 或不需要自动弹窗时使用。
+val autoOpenBuildOutput = providers.gradleProperty("openBuildOutput").orNull
+    ?.let { !it.equals("false", ignoreCase = true) } ?: true
+
+androidComponents {
+    onVariants { variant ->
+        val buildType = variant.buildType ?: error("Variant ${variant.name} has no build type")
+        val variantTitle = variant.name.replaceFirstChar { it.uppercaseChar() }
+        val outputDirs = mapOf(
+            // 最终 APK 输出目录：有渠道时在 outputs/apk/<渠道>/<构建类型>，否则在 outputs/apk/<构建类型>
+            "package$variantTitle" to layout.buildDirectory.dir(
+                variant.flavorName?.takeIf { it.isNotEmpty() }
+                    ?.let { "outputs/apk/$it/$buildType" }
+                    ?: "outputs/apk/$buildType"
+            ),
+            // 最终 AAB 输出目录：outputs/bundle/<variantName>
+            "bundle$variantTitle" to layout.buildDirectory.dir("outputs/bundle/${variant.name}")
+        )
+        if (!autoOpenBuildOutput) return@onVariants
+        outputDirs.forEach { (taskName, outputDirProvider) ->
+            tasks.matching { it.name == taskName }.configureEach {
+                val outputDir = outputDirProvider.get().asFile
+                doLast {
+                    if (!outputDir.isDirectory) return@doLast
+                    val osName = System.getProperty("os.name").orEmpty()
+                    val command = when {
+                        osName.startsWith("Windows", ignoreCase = true) ->
+                            listOf("explorer.exe", outputDir.absolutePath)
+                        osName.startsWith("Mac", ignoreCase = true) ->
+                            listOf("open", outputDir.absolutePath)
+                        else -> listOf("xdg-open", outputDir.absolutePath)
+                    }
+                    try {
+                        ProcessBuilder(command).start()
+                        logger.lifecycle("Build output directory opened: ${outputDir.absolutePath}")
+                    } catch (e: Exception) {
+                        logger.warn("Failed to open build output directory: ${outputDir.absolutePath} (${e.message})")
+                    }
+                }
+            }
+        }
+    }
+}

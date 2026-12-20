@@ -510,7 +510,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     override fun applyTheme(mode: ThemeMode) {
         ThemePrefs.save(this, mode)
-        applyDisplayPreferences()
+        refreshTheme()
     }
 
     /** 菜单里的「关于」项：版本号与隐私政策都收在这一项里，点开弹窗。 */
@@ -529,35 +529,17 @@ class MainActivity : Activity(), SettingsSheet.Host {
         }
     }
 
-    override fun language(): AppLanguage = LanguagePrefs.load(this)
-
     /**
-     * 应用内切语言。
-     *
-     * 通知、磁贴、通知通道不会跟着界面配置走，所以显式刷一次文案（服务没在跑时不会把它拉起来）；
-     * 界面本身与切主题共用 [applyDisplayPreferences]，就地刷新资源和视图，不重建 Activity。
-     */
-    override fun applyLanguage(language: AppLanguage) {
-        if (LanguagePrefs.load(this) == language) return
-        LanguagePrefs.save(this, language)
-
-        RotationService.onDisplayChanged(this)
-        RotationTileService.requestRefresh(this)
-
-        applyDisplayPreferences()
-    }
-
-    /**
-     * 应用内切换主题 / 语言的就地刷新：不调用 recreate()。
+     * 应用内切换主题的就地刷新：不调用 recreate()。
      *
      * recreate 会把 Activity 连窗口、设置面板一起销毁再建，用户看到的就是面板「收一下再弹出来」。
-     * 这里改成三步：① 按新偏好更新 Activity 的 Configuration（语言与夜间位）并重设主题；
+     * 这里改成三步：① 按新偏好更新 Activity 的 Configuration（夜间位）并重设主题；
      * ② 按新资源重新 inflate 主界面内容；③ 让仍然打开的设置面板在同一窗口里换掉内容。
      * 整个过程同一个窗口、同一个 Dialog，不播任何入场/退场动画。
      */
-    private fun applyDisplayPreferences() {
+    private fun refreshTheme() {
         val app = applicationContext
-        val config = DisplayContext.applyPreferences(
+        val config = DisplayContext.applyThemeMode(
             app,
             resources.configuration,
             app.resources.configuration.uiMode

@@ -26,7 +26,7 @@ import com.screenrotator3.app.databinding.DialogSettingsSheetBinding
  * 主界面唯一的「菜单」：贴底弹出的设置面板。
  *
  * 主界面只保留五个方向按钮，其余功能（权限、通知栏控制条、悬浮球、快捷设置磁贴、
- * 主题、语言、关于与版本号）全部收进这里。面板是 [Dialog] 而不是全屏 Activity：
+ * 主题、关于与版本号）全部收进这里。面板是 [Dialog] 而不是全屏 Activity：
  * 它只服务主界面、不需要跨进程拉起，窗口本身就只有面板那么大，
  * 面板之外的点击由 WindowManager 判定为「窗口外」直接关闭，不必自己铺一层遮罩 View。
  *
@@ -54,8 +54,6 @@ class SettingsSheet(
         fun onSheetVisibilityChanged(visible: Boolean)
         fun themeMode(): ThemeMode
         fun applyTheme(mode: ThemeMode)
-        fun language(): AppLanguage
-        fun applyLanguage(language: AppLanguage)
 
         /** 打开「关于」弹窗（应用名、版本号、隐私政策入口）。 */
         fun openAbout()
@@ -100,11 +98,11 @@ class SettingsSheet(
     }
 
     /**
-     * 主题或语言切换后就地换掉面板内容。
+     * 主题切换后就地换掉面板内容。
      *
      * 不 dismiss / 不重新 show：同一个 Dialog 窗口一直留在屏幕上，不播退场与入场动画，
      * 只是按新的资源把内容重新 inflate 一遍并绑定好。滚动位置也会还原，
-     * 观感上就是面板原地换了配色 / 文案。
+     * 观感上就是面板原地换了配色。
      */
     fun rebuild() {
         val d = dialog ?: return
@@ -189,7 +187,6 @@ class SettingsSheet(
             host.setBallEnabled(it)
         }
         renderTheme(host.themeMode())
-        renderLanguage(host.language())
     }
 
     private fun bindRows(b: DialogSettingsSheetBinding) {
@@ -230,14 +227,6 @@ class SettingsSheet(
             }
         }
 
-        // 与主题完全同构：点已选中的那一段不做任何事，避免多余的重建闪一下
-        languageSegments(b).forEach { (view, language) ->
-            view.setOnClickListener {
-                if (host.language() == language) return@setOnClickListener
-                view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-                host.applyLanguage(language)
-            }
-        }
     }
 
     private fun themeSegments(
@@ -248,16 +237,8 @@ class SettingsSheet(
         b.segDark to ThemeMode.DARK
     )
 
-    private fun languageSegments(
-        b: DialogSettingsSheetBinding
-    ): List<Pair<TextView, AppLanguage>> = listOf(
-        b.segLangEn to AppLanguage.ENGLISH,
-        b.segLangZh to AppLanguage.CHINESE
-    )
-
     /**
      * 选中段整块填充主题色，与方向卡片的选中态用同一套语言（不是描边、不是加粗）。
-     * 外观与语言两排选择器共用这一份绘制。
      */
     private fun renderSegment(view: TextView, active: Boolean) {
         view.isSelected = active
@@ -277,13 +258,6 @@ class SettingsSheet(
     private fun renderTheme(current: ThemeMode) {
         val b = binding ?: return
         themeSegments(b).forEach { (view, mode) -> renderSegment(view, mode == current) }
-    }
-
-    private fun renderLanguage(current: AppLanguage) {
-        val b = binding ?: return
-        languageSegments(b).forEach { (view, language) ->
-            renderSegment(view, language == current)
-        }
     }
 
     // ---------------------------------------------------------------- 手势关闭

@@ -129,7 +129,7 @@
 - **横屏没有标题行，也没有菜单**：`layout-land` 里 `header` 整块不存在，`viewBinding` 对
   `header` / `tvTitle` / `chipMode` / `chipDot` / `tvChip` / `btnMenu` / `menuBadge` 生成的字段
   因此是可空的，`MainActivity` 里一律按 `?.` 访问（`playEntrance` 用 `listOfNotNull`）。
-  代价是横屏下进不了设置面板（主题、语言、悬浮球、磁贴、授权都在里面）——要走这些功能得转回竖屏；
+  代价是横屏下进不了设置面板（主题、悬浮球、磁贴、授权都在里面）——要走这些功能得转回竖屏；
   缺悬浮窗权限时冷启动仍会自动弹出面板，所以横屏首启不会出现「点了没反应也没处可去」。
 
 
@@ -142,7 +142,6 @@
 | 权限（缺失时才有） | 「缺少悬浮窗权限」+ 去授权，替代原来横在主界面顶部的那条横幅 |
 | 快捷入口 | 通知栏控制条（开关）、悬浮球（开关）、快捷设置磁贴（添加） |
 | 外观 | 三段式选择器：跟随系统 / 浅色 / 深色（选中段整块填充主题色） |
-| 语言 | 两段式选择器：English / 简体中文（语言名用各自的写法展示自己，不设「跟随系统」） |
 | 关于（面板最后一行） | 副标题显示版本号；点开是「关于」弹窗：应用名、版本号与「隐私政策」入口，再点进全文（主界面 → 菜单 → 关于 → 隐私政策，3 次点击） |
 
 面板不再写标题（「设置与入口 / 方向锁定在主界面，其余都在这里」这类话对常来的人只是噪音），
@@ -166,12 +165,12 @@
 
 | 入口 | 行为 |
 |---|---|
-| 桌面图标长按菜单 | 提供自动、竖屏、反向竖屏、横屏四个快捷方式；点选直接切换，不打开主界面（仅一条 Toast 确认）。缺少悬浮窗权限、隐私政策未同意或前台服务被系统拦下时，才回主界面引导，处理完后补做刚才的选择 |
+| 桌面图标长按菜单 | 提供竖屏、反向竖屏、横屏、反向横屏四个快捷方式；点选直接切换，不打开主界面（仅一条 Toast 确认）。缺少悬浮窗权限、隐私政策未同意或前台服务被系统拦下时，才回主界面引导，处理完后补做刚才的选择 |
 | 通知栏控制条 | 应用内开关（默认关），开启后常驻通知，自定义 RemoteViews 一排五个带锚点图标，点一下即刻切换 |
 | 悬浮球 | 边缘半透明小圆点，点开在原地展开罗盘式控制盘：上=竖屏、下=反向竖屏、左=横屏、右=反向横屏、中心=自动；可拖动、松手自动吸附最近边缘 |
 | 快捷设置磁贴 | 控制中心添加「屏幕方向」，点按弹出五个方向的悬浮选择窗（见下），磁贴显示当前方向 |
 
-桌面图标快捷方式使用 Android 静态应用快捷方式定义，精简为自动、竖屏、反向竖屏、横屏四项并配圆底方向图标，文案与图标按当前应用语言呈现；静态快捷方式没有 rank 字段，展示顺序由启动器决定。常见启动器（AOSP Launcher3 及其衍生）长按菜单最多只展示 4 个，因此不再声明反向横屏；它仍可在应用内、通知栏控制条、磁贴选择窗与悬浮球里切换。静态快捷方式只能指向 Activity，所以由无内容、透明的 `ShortcutActionActivity` 承接点击：落盘并拉起服务后立刻 `finish()`，不经过主界面；它带 `excludeFromRecents` + `noHistory` + 独立 `taskAffinity`，不在最近任务留痕，主题同时把 Android 12+ 启动画面设为透明以减少闪现。
+桌面图标快捷方式使用 Android 静态应用快捷方式定义，精简为竖屏、反向竖屏、横屏、反向横屏四项并配圆底方向图标，文案与图标按系统语言呈现；静态快捷方式没有 rank 字段，展示顺序由启动器决定。常见启动器（AOSP Launcher3 及其衍生）长按菜单最多只展示 4 个，因此不含「自动」；它仍可在应用内、通知栏控制条、磁贴选择窗与悬浮球里切换。静态快捷方式只能指向 Activity，所以由无内容、透明的 `ShortcutActionActivity` 承接点击：落盘并拉起服务后立刻 `finish()`，不经过主界面；它带 `excludeFromRecents` + `noHistory` + 独立 `taskAffinity`，不在最近任务留痕，主题同时把 Android 12+ 启动画面设为透明以减少闪现。
 
 外观默认跟随系统深浅色（夜间底色 `#121212`），在菜单的「外观」里切换 跟随系统 / 浅色 / 深色。
 点击卡片有触感反馈，图标会先做 200ms 的小旋转再提交方向。
@@ -210,35 +209,24 @@
 默认语言是英文（`res/values/`），简体中文在 `res/values-zh/`。两边的 key 必须一一对应，
 布局与代码里不允许出现硬编码文案。
 
-### 应用内切换
-
-菜单 →「语言」→ English / 简体中文。界面只有这两种语言，所以不提供「跟随系统」；
-首次启动（或旧版本留下 `system` 值）时按系统语言定一次初始值：中文系统用简体中文，
-其余用英文，之后以用户选择为准。切换后：
-
-- **界面**：`recreate()` 让新实例在 `attachBaseContext` 里重新包一遍 `Configuration`（外观 + 语言一起写）。
-- **通知与磁贴**：服务与磁贴不会随 Activity 重建，所以由 `RotationService.onDisplayChanged()` 投递一次
-  `ACTION_REFRESH_DISPLAY`，只重建文案（标题、正文、RemoteViews 的无障碍描述、通知通道名称），
-  **不重跑 `applyState`** —— 方向锁定与悬浮窗保持原样，屏幕不会闪一下。
-- **服务没在跑时**：只更新「已经存在」的通知通道文案，绝不为了刷文案把服务拉起来，也不新建通道。
+应用内不提供语言选项：界面语言**始终跟随系统**，系统语言没有对应翻译时由 Android
+资源解析自动回落到默认的 `values/`（英文）。
 
 ### 实现要点
 
-- `DisplayContext` 是唯一入口：`wrap(base)` 给 Activity（uiMode + locale），
-  `wrapLocale(base)` 给 Service / Tile / Toast（只 locale）。后者故意不碰 uiMode，
-  否则通知的 accent 色会跟着应用内主题漂移。
+- 不覆盖 `Configuration` 的 locale：界面、通知、磁贴与系统级入口都按系统语言解析。
+- `DisplayContext` 只负责外观（uiMode）：`wrap(base)` 给 Activity 包一层主题，不碰语言。
+  故意不让 Service 走主题包装，否则通知的 accent 色会跟着应用内主题漂移。
 - 返回的 Context **没有主题**，只能取字符串与颜色；布局必须继续用 `Activity.layoutInflater`。
-- 服务里所有用户可见文案走 `uiContext`（`DisplayContext.wrapLocale` 的结果），不能用 `this.getString`：
-  Service 的 base context 在 attach 时就定死了，切语言不会重建它。
+- 服务里所有用户可见文案走 `uiContext`（`applicationContext`）。系统语言切换时服务收到
+  `onConfigurationChanged`，只有 locale 列表变化才重建通知通道名称、通知文案与磁贴，
+  **不重跑 `applyState`** —— 方向锁定与悬浮窗保持原样，屏幕不会闪一下。
 - 通知通道用同 id 重建来更新 name/description（重要性只能降不能升，也不影响用户改过的音效/震动）。
-- `RemoteViews` 布局里的 `android:contentDescription` 由宿主进程按**系统语言**解析，
-  应用内语言管不到，所以代码里用 `setContentDescription` 显式覆盖。
 
 ### 新增一个语种
 
-1. 复制 `res/values-zh/strings.xml` 到 `res/values-xx/strings.xml` 并翻译。
-2. `AppLanguage` 加一项枚举（`key` 落盘标识 + `Locale`）。
-3. `SettingsSheet.languageSegments()` 与 `dialog_settings_sheet.xml` 的语言段加一段。
+复制 `res/values-zh/strings.xml` 到 `res/values-xx/strings.xml` 并翻译即可；
+系统语言匹配该语种时自动生效，无需在代码或设置面板里登记。
 
 ## 构建
 
@@ -276,16 +264,15 @@
 - **前台服务的「先提升再决定去留」不变量（Android 16 / ColorOS 16 实测崩溃）**：`startForegroundService()`
   之后，系统的 `fgRequired` 只认服务自己在 `onStartCommand()` 里调用的 `startForeground()`。两条路会让它落空并抛
   `ForegroundServiceDidNotStartInTimeException`：① `onStartCommand` 里在 `startForeground()` 之前就 `return/release`
-  （旧代码的 `ACTION_REFRESH_DISPLAY` 分支与「无事可做」分支）；② 服务还没执行到 `startForeground()`，外部就
+  （旧代码里「只刷文案」的分支与「无事可做」分支）；② 服务还没执行到 `startForeground()`，外部就
   `stopService()`（连点两张方向卡、刚开控制条又立刻关掉/切自动）。现在 `onStartCommand` 入口无条件 `promote()`；
   外部停止一律走 `stopOrFinishInService()`：`pendingStarts > 0` 时把「停」也作为一次启动排进同一队列，由服务
   `promote()` → `release(startId)` 自己退出，`stopSelf` 一律带 `startId`，不抢拆队列里更新的启动请求。
 - 磁贴的选择窗是 Activity：**锁屏状态下系统会拦截后台启动 Activity**，此时磁贴点了不会有窗口，
   服务端会退回「循环切换」这条老路径；解锁后再点即恢复正常。
 - Android 12+ 对后台启动前台服务有限制，本工具的方向切换由用户在前台或通知栏主动触发。
-- **桌面名称不跟随应用内语言**：`android:label` 由 PackageManager 按系统语言解析，所以在中文系统里
-  应用内选 English，图标名仍是「屏幕旋转」；反之英文系统里图标名是 `Screen Rotation`。
-- **系统设置里没有本应用的「应用语言」入口**：应用内切换走的是自定义 `Configuration` 覆盖
-  （零依赖），没有接 `LocaleManager` / `localeConfig`。这是刻意的取舍，换来 API 31–32 行为一致、
-  且通知与磁贴文案能跟着应用内语言走。
+- **界面、通知、磁贴与桌面名称统一跟随系统语言**：中文系统显示「屏幕旋转」与中文文案，
+  其他系统语言回落到英文默认资源；系统语言切换后界面重建，服务与磁贴文案随之刷新。
+- **应用内没有语言选项**：不接 `LocaleManager` / `localeConfig`，也不覆盖 `Configuration` 的 locale，
+  API 31–32 行为一致，设置面板只保留外观选项。
 - `values-zh` 会被繁体（zh-TW / zh-HK）设备命中而显示简体；将来加 `values-zh-rTW` 即自然分离。

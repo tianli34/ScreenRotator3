@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     简体中文。默认语言是英文（values/），这里是中文的全部文案。
-    新增语种：复制本文件到 values-xx/，在 AppLanguage 里加一项，设置面板的语言段加一段。
+    界面语言始终跟随系统：系统语言为中文时命中本文件，其余系统语言回落到 values/（英文）。
+    新增语种：复制本文件到 values-xx/ 并翻译即可，无需在代码里登记。
 -->
 <resources>
     <!-- 应用名称（app_name）与顶部标题（app_title）按渠道定义：见 src/play 与 src/yingyongbao -->
@@ -12,15 +13,10 @@
 
     <string name="section_shortcuts">快捷入口</string>
     <string name="section_appearance">外观</string>
-    <string name="section_language">语言</string>
 
     <string name="theme_system">跟随系统</string>
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
-
-    <!-- 语言选项用各自的写法展示自己，不随界面语言翻译 -->
-    <string name="language_en" translatable="false">English</string>
-    <string name="language_zh" translatable="false">简体中文</string>
 
     <string name="mode_auto">自动</string>
     <string name="mode_portrait">竖屏</string>

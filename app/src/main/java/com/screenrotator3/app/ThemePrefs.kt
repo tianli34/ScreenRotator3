@@ -35,5 +35,4 @@ object ThemePrefs {
     }
 }
 
-// 覆盖 uiMode 的逻辑搬到了 DisplayContext：那里同时写 uiMode 与 locale，
-// 并且被 Activity 与 Service 共用，避免两套包装各改一半。
+// 覆盖 uiMode 的逻辑搬到了 DisplayContext：那里只写外观位，语言始终跟随系统。

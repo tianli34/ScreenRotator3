@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.provider.Settings
 import android.util.Log
 import android.widget.RemoteViews
@@ -32,10 +33,13 @@ class RotationService : Service() {
     /**
      * 用户可见文案统一走这个 Context。
      *
-     * 不能用 this.getString：Service 的 base context 在 attach 时就定死了，
-     * 应用内切语言不会重建服务（重建等于把悬浮窗拆了重挂），this.resources 永远是旧语言。
+     * 界面语言跟随系统：系统语言切换时 applicationContext 的资源会随配置更新，
+     * 通知、通道与磁贴文案再由 [onConfigurationChanged] 重建。
      */
-    private lateinit var uiContext: Context
+    private val uiContext: Context get() = applicationContext
+
+    /** 上次看到的系统语言列表，用来区分「系统语言变了」与普通的旋转/深浅色变化。 */
+    private var lastLocales = ""
 
     private var currentMode = RotationMode.AUTO
     private var ballEnabled = false
@@ -54,8 +58,7 @@ class RotationService : Service() {
         super.onCreate()
         running = true
         instance = this
-        // applicationContext 未经任何包装，是干净 base；语言由 DisplayContext 重新算
-        uiContext = DisplayContext.wrapLocale(applicationContext)
+        lastLocales = resources.configuration.locales.toLanguageTags()
         overlay = OverlayController(this)
         ball = FloatingBallController(this) { mode ->
             // 领号必须在点击当下（收起动画之前）：动画结束后若已有更新选择生效，这次提交会过期被丢弃
@@ -66,11 +69,23 @@ class RotationService : Service() {
         createChannel()
     }
 
+    /**
+     * 系统语言切换后重建文案：通知标题/正文、控制条按钮的无障碍描述、通知通道名称与磁贴。
+     * 只在语言列表变化时触发；旋转、深浅色等其它配置变化直接忽略。
+     * 不碰 [applyState] —— 方向锁定与悬浮窗保持原样，屏幕不该闪一下。
+     */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val locales = newConfig.locales.toLanguageTags()
+        if (locales == lastLocales) return
+        lastLocales = locales
+        refreshDisplay()
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         latestStartId = startId
         val trackedStart = intent?.getBooleanExtra(EXTRA_TRACKED_START, false) == true
-        val refreshOnly = intent?.action == ACTION_REFRESH_DISPLAY
-        val requested = if (!refreshOnly && intent?.hasExtra(EXTRA_MODE) == true) {
+        val requested = if (intent?.hasExtra(EXTRA_MODE) == true) {
             RotationMode.fromKey(intent.getStringExtra(EXTRA_MODE))
         } else {
             RotationPrefs.load(this)
@@ -84,12 +99,8 @@ class RotationService : Service() {
 
         // 方向命令先过顺序门：带序号（快捷方式/磁贴/悬浮球/面板/主界面）的沿用点击时领的号；
         // 通知栏 PendingIntent 无法携带点击时刻，按到达服务这一刻补号。
-        val seq = if (refreshOnly) {
-            0L
-        } else {
-            intent?.getLongExtra(EXTRA_SEQ, 0L)?.takeIf { it > 0 } ?: ModeOrder.issue(this)
-        }
-        val accepted = refreshOnly || ModeOrder.accept(seq)
+        val seq = intent?.getLongExtra(EXTRA_SEQ, 0L)?.takeIf { it > 0 } ?: ModeOrder.issue(this)
+        val accepted = ModeOrder.accept(seq)
 
         // 第一件事永远是调用 startForeground（提升为前台服务），所有分支（包括「只刷文案」、
         // 「过期命令」和「马上退出」）都躲不开。
@@ -99,17 +110,6 @@ class RotationService : Service() {
         promote(if (accepted) requested else RotationPrefs.load(this))
         if (trackedStart) {
             pendingStarts.getAndUpdate { if (it > 0) it - 1 else 0 }
-        }
-
-        // 语言变化后只重建文案，绝不重跑 applyState（应用状态逻辑，那会重挂一次悬浮窗，
-        // 甚至把刚释放的方向又锁回去）。必须放在下面「该不该退出」的判断之前。
-        if (refreshOnly) {
-            if (!shouldStayRunning()) {
-                release(startId)
-                return START_NOT_STICKY
-            }
-            refreshDisplay()
-            return START_NOT_STICKY
         }
 
         // 晚到的旧命令：方向/开关已经由更新的请求决定，不再改动任何状态
@@ -314,18 +314,11 @@ class RotationService : Service() {
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification)
     }
 
-    /** 服务此刻还该不该活着：三种常驻理由（锁方向 / 悬浮球 / 控制条）都不成立就该退出。 */
-    private fun shouldStayRunning(): Boolean =
-        !RotationPrefs.load(this).isAuto ||
-            FloatingBallPrefs.isEnabled(this) ||
-            NotificationBarPrefs.isEnabled(this)
-
     /**
-     * 应用内切语言后重建文案：通知标题/正文、控制条按钮的无障碍描述、通知通道名称。
+     * 系统语言变化后重建文案：通知标题/正文、控制条按钮的无障碍描述、通知通道名称。
      * 不碰 [applyState] —— 方向锁定与悬浮窗保持原样，屏幕不该闪一下。
      */
     private fun refreshDisplay() {
-        uiContext = DisplayContext.wrapLocale(applicationContext)
         updateChannelText()
         updateNotification()
         RotationTileService.requestRefresh(this)
@@ -434,8 +427,8 @@ class RotationService : Service() {
                 if (mode == current) R.drawable.bg_notif_slot_active else R.drawable.bg_notif_slot
             )
             views.setOnClickPendingIntent(viewId, modePendingIntent(mode))
-            // RemoteViews 布局里的 android:contentDescription 由宿主进程按「系统语言」解析，
-            // 应用内切语言管不到它；只有代码写进去的文本才跟随应用内语言。
+            // RemoteViews 布局里的 android:contentDescription 由宿主进程按当前系统语言解析；
+            // 系统语言变化时这里也会随通知重建一起刷新。
             views.setContentDescription(viewId, uiContext.getString(mode.labelRes))
         }
 
@@ -478,9 +471,6 @@ class RotationService : Service() {
         const val ACTION_STATE_CHANGED = "com.screenrotator3.app.action.STATE_CHANGED"
 
         private const val ACTION_SET_MODE = "com.screenrotator3.app.action.SET_MODE"
-
-        /** 应用内切语言后由界面投递：只刷新通知与通道文案，不重挂悬浮窗。 */
-        private const val ACTION_REFRESH_DISPLAY = "com.screenrotator3.app.action.REFRESH_DISPLAY"
 
         /** 方向请求的顺序号：调用方在用户点击那一刻领取，随 Intent 带进服务做新旧判定。 */
         const val EXTRA_SEQ = "extra_seq"
@@ -527,36 +517,6 @@ class RotationService : Service() {
          */
         fun setBallSuppressed(suppressed: Boolean) {
             instance?.applyBallSuppressed(suppressed)
-        }
-
-        /**
-         * 语言变化后同步常驻通知与通道文案。
-         *
-         * 服务没在跑时绝不为刷文案把它拉起来 —— 只更新「已经存在」的通道，也不新建通道，
-         * 免得从没开过控制条的用户在系统设置里凭空多出一条。
-         */
-        fun onDisplayChanged(context: Context) {
-            if (running) {
-                runCatching {
-                    // 已经在前台的服务再投递一次即可。不用 startForegroundService：
-                    // 对没在跑的服务用它会强制 5 秒内 startForeground，这里不需要冒那个险。
-                    context.startService(
-                        Intent(context, RotationService::class.java)
-                            .setAction(ACTION_REFRESH_DISPLAY)
-                    )
-                }
-                return
-            }
-            refreshChannelTextIfExists(context)
-        }
-
-        private fun refreshChannelTextIfExists(context: Context) {
-            val manager = context.getSystemService(NotificationManager::class.java)
-            val channel = manager.getNotificationChannel(CHANNEL_ID) ?: return
-            val ui = DisplayContext.wrapLocale(context.applicationContext)
-            channel.name = ui.getString(R.string.notify_channel_name)
-            channel.description = ui.getString(R.string.notify_channel_desc)
-            manager.createNotificationChannel(channel)
         }
 
         /** 切换到指定方向；[RotationMode.AUTO] 表示释放锁定。返回是否成功交给服务处理。 */

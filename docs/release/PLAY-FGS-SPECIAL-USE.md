@@ -72,7 +72,7 @@ swiping the app out of Recents (onTaskRemoved), or if the overlay permission is 
 1080×2400，73 秒，28 MB，无音轨，一条连续录屏（未剪辑、未拼接）。
 
 录制对象就是上架用的那个包：versionCode 2 / targetSdk 36，upload key 签名，先 `pm clear` 清到
-干净状态再录。应用内语言切到 English；系统级界面（通知栏、计算器）是中文——那段只需要看
+干净状态再录。录制时用当时版本的应用内语言切到 English（当前版本语言跟随系统，重录时请把系统语言切到 English）；系统级界面（通知栏、计算器）是中文——那段只需要看
 "通知还在、方向变了"，不影响判断。系统「显示触摸位置」开着，所以每次点击都有一枚小白点。
 
 | 时间 | 屏幕上的事 | 对应审核要点 |

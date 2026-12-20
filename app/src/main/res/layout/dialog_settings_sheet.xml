@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     主界面的唯一「菜单」：贴底弹出的设置面板。
-    面板只承担「方向按钮之外」的事——权限、三个系统级入口、外观和语言，
+    面板只承担「方向按钮之外」的事——权限、三个系统级入口和外观，
     所以主界面可以退回到一屏五个方向。
     整块面板任意位置都能向下拖动收起，但面板贴底且内容完整显示，不再向上抬升。
 -->
@@ -165,38 +165,6 @@
                     android:id="@+id/segDark"
                     style="@style/Widget.ScreenRotator.Segment"
                     android:text="@string/theme_dark" />
-            </LinearLayout>
-
-            <!-- 语言：与外观同一套选择器，只有英文和简体中文两项（不设「跟随系统」，
-                 默认值仅在首次启动时按系统语言定）。语言名用各自的写法展示自己，
-                 所以界面语言变了这两段仍然认得出哪一段是自己。 -->
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="8dp"
-                android:letterSpacing="0.08"
-                android:text="@string/section_language"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_segment_track"
-                android:orientation="horizontal"
-                android:padding="4dp">
-
-                <TextView
-                    android:id="@+id/segLangEn"
-                    style="@style/Widget.ScreenRotator.Segment"
-                    android:text="@string/language_en" />
-
-                <TextView
-                    android:id="@+id/segLangZh"
-                    style="@style/Widget.ScreenRotator.Segment"
-                    android:text="@string/language_zh" />
             </LinearLayout>
 
             <!-- 「关于」纯文本按钮：不带图标、版本号、箭头与外框。

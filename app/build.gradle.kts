@@ -5,19 +5,15 @@ val appVersionPropertiesFile = rootProject.file("version.properties")
 val appVersionProperties = Properties().apply {
     appVersionPropertiesFile.inputStream().use { load(it) }
 }
-// 构建时可用 -PversionCode=N（N 为正整数）临时覆盖 version.properties 中的 versionCode，
-// 只作用于本次构建产物，不写回文件；不传时仍取 version.properties。
+// 构建时可用 -PversionCode=N（N 为正整数）强制指定正式版产物的 versionCode，
+// 不自增、不改动 version.properties；只对正式版（release 且未传 -PpersonalBuild）生效。
 val versionCodeOverride = providers.gradleProperty("versionCode").orNull?.trim()?.takeIf { it.isNotEmpty() }
-val appVersionCode = if (versionCodeOverride != null) {
-    versionCodeOverride.toIntOrNull()?.takeIf { it > 0 }
-        ?: error("-PversionCode must be a positive integer, got '$versionCodeOverride'")
-} else {
-    appVersionProperties.getProperty("versionCode")?.trim()?.toIntOrNull()?.takeIf { it > 0 }
-        ?: error("version.properties must define a positive integer versionCode")
+val forcedVersionCode = versionCodeOverride?.let { raw ->
+    raw.toIntOrNull()?.takeIf { it > 0 }
+        ?: error("-PversionCode must be a positive integer, got '$raw'")
 }
-if (versionCodeOverride != null) {
-    logger.lifecycle("Version code overridden by -PversionCode: $appVersionCode")
-}
+val storedVersionCode = appVersionProperties.getProperty("versionCode")?.trim()?.toIntOrNull()?.takeIf { it > 0 }
+    ?: error("version.properties must define a positive integer versionCode")
 val appVersionName = appVersionProperties.getProperty("versionName")
     ?.takeIf { it.matches(Regex("\\d+\\.\\d+\\.\\d+\\.\\d+")) }
     ?: error("version.properties versionName must use MAJOR.MINOR.PATCH.BUILD (for example 1.0.2.9)")
@@ -83,7 +79,7 @@ android {
         // 目标方案只面向 Android 12（API 31）及以上
         minSdk = 31
         targetSdk = 36
-        versionCode = appVersionCode
+        versionCode = storedVersionCode
         versionName = nonFormalVersionName
     }
 
@@ -142,13 +138,15 @@ androidComponents {
     onVariants { variant ->
         // 正式版：APK/AAB 里的 versionName 就是三段版本号；非正式版沿用 defaultConfig 的完整版本号。
         val formalRelease = variant.buildType == "release" && personalVersionSuffix == null
+        val versionCodeNote = if (formalRelease && forcedVersionCode != null) " (versionCode forced: $forcedVersionCode)" else ""
         if (formalRelease) {
             variant.outputs.forEach { output ->
                 output.versionName.set(releaseVersionName)
+                forcedVersionCode?.let { output.versionCode.set(it) }
             }
         }
         logger.lifecycle(
-            "Variant ${variant.name} versionName: ${if (formalRelease) releaseVersionName else nonFormalVersionName}"
+            "Variant ${variant.name} versionName: ${if (formalRelease) releaseVersionName else nonFormalVersionName}$versionCodeNote"
         )
     }
 }

@@ -7,11 +7,23 @@ plugins {
 
 // Increment once per Gradle invocation that requests an Android build task.
 // This runs in the root project before app/build.gradle.kts reads version.properties.
+val personalBuildRequested = providers.gradleProperty("personalBuild").orNull
+    ?.let { !it.equals("false", ignoreCase = true) } ?: false
+
+fun requestsFormalRelease(taskName: String): Boolean {
+    if (personalBuildRequested) return false
+    val task = taskName.substringAfterLast(':')
+    if (task.endsWith("Debug")) return false
+    return task.endsWith("Release") || task == "build" || task == "assemble" || task == "bundle"
+}
+
 val buildRequested = gradle.startParameter.taskNames.any { requested ->
     val task = requested.substringAfterLast(':')
     task == "build" || task == "assemble" || task.startsWith("assemble") ||
         task == "bundle" || task.startsWith("bundle")
 }
+val formalReleaseRequested = gradle.startParameter.taskNames.any(::requestsFormalRelease)
+
 if (buildRequested) {
     val versionFile = rootProject.file("version.properties")
     val properties = Properties().apply { versionFile.inputStream().use { load(it) } }
@@ -28,12 +40,36 @@ if (buildRequested) {
     } else {
         "$major.$minor.${patch + 1}.0"
     }
-    val versionCode = properties.getProperty("versionCode").toIntOrNull()
-        ?: error("version.properties must define an integer versionCode")
+    val storedVersionCode = properties.getProperty("versionCode")?.trim()?.toIntOrNull()?.takeIf { it > 0 }
+        ?: error("version.properties must define a positive integer versionCode")
+    // -PversionCode=N（N 为正整数）：只对正式版构建生效，强制本次产物 versionCode，
+    // 不自增、不改动 version.properties 里的值；非正式版（debug / -PpersonalBuild）忽略该参数。
+    val forcedVersionCode = providers.gradleProperty("versionCode").orNull?.trim()?.takeIf { it.isNotEmpty() }
+        ?.let { raw ->
+            raw.toIntOrNull()?.takeIf { it > 0 }
+                ?: error("-PversionCode must be a positive integer, got '$raw'")
+        }
+    val fileVersionCode: Int
+    val message: String
+    when {
+        formalReleaseRequested && forcedVersionCode != null -> {
+            fileVersionCode = storedVersionCode
+            message = "Build version advanced to $nextName (versionCode forced to $forcedVersionCode by -PversionCode; file unchanged)."
+        }
+        formalReleaseRequested -> {
+            fileVersionCode = storedVersionCode + 1
+            message = "Build version advanced to $nextName (versionCode $storedVersionCode -> $fileVersionCode)."
+        }
+        else -> {
+            fileVersionCode = storedVersionCode
+            message = "Build version advanced to $nextName (versionCode $storedVersionCode unchanged; not a formal release build)."
+        }
+    }
     properties.setProperty("versionName", nextName)
     versionFile.writeText(
         "# One global sequence shared by all distribution channels using this applicationId.\n" +
-            "versionName=$nextName\nversionCode=$versionCode\n"
+            "versionName=$nextName\n" +
+            "versionCode=$fileVersionCode\n"
     )
-    logger.lifecycle("Build version advanced to $nextName (versionCode $versionCode unchanged).")
+    logger.lifecycle(message)
 }

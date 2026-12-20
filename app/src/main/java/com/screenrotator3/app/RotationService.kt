@@ -229,6 +229,8 @@ class RotationService : Service() {
     private fun release(startId: Int = latestStartId) {
         Log.i(TAG, "释放方向锁定：当前 ${currentMode.key}")
         RotationPrefs.save(this, RotationMode.AUTO)
+        // 划卡即释放：悬浮球开关也一并复位为关，避免重开应用后开关仍显示「开」却没有球
+        FloatingBallPrefs.setEnabled(this, false)
         RotationRuntime.onReleased()
         overlay.detach()
         ball.detach()

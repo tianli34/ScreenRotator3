@@ -61,7 +61,8 @@
 
     <string name="toast_permission_required">请先授予「显示在其他应用上层」权限</string>
     <string name="toast_overlay_find_in_list">若跳到应用列表，请选择「%1$s」并打开开关</string>
-    <string name="toast_tile_added">已请求添加磁贴，请在控制中心确认</string>
+    <string name="toast_tile_added">已添加到控制中心</string>
+    <string name="toast_tile_already_added">磁贴已在控制中心</string>
     <string name="toast_tile_unavailable">当前系统不支持一键添加，请到控制中心编辑磁贴</string>
     <string name="toast_ball_needs_permission">悬浮球同样需要悬浮窗权限</string>
     <string name="toast_notification_denied">未允许通知，控制条不会出现；随时可以再打开这个开关</string>

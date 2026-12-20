@@ -719,14 +719,14 @@ class MainActivity : Activity(), SettingsSheet.Host {
                 Icon.createWithResource(this, R.drawable.ic_tile_service),
                 mainExecutor
             ) { result ->
-                val added = result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ||
-                    result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED
-                val message = if (added) {
-                    R.string.toast_tile_added
-                } else {
-                    R.string.toast_tile_unavailable
+                // 用户拒绝 / 取消（或拒绝次数用尽被系统自动拒绝）时保持安静，不打扰用户；
+                // 回调返回 ADDED / ALREADY_ADDED 时磁贴已在控制中心，直接给结果反馈即可。
+                when (result) {
+                    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ->
+                        showTileToast(R.string.toast_tile_added)
+                    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED ->
+                        showTileToast(R.string.toast_tile_already_added)
                 }
-                showTileToast(message)
             }
         }.onFailure {
             Toast.makeText(this, R.string.toast_tile_unavailable, Toast.LENGTH_LONG).show()

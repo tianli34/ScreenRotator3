@@ -61,7 +61,8 @@
 
     <string name="toast_permission_required">Grant the display over other apps permission first</string>
     <string name="toast_overlay_find_in_list">If you land on the app list, pick %1$s and turn on the switch</string>
-    <string name="toast_tile_added">Tile requested, confirm it in Control Center</string>
+    <string name="toast_tile_added">Added to Control Center</string>
+    <string name="toast_tile_already_added">Tile is already in Control Center</string>
     <string name="toast_tile_unavailable">This system cannot add it here, edit tiles in Control Center</string>
     <string name="toast_ball_needs_permission">The floating ball needs the overlay permission too</string>
     <string name="toast_notification_denied">Notifications not allowed, the bar will not appear, you can retry anytime</string>

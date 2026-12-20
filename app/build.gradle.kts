@@ -5,8 +5,19 @@ val appVersionPropertiesFile = rootProject.file("version.properties")
 val appVersionProperties = Properties().apply {
     appVersionPropertiesFile.inputStream().use { load(it) }
 }
-val appVersionCode = appVersionProperties.getProperty("versionCode").toIntOrNull()
-    ?: error("version.properties must define an integer versionCode")
+// 构建时可用 -PversionCode=N（N 为正整数）临时覆盖 version.properties 中的 versionCode，
+// 只作用于本次构建产物，不写回文件；不传时仍取 version.properties。
+val versionCodeOverride = providers.gradleProperty("versionCode").orNull?.trim()?.takeIf { it.isNotEmpty() }
+val appVersionCode = if (versionCodeOverride != null) {
+    versionCodeOverride.toIntOrNull()?.takeIf { it > 0 }
+        ?: error("-PversionCode must be a positive integer, got '$versionCodeOverride'")
+} else {
+    appVersionProperties.getProperty("versionCode")?.trim()?.toIntOrNull()?.takeIf { it > 0 }
+        ?: error("version.properties must define a positive integer versionCode")
+}
+if (versionCodeOverride != null) {
+    logger.lifecycle("Version code overridden by -PversionCode: $appVersionCode")
+}
 val appVersionName = appVersionProperties.getProperty("versionName")
     ?.takeIf { it.matches(Regex("\\d+\\.\\d+\\.\\d+\\.\\d+")) }
     ?: error("version.properties versionName must use MAJOR.MINOR.PATCH.BUILD (for example 1.0.2.9)")

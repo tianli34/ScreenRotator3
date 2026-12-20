@@ -70,7 +70,6 @@
     <string name="toast_ball_needs_permission">悬浮球同样需要悬浮窗权限</string>
     <string name="toast_notification_denied">未允许通知，控制条不会出现；随时可以再打开这个开关</string>
     <string name="toast_notification_blocked">系统已不再弹出授权窗口，请在本应用的通知设置里允许通知</string>
-    <string name="toast_shortcut_switched">已切换为%1$s</string>
 
     <string name="notify_channel_name">屏幕方向控制</string>
     <string name="notify_channel_desc">锁定时常驻，提供五个方向的快捷切换</string>

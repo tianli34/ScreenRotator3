@@ -5,14 +5,12 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
-import android.widget.Toast
 
 /**
  * 桌面图标快捷方式的中转 Activity：无内容、透明主题，点快捷方式后直接切换方向，不打开主界面。
  *
  * Android 的静态快捷方式只能指向一个 Activity（见 `res/xml/shortcuts.xml`），所以用一个
- * 不绘制任何界面的透明 Activity 承接点击：落盘并拉起服务后立即 `finish()`，用一条 Toast
- * 确认方向。它与 `TileMenuActivity` 一样不留最近任务、不占主界面任务栈。
+ * 不绘制任何界面的透明 Activity 承接点击：落盘并拉起服务后立即 `finish()`，不弹提示。
  *
  * 三种情况不能静默完成，把原来的快捷方式 intent 转交 [MainActivity] 走现有流程：
  * - 应用宝渠道首次启动尚未同意隐私政策：必须先弹出隐私征询弹窗；
@@ -78,10 +76,6 @@ class ShortcutActionActivity : Activity() {
             forwardToMain(mode, seq)
             return
         }
-
-        val ui = DisplayContext.wrapLocale(this)
-        val text = ui.getString(R.string.toast_shortcut_switched, ui.getString(mode.labelRes))
-        Toast.makeText(ui, text, Toast.LENGTH_SHORT).show()
         finish()
     }
 

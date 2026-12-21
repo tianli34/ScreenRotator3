@@ -118,16 +118,8 @@
          the app name, body is prefilled with guiding questions plus app version, device and OS version -->
     <string name="email_us_title">Email us</string>
     <string name="email_subject">%1$s feedback</string>
-    <string name="email_body">Hi, I have some feedback:
-
-1. What went wrong, or what feature would you like to see?
-2. Where did it happen (main screen / notification bar / floating ball / Quick Settings tile)?
-3. Can you reproduce it? What are the steps?
-
-— Please keep the details below, they help us look into it —
-App: %1$s %2$s
-Device: %3$s
-System: %4$s</string>
+    <!-- Explicit \n: bare newlines in XML are collapsed to spaces by the resource compiler -->
+    <string name="email_body">Hi, I have some feedback:\n\n1. What went wrong, or what feature would you like to see?\n2. Where did it happen (main screen / notification bar / floating ball / Quick Settings tile)?\n3. Can you reproduce it? What are the steps?\n\n— Please keep the details below, they help us look into it —\nApp: %1$s %2$s\nDevice: %3$s\nSystem: %4$s</string>
     <string name="email_no_app">No email app found. Address copied: %1$s</string>
 
     <!-- Current app version: About row subtitle and About dialog -->

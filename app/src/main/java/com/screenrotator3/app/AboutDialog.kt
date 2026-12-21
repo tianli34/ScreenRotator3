@@ -101,10 +101,13 @@ class AboutDialog(private val activity: Activity) {
             deviceName(),
             androidVersion()
         )
-        val uri = Uri.parse("mailto:$CONTACT_EMAIL").buildUpon()
-            .appendQueryParameter("subject", subject)
-            .appendQueryParameter("body", body)
-            .build()
+        // 手工拼 mailto URI：对不透明 URI 调 appendQueryParameter 会弄丢收件人，
+        // 这里显式拼成 mailto:收件人?subject=...&body=... 并逐段百分号编码。
+        val uri = Uri.parse(
+            "mailto:${Uri.encode(CONTACT_EMAIL)}" +
+                "?subject=${Uri.encode(subject)}" +
+                "&body=${Uri.encode(body)}"
+        )
         try {
             activity.startActivity(Intent(Intent.ACTION_SENDTO, uri))
         } catch (_: ActivityNotFoundException) {

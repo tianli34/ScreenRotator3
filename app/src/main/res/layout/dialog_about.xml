@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    菜单「关于」弹窗：应用名、「给我们发邮件」、隐私政策入口、关闭按钮，版本号收尾。
+    菜单「关于」弹窗：应用名、「给我们发邮件」、隐私政策入口、版本号，最后是关闭按钮。
     - 应用名取 @string/app_name（按渠道定义，与隐私政策正文里的称呼一致）；
-    - 版本号由代码从 PackageManager 读取 versionName 填入（AppInfo.displayVersionName），排在弹窗最末；
+    - 版本号由代码从 PackageManager 读取 versionName 填入（AppInfo.displayVersionName），紧挨关闭按钮之前；
     - 「隐私政策」行打开 PrivacyDialog 的 review 模式看全文：
       主界面 → 菜单 → 关于 → 隐私政策，共 3 次点击（商店要求 ≤4 次可达）。
 -->
@@ -39,11 +39,20 @@
         android:layout_marginTop="-8dp"
         android:text="@string/privacy_row_title" />
 
+    <!-- 版本号：排在关闭按钮之前，小字弱化，与上方按钮左对齐 -->
+    <TextView
+        android:id="@+id/tvAboutVersion"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="-6dp"
+        android:textColor="@color/text_tertiary"
+        android:textSize="12sp" />
+
     <TextView
         android:id="@+id/btnAboutClose"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="12dp"
         android:background="@drawable/bg_row"
         android:fontFamily="sans-serif-medium"
         android:gravity="center"
@@ -51,14 +60,4 @@
         android:text="@string/privacy_reopen_close"
         android:textColor="@color/text_secondary"
         android:textSize="14sp" />
-
-    <!-- 版本号排最后：小字弱化，只作为脚注 -->
-    <TextView
-        android:id="@+id/tvAboutVersion"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:gravity="center"
-        android:textColor="@color/text_tertiary"
-        android:textSize="12sp" />
 </LinearLayout>

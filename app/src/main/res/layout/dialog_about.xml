@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    菜单「关于」弹窗：应用名、版本号与隐私政策入口。
+    菜单「关于」弹窗：应用名、版本号、隐私政策入口与「给我们发邮件」。
     - 应用名取 @string/app_name（按渠道定义，与隐私政策正文里的称呼一致）；
     - 版本号由代码从 PackageManager 读取 versionName 填入（AppInfo.displayVersionName）；
     - 「隐私政策」行打开 PrivacyDialog 的 review 模式看全文：
@@ -40,11 +40,18 @@
         android:layout_marginTop="14dp"
         android:text="@string/privacy_row_title" />
 
+    <!-- 「给我们发邮件」纯文本按钮：与隐私政策同款，拉起系统邮件客户端 -->
+    <TextView
+        android:id="@+id/btnAboutEmail"
+        style="@style/Widget.ScreenRotator.TextButton"
+        android:layout_marginTop="-8dp"
+        android:text="@string/email_us_title" />
+
     <TextView
         android:id="@+id/btnAboutClose"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="18dp"
+        android:layout_marginTop="14dp"
         android:background="@drawable/bg_row"
         android:fontFamily="sans-serif-medium"
         android:gravity="center"

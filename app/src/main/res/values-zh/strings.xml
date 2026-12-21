@@ -114,6 +114,11 @@
     <!-- 设置面板「关于」行：点开是含版本号与隐私政策入口的关于弹窗 -->
     <string name="about_row_title">关于</string>
 
+    <!-- 关于弹窗里的「给我们发邮件」入口：收件人与隐私政策一致，主题带应用名与版本号 -->
+    <string name="email_us_title">给我们发邮件</string>
+    <string name="email_subject">%1$s %2$s 反馈</string>
+    <string name="email_no_app">未找到邮件应用，邮箱地址已复制：%1$s</string>
+
     <!-- 当前版本号：「关于」行副标题与关于弹窗里都显示 -->
     <string name="version_label">版本 %1$s</string>
 

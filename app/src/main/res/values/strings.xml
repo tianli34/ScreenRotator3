@@ -114,6 +114,11 @@
     <!-- Settings sheet row "About": opens the About dialog holding version + privacy entry -->
     <string name="about_row_title">About</string>
 
+    <!-- "Email us" entry in the About dialog: same address as in the privacy policy, subject carries app name + version -->
+    <string name="email_us_title">Email us</string>
+    <string name="email_subject">%1$s %2$s feedback</string>
+    <string name="email_no_app">No email app found. Address copied: %1$s</string>
+
     <!-- Current app version: About row subtitle and About dialog -->
     <string name="version_label">Version %1$s</string>
 

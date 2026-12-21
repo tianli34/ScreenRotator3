@@ -79,7 +79,7 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- 42dp 圆底 + 48dp 触摸区：这是整屏唯一的入口，点击区按规范给足 -->
+            <!-- 48dp 触摸区：这是整屏唯一的入口，点击区按规范给足；不再画圆底 -->
             <FrameLayout
                 android:layout_width="48dp"
                 android:layout_height="48dp"
@@ -89,7 +89,7 @@
                     android:id="@+id/btnMenu"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
-                    android:background="@drawable/bg_circle_surface"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/menu_open"
                     android:padding="13dp"
                     android:scaleType="fitCenter"

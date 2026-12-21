@@ -18,15 +18,16 @@
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
 
-    <string name="mode_auto">自动</string>
+    <!-- 这一档是「释放锁定、交还系统决定」，不叫「自动」，避免被读成系统自动旋转开关 -->
+    <string name="mode_auto">跟随系统</string>
     <string name="mode_portrait">竖屏</string>
     <string name="mode_landscape">横屏</string>
     <string name="mode_reverse_portrait">反向竖屏</string>
     <string name="mode_reverse_landscape">反向横屏</string>
 
-    <string name="tagline_auto_wide">释放锁定，方向随手机姿态变化</string>
-    <!-- 横屏时「自动」变成一列窄卡，说明只能放两行 -->
-    <string name="tagline_auto_tall">释放锁定，跟随手机姿态</string>
+    <string name="tagline_auto_wide">释放锁定，交还系统决定</string>
+    <!-- 横屏时「跟随系统」变成一列窄卡，说明只能放两行 -->
+    <string name="tagline_auto_tall">释放锁定，交还系统</string>
 
     <string name="status_auto">跟随系统</string>
     <string name="status_locked">%1$s · 已锁定</string>

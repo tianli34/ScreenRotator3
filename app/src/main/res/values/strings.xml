@@ -17,15 +17,16 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
 
-    <string name="mode_auto">Auto</string>
+    <!-- This mode releases the lock and hands the decision back to the system -->
+    <string name="mode_auto">Follow system</string>
     <string name="mode_portrait">Portrait</string>
     <string name="mode_landscape">Landscape</string>
     <string name="mode_reverse_portrait">Reverse portrait</string>
     <string name="mode_reverse_landscape">Reverse landscape</string>
 
-    <string name="tagline_auto_wide">Lock released, follows how you hold it</string>
-    <!-- Landscape turns Auto into a tall column, two lines at most -->
-    <string name="tagline_auto_tall">Release the lock</string>
+    <string name="tagline_auto_wide">Lock released, system decides</string>
+    <!-- Landscape turns it into a tall column, two lines at most -->
+    <string name="tagline_auto_tall">Release lock, system decides</string>
 
     <string name="status_auto">Following system</string>
     <string name="status_locked">%1$s · Locked</string>

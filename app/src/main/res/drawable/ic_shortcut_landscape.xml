@@ -6,7 +6,7 @@
     android:viewportWidth="48"
     android:viewportHeight="48">
     <path
-        android:fillColor="#FF4C6FFF"
+        android:fillColor="#FF5C5CFF"
         android:pathData="M24,24 m-24,0 a24,24 0 1 1 48,0 a24,24 0 1 1 -48,0" />
     <group
         android:scaleX="1.5"

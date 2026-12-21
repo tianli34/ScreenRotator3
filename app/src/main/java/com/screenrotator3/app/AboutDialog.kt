@@ -11,11 +11,13 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
+import android.os.Build
 import android.view.Gravity
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.core.view.WindowCompat
 import com.screenrotator3.app.databinding.DialogAboutBinding
+import java.util.Locale
 
 /**
  * 菜单「关于」弹窗：应用名、版本号、隐私政策入口与「给我们发邮件」。
@@ -84,18 +86,24 @@ class AboutDialog(private val activity: Activity) {
     }
 
     /**
-     * 拉起系统邮件客户端给开发者发邮件：带上收件人与主题（应用名 + 版本号），正文留给用户自己写。
+     * 拉起系统邮件客户端给开发者发邮件：主题只写应用名 + 反馈，正文预填几个引导问题和
+     * 应用版本、设备型号、Android 版本，用户只需补充自己的描述。
      * 应用本身不申请 INTERNET 权限，邮件完全由外部邮件客户端发送；没有邮件客户端时
      * 退化为复制邮箱地址并提示，避免点了没反应。
      */
     private fun sendEmail() {
-        val subject = activity.getString(
-            R.string.email_subject,
-            activity.getString(R.string.app_name),
-            AppInfo.displayVersionName(activity)
+        val appName = activity.getString(R.string.app_name)
+        val subject = activity.getString(R.string.email_subject, appName)
+        val body = activity.getString(
+            R.string.email_body,
+            appName,
+            AppInfo.displayVersionName(activity),
+            deviceName(),
+            androidVersion()
         )
         val uri = Uri.parse("mailto:$CONTACT_EMAIL").buildUpon()
             .appendQueryParameter("subject", subject)
+            .appendQueryParameter("body", body)
             .build()
         try {
             activity.startActivity(Intent(Intent.ACTION_SENDTO, uri))
@@ -111,6 +119,24 @@ class AboutDialog(private val activity: Activity) {
             ).show()
         }
     }
+
+    /** 厂商 + 型号，如「Xiaomi 23049RAD8C」；型号里已带厂商名时不重复拼接。 */
+    private fun deviceName(): String {
+        val manufacturer = Build.MANUFACTURER.orEmpty().trim().replaceFirstChar {
+            if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString()
+        }
+        val model = Build.MODEL.orEmpty().trim()
+        return when {
+            manufacturer.isEmpty() -> model
+            model.isEmpty() -> manufacturer
+            model.startsWith(manufacturer, ignoreCase = true) -> model
+            else -> "$manufacturer $model"
+        }
+    }
+
+    /** 如「Android 15 (API 35)」。 */
+    private fun androidVersion(): String =
+        "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
 
     fun dismiss() {
         dialog?.dismiss()

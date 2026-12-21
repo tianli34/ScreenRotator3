@@ -114,9 +114,20 @@
     <!-- Settings sheet row "About": opens the About dialog holding version + privacy entry -->
     <string name="about_row_title">About</string>
 
-    <!-- "Email us" entry in the About dialog: same address as in the privacy policy, subject carries app name + version -->
+    <!-- "Email us" entry in the About dialog: same address as in the privacy policy; subject has only
+         the app name, body is prefilled with guiding questions plus app version, device and OS version -->
     <string name="email_us_title">Email us</string>
-    <string name="email_subject">%1$s %2$s feedback</string>
+    <string name="email_subject">%1$s feedback</string>
+    <string name="email_body">Hi, I have some feedback:
+
+1. What went wrong, or what feature would you like to see?
+2. Where did it happen (main screen / notification bar / floating ball / Quick Settings tile)?
+3. Can you reproduce it? What are the steps?
+
+— Please keep the details below, they help us look into it —
+App: %1$s %2$s
+Device: %3$s
+System: %4$s</string>
     <string name="email_no_app">No email app found. Address copied: %1$s</string>
 
     <!-- Current app version: About row subtitle and About dialog -->

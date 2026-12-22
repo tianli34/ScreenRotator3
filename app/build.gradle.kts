@@ -1,10 +1,26 @@
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
+val channelNames = listOf("play", "huawei", "yingyongbao")
 val appVersionPropertiesFile = rootProject.file("version.properties")
 val appVersionProperties = Properties().apply {
     appVersionPropertiesFile.inputStream().use { load(it) }
 }
+
+fun channelVersionNameFromProps(channel: String): String {
+    val raw = appVersionProperties.getProperty("$channel.versionName")?.trim()
+        ?.takeIf { it.matches(Regex("\\d+\\.\\d+\\.\\d+\\.\\d+")) }
+        ?: error("version.properties $channel.versionName must use MAJOR.MINOR.PATCH.BUILD (for example 1.0.2.0)")
+    return raw
+}
+
+val channelVersionNames = channelNames.associateWith(::channelVersionNameFromProps)
+val channelVersionCodes = channelNames.associateWith { channel ->
+    appVersionProperties.getProperty("$channel.versionCode")?.trim()?.toIntOrNull()?.takeIf { it > 0 }
+        ?: error("version.properties must define a positive integer $channel.versionCode")
+}
+val maxChannelVersionCode = channelVersionCodes.values.max()
+
 // 构建时可用 -PversionCode=N（N 为正整数）强制指定正式版产物的 versionCode，
 // 不自增、不改动 version.properties；只对正式版（release 且未传 -PpersonalBuild）生效。
 val versionCodeOverride = providers.gradleProperty("versionCode").orNull?.trim()?.takeIf { it.isNotEmpty() }
@@ -12,20 +28,11 @@ val forcedVersionCode = versionCodeOverride?.let { raw ->
     raw.toIntOrNull()?.takeIf { it > 0 }
         ?: error("-PversionCode must be a positive integer, got '$raw'")
 }
-val storedVersionCode = appVersionProperties.getProperty("versionCode")?.trim()?.toIntOrNull()?.takeIf { it > 0 }
-    ?: error("version.properties must define a positive integer versionCode")
-val appVersionName = appVersionProperties.getProperty("versionName")
-    ?.takeIf { it.matches(Regex("\\d+\\.\\d+\\.\\d+\\.\\d+")) }
-    ?: error("version.properties versionName must use MAJOR.MINOR.PATCH.BUILD (for example 1.0.2.9)")
 
 // 个人测试包：只有构建时显式传 -PpersonalBuild（或 -PpersonalBuild=true），才把分支短哈希拼到 versionName 末尾，
 // 方便在个人手机上区分各分支安装包；商店发布构建不要传这个参数。
 val personalBuildFlag = providers.gradleProperty("personalBuild").orNull
 val personalBuild = personalBuildFlag != null && !personalBuildFlag.equals("false", ignoreCase = true)
-
-// 正式版（release 且未传 -PpersonalBuild）写入 APK/AAB 的 versionName 只保留三段 MAJOR.MINOR.PATCH；
-// 非正式版（debug 或 -PpersonalBuild）保留完整的四段 MAJOR.MINOR.PATCH.BUILD（个人包再追加分支短哈希）。
-val releaseVersionName = appVersionName.split('.').take(3).joinToString(".")
 
 fun gitOutput(vararg args: String): String? = try {
     val process = ProcessBuilder(listOf("git") + args)
@@ -50,16 +57,6 @@ val personalVersionSuffix: String? = if (personalBuild) {
     null
 }
 
-val nonFormalVersionName = if (personalVersionSuffix != null) {
-    "$appVersionName-$personalVersionSuffix"
-} else {
-    appVersionName
-}
-
-if (personalVersionSuffix != null) {
-    logger.lifecycle("Personal build versionName: $nonFormalVersionName")
-}
-
 plugins {
     id("com.android.application")
 }
@@ -79,14 +76,18 @@ android {
         // 目标方案只面向 Android 12（API 31）及以上
         minSdk = 31
         targetSdk = 36
-        versionCode = storedVersionCode
-        versionName = nonFormalVersionName
+        versionCode = maxChannelVersionCode
+        versionName = channelVersionNames.getValue("play")
     }
 
-    // 分渠道构建：Play 保持原名称 Screen Rotation / 屏幕旋转，应用宝中文安装名与顶部标题均为「屏幕旋转」
+    // 分渠道构建，各渠道独立维护版本记录：
+    // Play / 华为保持原名称 Screen Rotation / 屏幕旋转，应用宝使用「屏幕旋转」
     flavorDimensions += "store"
     productFlavors {
         create("play") {
+            dimension = "store"
+        }
+        create("huawei") {
             dimension = "store"
         }
         create("yingyongbao") {
@@ -136,17 +137,32 @@ android {
 
 androidComponents {
     onVariants { variant ->
-        // 正式版：APK/AAB 里的 versionName 就是三段版本号；非正式版沿用 defaultConfig 的完整版本号。
+        val channel = variant.flavorName?.takeIf { it in channelNames }
+            ?: error("Variant ${variant.name} is not mapped to a version channel")
+        val channelVersionName = channelVersionNames.getValue(channel)
+        val channelVersionCode = channelVersionCodes.getValue(channel)
+        // 正式版（release 且未传 -PpersonalBuild）：versionName 只保留三段 MAJOR.MINOR.PATCH，versionCode 用本渠道值；
+        // 非正式版：写完整四段（个人包追加分支短哈希），versionCode 取各渠道最高值以避免本机跨渠道降级安装失败。
         val formalRelease = variant.buildType == "release" && personalVersionSuffix == null
-        val versionCodeNote = if (formalRelease && forcedVersionCode != null) " (versionCode forced: $forcedVersionCode)" else ""
-        if (formalRelease) {
-            variant.outputs.forEach { output ->
-                output.versionName.set(releaseVersionName)
-                forcedVersionCode?.let { output.versionCode.set(it) }
-            }
+        val releaseVersionName = channelVersionName.split('.').take(3).joinToString(".")
+        val nonFormalVersionName = if (personalVersionSuffix != null) {
+            "$channelVersionName-$personalVersionSuffix"
+        } else {
+            channelVersionName
         }
+        val outputVersionName = if (formalRelease) releaseVersionName else nonFormalVersionName
+        val outputVersionCode = if (formalRelease) {
+            forcedVersionCode ?: channelVersionCode
+        } else {
+            maxChannelVersionCode
+        }
+        variant.outputs.forEach { output ->
+            output.versionName.set(outputVersionName)
+            output.versionCode.set(outputVersionCode)
+        }
+        val versionCodeNote = if (formalRelease && forcedVersionCode != null) " (versionCode forced: $forcedVersionCode)" else ""
         logger.lifecycle(
-            "Variant ${variant.name} versionName: ${if (formalRelease) releaseVersionName else nonFormalVersionName}$versionCodeNote"
+            "Variant ${variant.name} [channel=$channel] versionName: $outputVersionName, versionCode: $outputVersionCode$versionCodeNote"
         )
     }
 }

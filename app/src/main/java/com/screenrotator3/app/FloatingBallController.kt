@@ -18,19 +18,26 @@ import android.view.animation.DecelerateInterpolator
 import kotlin.math.roundToInt
 
 /**
- * 悬浮球窗口管理：负责吸附、拖动、展开/收起时的内容矩形与位置，
- * 图形交给 [FloatingBallView]，触摸命中交给 [FloatingBallTouchView]。
+ * 悬浮球窗口管理：负责吸附、拖动、展开/收起时的内容矩形与位置。
+ * 图形绘制与触摸命中都在 [FloatingBallView] 里完成。
  *
- * 展开/收起用两个窗口：
- * - 绘制宿主窗口固定为面板大小（200dp），不可触摸，整个动画期间位置与尺寸都不变，
- *   只在窗口内平移/缩放内容矩形。`updateViewLayout` 的异步生效只影响窗口自身的
- *   位置和尺寸，内容不会再因为窗口没追上而被画到旧窗口左上角——也就是之前收起时
- *   「从左上方回落」的来源（同一帧里内容边长按新值绘制，但合成器还在用旧窗口矩形）。
- * - 触摸窗口透明、不绘制像素，稳定态尺寸贴合可见内容（球 54dp / 面板 200dp），
- *   透明区域不会挡住下层应用；动画期间关闭输入，结束后再启用。
+ * 两个窗口，都不设置 FLAG_NOT_TOUCHABLE：
+ * - 收起态小球窗口：54dp，稳定态窗口尺寸贴合可见小球，绘制与触摸都在这个窗口里，
+ *   周围透明区域不挡下层，也不受系统「触摸穿透上限」的透明度压制；
+ * - 展开态面板窗口：200dp，展开/收起动画期间窗口位置与尺寸固定不动，只在窗口内
+ *   平移/缩放内容矩形。`updateViewLayout` 的异步生效只影响窗口自身位置，内容不会再被画到
+ *   旧窗口左上角——也就是之前收起时「从左上方回落」的来源。
+ *
+ * 为什么不用 FLAG_NOT_TOUCHABLE：Android 12+ 会把「带 FLAG_NOT_TOUCHABLE 的
+ * TYPE_APPLICATION_OVERLAY 窗口」的 alpha 强制压到 InputManager 允许的遮挡上限
+ * （0.8），整颗球会被系统淡化，颜色比原设计浅一截。改成窗口本身可触摸，用稳定态
+ * 窗口尺寸贴合可见内容来避免挡下层；动画期间关闭 [FloatingBallView.inputEnabled]
+ * 吞掉输入，稳定态展开面板与之前的触摸层一样只在面板范围内接收触摸。
+ *
+ * 展开时先把面板窗口摆到面板矩形并画出与小球完全重合的一帧，等它真的出图后再隐藏
+ * 小球窗口并开始动画；收起结束时反向切回小球窗口，切换期间旧窗口多留一帧避免露底。
  *
  * 收起落点直接算成「已经贴好边」的球位，收缩和贴边一次走完，没有第二段。
- * 拖动吸边时才移动宿主窗口，宿主跟着手指走，内容相对宿主的位置同步更新。
  * 球的位置只信两个相对量：贴哪一边（[onLeft]）、纵向相对高度（[yRatio]），
  * 屏幕尺寸变化时按这两个量重算像素位置，球不会留在新屏幕外。
  */
@@ -46,13 +53,14 @@ class FloatingBallController(
         context.getSystemService(DisplayManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
 
-    /** 绘制宿主窗口参数（固定面板大小）。 */
-    private var params: WindowManager.LayoutParams? = null
-
-    /** 触摸窗口参数（跟随当前可见内容大小）。 */
-    private var touchParams: WindowManager.LayoutParams? = null
+    /** 收起态小球窗口（绘制 + 触摸）。 */
     private var ballView: FloatingBallView? = null
-    private var touchView: FloatingBallTouchView? = null
+    private var ballParams: WindowManager.LayoutParams? = null
+
+    /** 展开态面板窗口（绘制 + 触摸）；收起时整窗不可见（View.GONE）。 */
+    private var panelView: FloatingBallView? = null
+    private var panelParams: WindowManager.LayoutParams? = null
+
     private var frameAnimator: ValueAnimator? = null
 
     /** 内容（球或面板）当前在屏幕上的逻辑矩形，动画逐帧推进。 */
@@ -72,8 +80,11 @@ class FloatingBallController(
     private var knownWidth = 0
     private var knownHeight = 0
 
-    /** 收起播完后要执行的动作（选中方向 = 等收起播完再转屏）。动画被取消也会执行。 */
+    /** 收起播完后要执行的动作（选中方向 = 等收起播完再转屏）。 */
     private var afterCollapse: (() -> Unit)? = null
+
+    /** 状态切换序号：窗口首帧回调、动画结束等异步回调只在序号仍有效时生效。 */
+    private var opSeq = 0
 
     val isAttached: Boolean get() = ballView != null
 
@@ -91,6 +102,7 @@ class FloatingBallController(
     fun setMode(mode: RotationMode) {
         currentMode = mode
         ballView?.mode = mode
+        panelView?.mode = mode
     }
 
     fun attach(): Boolean {
@@ -101,95 +113,76 @@ class FloatingBallController(
         }
         val ball = restFrame()
         val host = panelFrameFor(ball.cx, ball.cy)
-        val p = WindowManager.LayoutParams(
-            host.size,
-            host.size,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            x = host.x
-            y = host.y
-        }
-        val tp = WindowManager.LayoutParams(
-            ball.size,
-            ball.size,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            x = ball.x
-            y = ball.y
+        val bp = overlayParams(ball)
+        val pp = overlayParams(host)
+
+        val bv = FloatingBallView(context).apply {
+            mode = currentMode
+            expanded = false
+            setContent(0, 0, ball.size, 0f)
+            callbacks = object : FloatingBallView.Callbacks {
+                override fun onTap() = expand()
+
+                override fun onDragBy(dx: Float, dy: Float) {
+                    dragging = true
+                    // 手指压过来就掐掉吸附动画，否则两处都在改坐标，球会被来回拽
+                    cancelFrameAnimation()
+                    dragBallBy(dx, dy)
+                }
+
+                override fun onDragEnd() {
+                    dragging = false
+                    snapToEdge()
+                }
+
+                override fun onSelect(mode: RotationMode) = Unit
+            }
         }
 
-        val view = FloatingBallView(context)
-        view.mode = currentMode
-        view.setContent(ball.x - host.x, ball.y - host.y, ball.size, 0f)
+        val pv = FloatingBallView(context).apply {
+            mode = currentMode
+            expanded = false
+            inputEnabled = false
+            setContent(0, 0, host.size, 1f)
+            // 收起态整窗不可见：不绘制、不接收触摸
+            visibility = View.GONE
+            callbacks = object : FloatingBallView.Callbacks {
+                override fun onTap() = Unit
 
-        val tv = FloatingBallTouchView(context)
-        tv.callbacks = object : FloatingBallTouchView.Callbacks {
-            override fun onTap() = expand()
+                override fun onDragBy(dx: Float, dy: Float) = Unit
 
-            override fun onDragBy(dx: Float, dy: Float) {
-                dragging = true
-                // 手指压过来就掐掉吸附动画，否则两处都在改坐标，球会被来回拽
-                cancelFrameAnimation()
-                val ball = contentFrame
-                val ballSize = context.dp(BALL_DP)
-                val b = windowManager.currentWindowMetrics.bounds
-                val nx = (ball.x + dx).roundToInt().coerceIn(0, (b.width() - ballSize).coerceAtLeast(0))
-                val ny = (ball.y + dy).roundToInt().coerceIn(0, (b.height() - ballSize).coerceAtLeast(0))
-                val moved = Frame(nx, ny, ballSize)
-                val movedHost = panelFrameFor(moved.cx, moved.cy)
-                contentFrame = moved
-                moveHost(movedHost)
-                moveTouch(moved)
-                ballView?.setContent(moved.x - movedHost.x, moved.y - movedHost.y, ballSize, 0f)
-            }
+                override fun onDragEnd() = Unit
 
-            override fun onDragEnd() {
-                dragging = false
-                snapToEdge()
-            }
-
-            override fun onSelect(mode: RotationMode) {
-                // 等收起动画播完再换方向：转屏会把屏幕尺寸换掉，收在半途就转，
-                // 动画剩下的每一帧都指向旧屏幕的坐标，看着就是乱飞。
-                // 领号发生在点击当下：动画收完前若已有更新选择生效，这次提交会因序号过期被丢弃。
-                val commit = this@FloatingBallController.onSelect(mode)
-                collapse(commit)
-            }
-
-            override fun onPressedChanged(mode: RotationMode?) {
-                ballView?.pressedMode = mode
+                override fun onSelect(mode: RotationMode) {
+                    // 等收起动画播完再换方向：转屏会把屏幕尺寸换掉，收在半途就转，
+                    // 动画剩下的每一帧都指向旧屏幕的坐标，看着就是乱飞。
+                    // 领号发生在点击当下：动画收完前若已有更新选择生效，这次提交会因序号过期被丢弃。
+                    val commit = this@FloatingBallController.onSelect(mode)
+                    collapse(commit)
+                }
             }
         }
 
         return try {
-            windowManager.addView(view, p)
-            windowManager.addView(tv, tp)
-            params = p
-            touchParams = tp
-            ballView = view
-            touchView = tv
+            windowManager.addView(bv, bp)
+            windowManager.addView(pv, pp)
+            ballView = bv
+            panelView = pv
+            ballParams = bp
+            panelParams = pp
             contentFrame = ball
+            expanded = false
+            opSeq = 0
             displayManager.registerDisplayListener(displayListener, handler)
             true
         } catch (t: Throwable) {
             Log.w(TAG, "添加悬浮球失败", t)
-            params = null
-            touchParams = null
             ballView = null
-            touchView = null
-            runCatching { windowManager.removeView(view) }
-            runCatching { windowManager.removeView(tv) }
+            panelView = null
+            ballParams = null
+            panelParams = null
+            runCatching { windowManager.removeView(bv) }
+            runCatching { windowManager.removeView(pv) }
             false
         }
     }
@@ -198,68 +191,111 @@ class FloatingBallController(
         handler.removeCallbacks(autoCollapse)
         // 窗口都要撤了，别再补一次「收起后转屏」
         afterCollapse = null
+        opSeq++
         cancelFrameAnimation()
-        val view = ballView ?: return
-        val tv = touchView
+        val bv = ballView ?: return
+        val pv = panelView
+        bv.onDrawn = null
+        pv?.onDrawn = null
         ballView = null
-        touchView = null
-        params = null
-        touchParams = null
+        panelView = null
+        ballParams = null
+        panelParams = null
         expanded = false
         dragging = false
         displayManager.unregisterDisplayListener(displayListener)
-        if (tv != null) {
-            runCatching { windowManager.removeView(tv) }
-                .onFailure { Log.w(TAG, "移除悬浮球触摸层失败", it) }
+        if (pv != null) {
+            runCatching { windowManager.removeView(pv) }
+                .onFailure { Log.w(TAG, "移除悬浮球面板失败", it) }
         }
-        runCatching { windowManager.removeView(view) }
+        runCatching { windowManager.removeView(bv) }
             .onFailure { Log.w(TAG, "移除悬浮球失败", it) }
     }
 
     private fun expand() {
-        val view = ballView ?: return
+        val pv = panelView ?: return
+        val pp = panelParams ?: return
         if (expanded) return
         expanded = true
-
-        // 面板以当前球心为中心展开，贴边时由 panelFrameFor 把整块面板推进屏幕内。
-        // 宿主窗口本来就是这块面板矩形，整个动画只改窗口内的内容矩形，窗口不动。
-        val current = contentFrame
-        val target = panelFrameFor(current.cx, current.cy)
-
-        view.pressedMode = null
-        touchView?.panelMode = true
-        touchView?.inputEnabled = false
-        // 触摸层提前摆到面板矩形，动画结束后输入打开时窗口位置早已生效
-        moveTouch(target)
-        animateTo(target, 1f, EXPAND_MS) {
-            touchView?.inputEnabled = true
-        }
-
+        val seq = ++opSeq
         handler.removeCallbacks(autoCollapse)
         handler.postDelayed(autoCollapse, AUTO_COLLAPSE_DELAY_MS)
+
+        // 面板以当前球心为中心展开，贴边时由 panelFrameFor 把整块面板推进屏幕内。
+        // 面板窗口固定为这块面板矩形，整个动画只改窗口内的内容矩形。
+        val from = contentFrame
+        val host = panelFrameFor(from.cx, from.cy)
+
+        pv.mode = currentMode
+        pv.expanded = true
+        pv.inputEnabled = false
+        pv.setContent(from.x - host.x, from.y - host.y, from.size, 0f)
+        if (setLayoutFrame(pp, host)) update(pv, pp)
+        pv.onDrawn = {
+            pv.onDrawn = null
+            pv.post {
+                if (seq != opSeq) return@post
+                // 面板窗口已经画出与小球的同位置首帧，可以藏掉小球窗口并开始动画
+                ballView?.let { bv ->
+                    bv.inputEnabled = false
+                    bv.expanded = false
+                    if (bv.visibility != View.GONE) bv.visibility = View.GONE
+                }
+                animateContent(from, host, 0f, 1f, EXPAND_MS) {
+                    if (seq == opSeq) pv.inputEnabled = true
+                }
+            }
+        }
+        if (pv.visibility != View.VISIBLE) pv.visibility = View.VISIBLE else pv.invalidate()
     }
 
     private fun collapse(after: (() -> Unit)? = null) {
-        val view = ballView ?: return
+        val pv = panelView ?: return
         if (!expanded) {
             after?.invoke()
             return
         }
         expanded = false
         handler.removeCallbacks(autoCollapse)
-        // 落点直接算成「已经贴好边」的球位；宿主窗口不动，内容一次收到球尺寸。
+        // 落点直接算成「已经贴好边」的球位；面板窗口不动，内容一次收到球尺寸。
         afterCollapse = after
+        val seq = ++opSeq
+        val from = contentFrame
         val target = restFrame()
 
-        view.pressedMode = null
-        touchView?.panelMode = false
-        touchView?.inputEnabled = false
-        // 触摸层提前摆到落点小球矩形，动画结束后输入打开时位置早已生效
-        moveTouch(target)
-        animateTo(target, 0f, COLLAPSE_MS) {
-            touchView?.inputEnabled = true
-            runAfterCollapse()
+        pv.expanded = false
+        pv.inputEnabled = false
+        animateContent(from, target, pv.fraction, 0f, COLLAPSE_MS) {
+            if (seq == opSeq) finishCollapse(seq, target)
         }
+    }
+
+    /** 收起动画播完：切回贴边小球窗口，隐藏面板窗口，再执行待提交动作。 */
+    private fun finishCollapse(seq: Int, rest: Frame) {
+        val bv = ballView ?: return
+        val bp = ballParams ?: return
+        val pv = panelView
+
+        contentFrame = rest
+        bv.mode = currentMode
+        bv.expanded = false
+        bv.inputEnabled = false
+        bv.setContent(0, 0, rest.size, 0f)
+        if (setLayoutFrame(bp, rest)) update(bv, bp)
+        bv.onDrawn = {
+            bv.onDrawn = null
+            bv.post {
+                if (seq != opSeq) return@post
+                pv?.let { p ->
+                    p.inputEnabled = false
+                    p.expanded = false
+                    if (p.visibility != View.GONE) p.visibility = View.GONE
+                }
+                bv.inputEnabled = true
+                runAfterCollapse()
+            }
+        }
+        if (bv.visibility != View.VISIBLE) bv.visibility = View.VISIBLE else bv.invalidate()
     }
 
     private fun runAfterCollapse() {
@@ -268,21 +304,35 @@ class FloatingBallController(
         action()
     }
 
+    /** 拖动小球窗口：窗口与内容一起走，内容始终居中，窗口滞后只表现为整颗球晚一帧。 */
+    private fun dragBallBy(dx: Float, dy: Float) {
+        val ball = contentFrame
+        val ballSize = context.dp(BALL_DP)
+        val b = windowManager.currentWindowMetrics.bounds
+        val nx = (ball.x + dx).roundToInt().coerceIn(0, (b.width() - ballSize).coerceAtLeast(0))
+        val ny = (ball.y + dy).roundToInt().coerceIn(0, (b.height() - ballSize).coerceAtLeast(0))
+        val moved = Frame(nx, ny, ballSize)
+        contentFrame = moved
+        val bp = ballParams ?: return
+        if (setLayoutFrame(bp, moved)) update(ballView, bp)
+    }
+
     /** 拖动结束：记住贴哪边、多高，然后把球吸到边距上。 */
     private fun snapToEdge() {
         if (expanded) return
-        val ball = contentFrame
-        rememberPosition(ball.cx, ball.cy)
+        val seq = ++opSeq
+        rememberPosition(contentFrame.cx, contentFrame.cy)
         val target = restFrame()
-        val targetHost = panelFrameFor(target.cx, target.cy)
-
-        touchView?.panelMode = false
-        touchView?.inputEnabled = false
-        // 触摸层提前摆到落点，吸边动画结束后立即可用
-        moveTouch(target)
-        // 宿主窗口跟着球一起吸附到新的宿主位置；内容相对宿主的偏移同步插值
-        animateTo(target, 0f, SNAP_MS, hostTo = targetHost) {
-            touchView?.inputEnabled = true
+        val from = contentFrame
+        val bv = ballView ?: return
+        val bp = ballParams ?: return
+        bv.inputEnabled = false
+        animateBallWindow(from, target, SNAP_MS) {
+            if (seq == opSeq) {
+                contentFrame = target
+                if (setLayoutFrame(bp, target)) update(bv, bp)
+                bv.inputEnabled = true
+            }
         }
     }
 
@@ -300,25 +350,46 @@ class FloatingBallController(
         if (bounds.width() == knownWidth && bounds.height() == knownHeight) return
         knownWidth = bounds.width()
         knownHeight = bounds.height()
+        opSeq++
         cancelFrameAnimation()
+        // 收起动画被打断时，待提交的转屏动作仍要执行
+        runAfterCollapse()
 
-        val p = params ?: return
-        val tp = touchParams
-        ballView?.pressedMode = null
+        val bv = ballView ?: return
+        val pv = panelView ?: return
+        val bp = ballParams ?: return
+        val pp = panelParams ?: return
+        bv.onDrawn = null
+        pv.onDrawn = null
+        bv.expanded = false
+        pv.expanded = false
+
         if (expanded) {
             val home = restFrame()
             val host = panelFrameFor(home.cx, home.cy)
-            applyStable(p, host, host, 1f)
-            touchView?.panelMode = true
-            tp?.let { setTouchFrame(it, host) }
+            setLayoutFrame(pp, host)
+            update(pv, pp)
+            pv.setContent(0, 0, host.size, 1f)
+            pv.inputEnabled = true
+            if (pv.visibility != View.VISIBLE) pv.visibility = View.VISIBLE
+            contentFrame = host
+            bv.inputEnabled = false
+            if (bv.visibility != View.GONE) bv.visibility = View.GONE
+            // 小球窗口也同步到新落点，收起时直接可用
+            setLayoutFrame(bp, home)
+            update(bv, bp)
+            bv.setContent(0, 0, home.size, 0f)
         } else {
             val ball = restFrame()
-            val host = panelFrameFor(ball.cx, ball.cy)
-            applyStable(p, host, ball, 0f)
-            touchView?.panelMode = false
-            tp?.let { setTouchFrame(it, ball) }
+            setLayoutFrame(bp, ball)
+            update(bv, bp)
+            bv.setContent(0, 0, ball.size, 0f)
+            bv.inputEnabled = true
+            if (bv.visibility != View.VISIBLE) bv.visibility = View.VISIBLE
+            if (pv.visibility != View.GONE) pv.visibility = View.GONE
+            pv.inputEnabled = false
+            contentFrame = ball
         }
-        touchView?.inputEnabled = true
     }
 
     private fun rememberPosition(cx: Float, cy: Float) {
@@ -354,66 +425,63 @@ class FloatingBallController(
         )
     }
 
-    /** 直接落到稳定态：宿主矩形 + 内容矩形一次写定（转屏/初始化用）。 */
-    private fun applyStable(p: WindowManager.LayoutParams, host: Frame, content: Frame, fraction: Float) {
-        if (setLayoutFrame(p, host)) update(ballView, p)
-        contentFrame = content
-        ballView?.setContent(content.x - host.x, content.y - host.y, content.size, fraction)
-    }
-
     /**
-     * 推进内容矩形和展开进度。
-     *
-     * 宿主窗口默认不动（[hostTo] 为 null）：展开/收起完全在固定窗口内完成，
-     * 窗口几何不参与动画，合成器不可能把新内容套到旧窗口位置上。
-     * 拖动吸边时才传 [hostTo]，宿主窗口与内容用同一条曲线一起移动，
-     * 窗口异步滞后只表现为整颗球晚一帧，不会出现内容与窗口错位的跳动。
+     * 在固定的面板窗口里推进内容矩形和展开进度。
+     * [from] / [to] 是屏幕坐标下的内容矩形，窗口几何始终取 [panelParams]（动画期间不变）。
      */
-    private fun animateTo(
-        target: Frame,
-        targetFraction: Float,
+    private fun animateContent(
+        from: Frame,
+        to: Frame,
+        fromFraction: Float,
+        toFraction: Float,
         duration: Long,
-        hostTo: Frame? = null,
-        onEnd: (() -> Unit)? = null
+        onEnd: () -> Unit
     ) {
         cancelFrameAnimation()
-        val p = params ?: return
-        val view = ballView ?: return
-
-        val from = contentFrame
-        val fromFraction = view.fraction
-        val hostFrom = Frame(p.x, p.y, p.width)
+        val pv = panelView ?: return
+        val pp = panelParams ?: return
+        val host = Frame(pp.x, pp.y, pp.width)
 
         val render: (Float) -> Unit = { t ->
             val frame = Frame(
-                x = (from.x + (target.x - from.x) * t).roundToInt(),
-                y = (from.y + (target.y - from.y) * t).roundToInt(),
-                size = (from.size + (target.size - from.size) * t).roundToInt()
+                x = (from.x + (to.x - from.x) * t).roundToInt(),
+                y = (from.y + (to.y - from.y) * t).roundToInt(),
+                size = (from.size + (to.size - from.size) * t).roundToInt()
             )
-            val host = if (hostTo != null) {
-                val h = Frame(
-                    x = (hostFrom.x + (hostTo.x - hostFrom.x) * t).roundToInt(),
-                    y = (hostFrom.y + (hostTo.y - hostFrom.y) * t).roundToInt(),
-                    size = hostFrom.size
-                )
-                if (p.x != h.x || p.y != h.y) {
-                    p.x = h.x
-                    p.y = h.y
-                    update(view, p)
-                }
-                h
-            } else {
-                hostFrom
-            }
             contentFrame = frame
-            view.setContent(
+            pv.setContent(
                 frame.x - host.x,
                 frame.y - host.y,
                 frame.size,
-                fromFraction + (targetFraction - fromFraction) * t
+                fromFraction + (toFraction - fromFraction) * t
             )
         }
+        startAnimator(render, duration, onEnd)
+    }
 
+    /** 吸边时整颗小球移动：窗口位置逐帧插值，内容始终居中于窗口。 */
+    private fun animateBallWindow(
+        from: Frame,
+        to: Frame,
+        duration: Long,
+        onEnd: () -> Unit
+    ) {
+        cancelFrameAnimation()
+        val bv = ballView ?: return
+        val bp = ballParams ?: return
+        val render: (Float) -> Unit = { t ->
+            val frame = Frame(
+                x = (from.x + (to.x - from.x) * t).roundToInt(),
+                y = (from.y + (to.y - from.y) * t).roundToInt(),
+                size = from.size
+            )
+            contentFrame = frame
+            if (setLayoutFrame(bp, frame)) update(bv, bp)
+        }
+        startAnimator(render, duration, onEnd)
+    }
+
+    private fun startAnimator(render: (Float) -> Unit, duration: Long, onEnd: () -> Unit) {
         val animator = ValueAnimator.ofFloat(0f, 1f)
         animator.duration = duration
         animator.interpolator = DecelerateInterpolator()
@@ -424,41 +492,34 @@ class FloatingBallController(
             override fun onAnimationCancel(animation: Animator) {
                 cancelled = true
                 if (frameAnimator === animator) frameAnimator = null
-                // 不补最后一帧，让下一次动画/转屏从当前视觉位置接手；挂在动画后的动作仍执行。
-                onEnd?.invoke()
             }
 
             override fun onAnimationEnd(animation: Animator) {
                 if (cancelled) return
                 if (frameAnimator === animator) frameAnimator = null
                 render(1f)
-                onEnd?.invoke()
+                onEnd()
             }
         })
         frameAnimator = animator
         animator.start()
     }
 
-    /** 移动绘制宿主窗口（仅拖动/吸边时调用）。 */
-    private fun moveHost(host: Frame) {
-        val p = params ?: return
-        if (setLayoutFrame(p, host)) update(ballView, p)
-    }
-
-    /** 设置触摸窗口矩形并提交。 */
-    private fun moveTouch(frame: Frame) {
-        val p = touchParams ?: return
-        if (setTouchFrame(p, frame)) update(touchView, p)
-    }
-
-    private fun setTouchFrame(p: WindowManager.LayoutParams, frame: Frame): Boolean {
-        if (p.x == frame.x && p.y == frame.y && p.width == frame.size && p.height == frame.size) return false
-        p.x = frame.x
-        p.y = frame.y
-        p.width = frame.size
-        p.height = frame.size
-        return true
-    }
+    private fun overlayParams(frame: Frame): WindowManager.LayoutParams =
+        WindowManager.LayoutParams(
+            frame.size,
+            frame.size,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            // 注意：不能加 FLAG_NOT_TOUCHABLE，否则 Android 12+ 会把窗口 alpha 压到 0.8，整球被淡化
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = frame.x
+            y = frame.y
+        }
 
     /** 更新正方形窗口参数；返回 true 表示 WindowManager 需要收到一次更新。 */
     private fun setLayoutFrame(p: WindowManager.LayoutParams, frame: Frame): Boolean {

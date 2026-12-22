@@ -4,21 +4,33 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
+import kotlin.math.hypot
 
 /**
- * 悬浮球绘制层：收起时是一个半透明小圆点，点开后原地展开成「罗盘式」五向控制盘。
+ * 悬浮球视图：同时负责绘制与触摸。
  *
- * 方位与主界面方案 B 一致：
- * 上=竖屏，下=反向竖屏，左=横屏，右=反向横屏，中心=自动。
- * 圆心即「自动」，因为它是离开锁定的出口，顺手就能点到。
+ * 同一种 View 承担两个稳定态窗口：
+ * - 收起态：54dp 小球窗口，内容居中绘制、整窗接收点按与拖动；
+ * - 展开态：200dp 面板窗口，展开/收起动画期间窗口几何固定不动，只改 [setContent]
+ *   的内容矩形与 [fraction]，所以不受 WindowManager 异步应用窗口位置/尺寸的影响。
  *
- * 绘制窗口是一个固定不动的宿主矩形（面板大小），展开/收起动画只改这里的
- * 内容矩形（[setContent] 的偏移与边长）和 [fraction]，窗口本身不在动画中重新布局，
- * 因此不受 WindowManager 异步应用窗口位置/尺寸的影响，不会出现
- * 「窗口还没追上、内容先画到旧窗口左上角」的回落。触摸命中由 [FloatingBallTouchView] 负责。
+ * 两个窗口都不使用 FLAG_NOT_TOUCHABLE：Android 12+ 对带该标志的悬浮窗会强制把
+ * 窗口 alpha 压到 0.8（触摸穿透的遮挡上限），整颗球会被系统淡化；改成窗口本身可触摸、
+ * 稳定态尺寸贴合可见内容来避免挡住下层，动画期间由 [inputEnabled] 吞掉输入。
  */
 class FloatingBallView(context: Context) : View(context) {
+
+    interface Callbacks {
+        fun onTap()
+        fun onDragBy(dx: Float, dy: Float)
+        fun onDragEnd()
+        fun onSelect(mode: RotationMode)
+    }
+
+    var callbacks: Callbacks? = null
 
     var mode: RotationMode = RotationMode.AUTO
         set(value) {
@@ -28,14 +40,28 @@ class FloatingBallView(context: Context) : View(context) {
             }
         }
 
-    /** 当前按下的按钮（画按下环）；触摸层通过回调同步进来。 */
-    var pressedMode: RotationMode? = null
+    /** 面板逻辑是否展开（决定触摸按小球还是按面板命中）。 */
+    var expanded: Boolean = false
         set(value) {
-            if (field != value) {
-                field = value
-                invalidate()
+            if (field == value) return
+            field = value
+            pressed = null
+            invalidate()
+        }
+
+    /** 动画 / 窗口切换期间关闭输入：事件被吞掉，不触发点按、拖动或选择。 */
+    var inputEnabled: Boolean = true
+        set(value) {
+            if (field == value) return
+            field = value
+            if (!value) {
+                pressed = null
+                dragging = false
             }
         }
+
+    /** 本视图完成一次绘制后回调（一次性），用于等新窗口真的出图后再隐藏旧窗口。 */
+    var onDrawn: (() -> Unit)? = null
 
     private val painter = GlyphPainter()
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -51,8 +77,9 @@ class FloatingBallView(context: Context) : View(context) {
     private val directionGlyphSizePx = context.dp(21).toFloat()
     private val ringInsetPx = context.dp(4).toFloat()
     private val ringStrokeWidthPx = context.dp(2).toFloat()
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
 
-    /** 内容矩形相对本窗口左上角的偏移。 */
+    /** 内容矩形相对本窗口左上角的偏移（面板动画期间球心在宿主窗口内移动）。 */
     private var contentX = 0f
     private var contentY = 0f
 
@@ -62,6 +89,13 @@ class FloatingBallView(context: Context) : View(context) {
     /** 展开进度：0 = 收起成球，1 = 完全展开。由控制器与内容矩形共用同一条曲线推进。 */
     var fraction: Float = 0f
         private set
+
+    private var downRawX = 0f
+    private var downRawY = 0f
+    private var lastRawX = 0f
+    private var lastRawY = 0f
+    private var dragging = false
+    private var pressed: RotationMode? = null
 
     /** 更新内容矩形（相对窗口左上角的偏移与边长）和展开进度。 */
     fun setContent(x: Int, y: Int, size: Int, fraction: Float) {
@@ -79,11 +113,13 @@ class FloatingBallView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val size = contentSize
-        if (size <= 0) return
-        val save = canvas.save()
-        canvas.translate(contentX, contentY)
-        drawContent(canvas, size.toFloat(), fraction)
-        canvas.restoreToCount(save)
+        if (size > 0) {
+            val save = canvas.save()
+            canvas.translate(contentX, contentY)
+            drawContent(canvas, size.toFloat(), fraction)
+            canvas.restoreToCount(save)
+        }
+        onDrawn?.let { it() }
     }
 
     private fun drawContent(canvas: Canvas, size: Float, f: Float) {
@@ -102,7 +138,7 @@ class FloatingBallView(context: Context) : View(context) {
                 val x = cx + target.dx * offset * f
                 val y = cy + target.dy * offset * f
                 drawButton(canvas, target.mode, x, y, f)
-                pressedMode?.let { if (it == target.mode) drawRing(canvas, x, y, f) }
+                pressed?.let { if (it == target.mode) drawRing(canvas, x, y, f) }
             }
         }
 
@@ -128,7 +164,7 @@ class FloatingBallView(context: Context) : View(context) {
             if (active && f > 0.3f) Color.WHITE else accent
         )
 
-        if (pressedMode == RotationMode.AUTO) drawRing(canvas, cx, cy, f)
+        if (pressed == RotationMode.AUTO) drawRing(canvas, cx, cy, f)
     }
 
     private fun drawButton(canvas: Canvas, mode: RotationMode, x: Float, y: Float, f: Float) {
@@ -152,6 +188,81 @@ class FloatingBallView(context: Context) : View(context) {
         strokePaint.color = Color.argb((0x99 * f).toInt(), 0xFF, 0xFF, 0xFF)
         strokePaint.strokeWidth = ringStrokeWidthPx
         canvas.drawCircle(x, y, (buttonRadius + ringInsetPx) * (0.55f + 0.45f * f), strokePaint)
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!inputEnabled) return true
+        if (!expanded) {
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downRawX = event.rawX
+                    downRawY = event.rawY
+                    lastRawX = event.rawX
+                    lastRawY = event.rawY
+                    dragging = false
+                }
+
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.rawX - downRawX
+                    val dy = event.rawY - downRawY
+                    if (!dragging && hypot(dx, dy) > touchSlop) dragging = true
+                    if (dragging) {
+                        callbacks?.onDragBy(event.rawX - lastRawX, event.rawY - lastRawY)
+                        lastRawX = event.rawX
+                        lastRawY = event.rawY
+                    }
+                }
+
+                MotionEvent.ACTION_UP -> {
+                    if (dragging) callbacks?.onDragEnd() else callbacks?.onTap()
+                }
+
+                MotionEvent.ACTION_CANCEL -> {
+                    if (dragging) callbacks?.onDragEnd()
+                }
+            }
+        } else {
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> setPressed(hitTest(event.x, event.y))
+
+                MotionEvent.ACTION_MOVE -> setPressed(hitTest(event.x, event.y))
+
+                MotionEvent.ACTION_UP -> {
+                    val target = hitTest(event.x, event.y)
+                    if (target != null && target == pressed) callbacks?.onSelect(target)
+                    setPressed(null)
+                }
+
+                MotionEvent.ACTION_CANCEL -> setPressed(null)
+            }
+        }
+        return true
+    }
+
+    private fun setPressed(target: RotationMode?) {
+        if (pressed == target) return
+        pressed = target
+        invalidate()
+    }
+
+    /** 命中判定与绘制几何一致：按钮半径和「离圆心多远」都随 [fraction] 缩放。 */
+    private fun hitTest(x: Float, y: Float): RotationMode? {
+        val cx = width / 2f
+        val cy = height / 2f
+        val f = fraction
+        val reach = buttonRadius * (0.55f + 0.45f * f) * 1.2f
+        if (hypot(x - cx, y - cy) <= reach) return RotationMode.AUTO
+        val distance = offset * f
+        var best: RotationMode? = null
+        var bestDistance = Float.MAX_VALUE
+        for (target in DIRECTIONAL) {
+            val d = hypot(x - (cx + target.dx * distance), y - (cy + target.dy * distance))
+            if (d <= reach && d < bestDistance) {
+                best = target.mode
+                bestDistance = d
+            }
+        }
+        return best
     }
 
     private data class Target(val mode: RotationMode, val dx: Float, val dy: Float)

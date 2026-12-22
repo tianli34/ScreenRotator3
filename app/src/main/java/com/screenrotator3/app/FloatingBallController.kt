@@ -499,12 +499,13 @@ class FloatingBallController(
         /** 默认位置在 [DEFAULT_Y_RATIO] 的基础上再向上偏移的像素数 */
         const val DEFAULT_Y_OFFSET_PX = 20f
 
-        /** 动画整体放慢倍率。 */
+        /** 动画时长倍率：先整体放慢 5 倍，再加快 3 倍（相对原始时长为 5/3 倍）。 */
         const val ANIMATION_SLOW_FACTOR = 5L
+        const val ANIMATION_SPEEDUP_FACTOR = 3L
 
-        const val EXPAND_MS = 210L * ANIMATION_SLOW_FACTOR
-        const val COLLAPSE_MS = 160L * ANIMATION_SLOW_FACTOR
-        const val SNAP_MS = 200L * ANIMATION_SLOW_FACTOR
+        const val EXPAND_MS = 210L * ANIMATION_SLOW_FACTOR / ANIMATION_SPEEDUP_FACTOR
+        const val COLLAPSE_MS = 160L * ANIMATION_SLOW_FACTOR / ANIMATION_SPEEDUP_FACTOR
+        const val SNAP_MS = 200L * ANIMATION_SLOW_FACTOR / ANIMATION_SPEEDUP_FACTOR
         const val AUTO_COLLAPSE_DELAY_MS = 5_000L
     }
 }

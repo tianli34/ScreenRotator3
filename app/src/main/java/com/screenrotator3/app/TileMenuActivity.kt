@@ -148,27 +148,15 @@ class TileMenuActivity : Activity() {
      * 五个方向按「竖一族 → 横一族」排列，与主界面 2×2 网格的阅读顺序一致；
      * 自动放最前，因为它是解锁的出口，也是多数人只想点一下的那个。
      *
-     * 选中项永远跟着 [RotationPrefs] 走（那是「上次选择」，也是再点一次就能复用的目标），
-     * 但「有没有真的生效」由顶部那行说明承担 —— 面板里出现一个选了却没锁住的静止画面，
-     * 比没有选中项更容易让人误判。
+     * 选中项永远跟着 [RotationPrefs] 走（那是「上次选择」，也是再点一次就能复用的目标）。
      */
     private fun buildRows() {
         binding.rowContainer.removeAllViews()
         rows.clear()
 
         val current = RotationPrefs.load(this)
-        val holding = current.isAuto || RotationRuntime.isHolding(current)
         // 横屏可用高度只有 393dp 左右，带副标题的五行放不下（见 ModeMenuRow.useCompact）
         val compact = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-
-        binding.tvHint.text = when {
-            current.isAuto -> getString(R.string.tile_menu_hint)
-            holding -> getString(R.string.tile_menu_state_locked, getString(current.labelRes))
-            else -> getString(R.string.tile_menu_state_pending, getString(current.labelRes))
-        }
-        binding.tvHint.setTextColor(
-            getColor(if (!current.isAuto && !holding) R.color.warn else R.color.text_secondary)
-        )
 
         for (mode in ORDER) {
             val row = ModeMenuRow(this)

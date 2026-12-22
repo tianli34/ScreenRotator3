@@ -54,9 +54,6 @@
     <string name="row_tile_action">添加</string>
 
     <!-- 磁贴点击后弹出的悬浮选择窗 -->
-    <string name="tile_menu_hint">点按即刻切换，点空白处关闭</string>
-    <string name="tile_menu_state_locked">%1$s 已锁定 · 点按即刻切换</string>
-    <string name="tile_menu_state_pending">%1$s 未生效 · 点一下重新锁定</string>
     <string name="tile_menu_row_selected">%1$s，当前选中</string>
 
     <string name="toast_permission_required">请先授予「显示在其它应用的上层」权限</string>

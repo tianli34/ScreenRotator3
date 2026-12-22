@@ -54,9 +54,6 @@
     <string name="row_tile_action">Add</string>
 
     <!-- The floating picker opened by the tile -->
-    <string name="tile_menu_hint">Tap to switch, tap outside to close</string>
-    <string name="tile_menu_state_locked">%1$s locked · tap to switch</string>
-    <string name="tile_menu_state_pending">%1$s not applied · tap to relock</string>
     <string name="tile_menu_row_selected">%1$s, selected</string>
 
     <string name="toast_permission_required">Grant the display over other apps permission first</string>

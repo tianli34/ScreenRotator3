@@ -37,7 +37,7 @@
     <string name="status_pending_no_permission">%1$s · Not applied (missing permission)</string>
 
     <string name="permission_title">Display over other apps permission missing</string>
-    <string name="permission_desc">Allow display over other apps to lock the orientation</string>
+    <string name="permission_desc">Grant this permission to lock the orientation</string>
     <string name="action_grant">Grant</string>
 
     <string name="row_notification_title">Notification bar</string>

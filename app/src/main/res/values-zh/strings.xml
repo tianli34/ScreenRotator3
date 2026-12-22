@@ -37,7 +37,7 @@
     <string name="status_pending_no_permission">%1$s · 未生效（缺少权限）</string>
 
     <string name="permission_title">缺少「显示在其它应用的上层」权限</string>
-    <string name="permission_desc">授予「显示在其它应用的上层」后才能锁定方向</string>
+    <string name="permission_desc">授予该权限后才能锁定方向</string>
     <string name="action_grant">去授权</string>
 
     <string name="row_notification_title">通知栏控制条</string>

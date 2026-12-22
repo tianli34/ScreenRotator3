@@ -139,6 +139,15 @@ android {
     }
 }
 
+// 本机调试统一使用 -PpersonalBuild 的 release 个人测试包，只保留 release 一种构建与签名；
+// 禁用 debug 变体，避免 debug 包（debug.keystore）与 release 包（upload-keystore.jks）
+// 签名不同而在同一台手机上互相覆盖安装失败（INSTALL_FAILED_UPDATE_INCOMPATIBLE）。
+androidComponents {
+    beforeVariants(selector().withBuildType("debug")) { variantBuilder ->
+        variantBuilder.enable = false
+    }
+}
+
 androidComponents {
     onVariants { variant ->
         val channel = variant.flavorName?.takeIf { it in channelNames }
@@ -147,7 +156,7 @@ androidComponents {
         val channelVersionCode = channelVersionCodes.getValue(channel)
         val channelBuildNumber = channelBuildNumbers.getValue(channel)
         // 正式版（release 且未传 -PpersonalBuild）：versionName 就是三段 MAJOR.MINOR.PATCH，versionCode 用本渠道值；
-        // 非正式版：在渠道三段版本号后追加内部构建序号（个人包再追加分支短哈希），versionCode 取各渠道最高值以避免本机跨渠道降级安装失败。
+        // 非正式版（仅 -PpersonalBuild 个人测试包）：在渠道三段版本号后追加内部构建序号与分支短哈希，versionCode 取各渠道最高值以避免本机跨渠道降级安装失败。
         val formalRelease = variant.buildType == "release" && personalVersionSuffix == null
         val nonFormalBaseVersionName = "$channelVersionName.$channelBuildNumber"
         val nonFormalVersionName = if (personalVersionSuffix != null) {

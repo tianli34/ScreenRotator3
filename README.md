@@ -232,9 +232,13 @@
 
 需要 JDK 17+ 与 Android SDK（compileSdk 36、build-tools 36）。
 
-```bash
-./gradlew assembleDebug
+项目已禁用 debug 构建变体，本机安装调试统一使用带正式签名的 release 个人测试包：
+
+```powershell
+.\gradlew.bat :app:assemblePlayRelease -PpersonalBuild
 ```
+
+产物在 `app/build/outputs/apk/play/release/app-play-release.apk`。不传 `-PpersonalBuild` 的 release 构建是正式商店包，会递增版本号，不要用来本机调试。
 
 打包任务成功后会通过系统文件管理器自动打开产物所在目录；不需要弹窗时（如 CI）追加 `-PopenBuildOutput=false` 关闭。
 

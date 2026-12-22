@@ -6,7 +6,7 @@ plugins {
 }
 
 // 各渠道独立维护最近一次正式版版本号；正式版 versionName 固定三段 MAJOR.MINOR.PATCH。
-// buildNumber 仅用于非正式版（debug / 个人测试包）在 versionName 末尾追加第 4 段内部构建序号。
+// buildNumber 仅用于非正式版（带 -PpersonalBuild 的个人测试包）在 versionName 末尾追加第 4 段内部构建序号。
 val channelNames = listOf("play", "huawei", "yingyongbao")
 
 fun parseVersionName(raw: String?, source: String): MutableList<Int> {
@@ -44,7 +44,6 @@ val personalBuildRequested = providers.gradleProperty("personalBuild").orNull
 
 fun requestsFormalRelease(taskName: String): Boolean {
     if (personalBuildRequested) return false
-    if (taskName.endsWith("Debug")) return false
     return taskName.endsWith("Release") || taskName == "build" || taskName == "assemble" || taskName == "bundle"
 }
 
@@ -62,7 +61,7 @@ for (rawTask in gradle.startParameter.taskNames) {
     if (channel != null) {
         requestedChannels[channel] = (requestedChannels[channel] ?: false) || formal
     } else {
-        // 通用任务（如 build / assemble / assembleDebug / bundleRelease）作用于全部渠道
+        // 通用任务（如 build / assemble / bundleRelease）作用于全部渠道
         for (c in channelNames) requestedChannels[c] = (requestedChannels[c] ?: false) || formal
     }
 }
@@ -138,7 +137,7 @@ if (requestedChannels.isNotEmpty()) {
                 }
             }
         } else {
-            // 非正式版（debug / -PpersonalBuild）：只递增内部构建序号，正式版的 versionName 与 versionCode 均保持不变。
+            // 非正式版（-PpersonalBuild）：只递增内部构建序号，正式版的 versionName 与 versionCode 均保持不变。
             val nextBuildNumber = currentBuildNumber + 1
             buildNumbers[channel] = nextBuildNumber
             messages += "[version] $channel: non-formal build -> ${formatVersionName(currentName)}.$nextBuildNumber (versionName ${formatVersionName(currentName)} / versionCode $currentCode unchanged)"

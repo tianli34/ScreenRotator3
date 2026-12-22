@@ -50,12 +50,6 @@ class SettingsSheet(
         fun openNotificationSettings()
         fun openOverlaySettings()
 
-        /** 悬浮球已开但本应用还没进电池优化白名单：系统可能冻结后台进程，面板要提示并给入口。 */
-        fun needsBatteryExemption(): Boolean
-
-        /** 拉起系统的电池优化申请页（MIUI/HyperOS 落到「省电策略」选择页）。 */
-        fun openBatterySettings()
-
         /** 面板打开/关闭。用来把悬浮球临时收起——球窗口会吃掉面板上的点击。 */
         fun onSheetVisibilityChanged(visible: Boolean)
         fun themeMode(): ThemeMode
@@ -170,8 +164,6 @@ class SettingsSheet(
         val b = binding ?: return
         b.cardPermission.visibility =
             if (host.hasOverlayPermission()) View.GONE else View.VISIBLE
-        b.cardBattery.visibility =
-            if (host.needsBatteryExemption()) View.VISIBLE else View.GONE
 
         val barOn = host.notificationBarOn()
         b.rowNotification.useSwitch(barOn) { host.setNotificationBarEnabled(it) }
@@ -225,11 +217,6 @@ class SettingsSheet(
         b.btnGrant.setOnClickListener {
             host.openOverlaySettings()
             dismiss()
-        }
-
-        b.btnBattery.setOnClickListener {
-            dismiss()
-            host.openBatterySettings()
         }
 
         themeSegments(b).forEach { (view, mode) ->

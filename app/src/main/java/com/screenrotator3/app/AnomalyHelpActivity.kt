@@ -7,20 +7,20 @@ import android.os.Bundle
 import android.view.WindowInsets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
-import com.screenrotator3.app.databinding.ActivityFreezeHelpBinding
+import com.screenrotator3.app.databinding.ActivityAnomalyHelpBinding
 
 /**
- * 「悬浮球点不动？」说明页。
+ * 「异常说明」页：集中解释所有「看起来像应用故障、其实不是本应用 Bug」的系统性异常。
  *
- * 锁屏闲置一段时间后悬浮球点不动，是系统省电策略冻结了后台进程（HyperOS / MIUI 的
- * Greeze 实测），并非悬浮球或本应用的 Bug；冻结期间应用代码无法自救。这里只做两件事：
- * 解释原因，并教用户把省电策略设为「无限制」。
+ * 目前只有一条：锁屏闲置后悬浮球点不动（系统省电策略冻结后台进程，HyperOS / MIUI 的
+ * Greeze 实测）。以后遇到新的同类异常，在 [activity_anomaly_help] 的内容容器里按
+ * 「标签 + 标题 + 现象 + 原因 + 解决方法」追加一张卡片，并在 strings 补文案即可。
  *
- * 只在用户从设置面板的「悬浮球点不动？」入口主动点进来时打开，不做检测、弹窗或自动跳转。
+ * 只在用户从设置面板的「异常说明」入口主动点进来时打开，不做检测、弹窗或自动跳转。
  */
-class FreezeHelpActivity : Activity() {
+class AnomalyHelpActivity : Activity() {
 
-    private lateinit var binding: ActivityFreezeHelpBinding
+    private lateinit var binding: ActivityAnomalyHelpBinding
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(DisplayContext.wrap(newBase))
@@ -31,7 +31,7 @@ class FreezeHelpActivity : Activity() {
         // 与 MainActivity 同款：关闭三键导航栏对比度纱罩，系统栏透明交给主题与 insets
         window.isNavigationBarContrastEnforced = false
 
-        binding = ActivityFreezeHelpBinding.inflate(layoutInflater)
+        binding = ActivityAnomalyHelpBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         applyInsets()

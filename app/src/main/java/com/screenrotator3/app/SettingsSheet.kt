@@ -50,8 +50,8 @@ class SettingsSheet(
         fun openNotificationSettings()
         fun openOverlaySettings()
 
-        /** 打开「悬浮球点不动？」说明页：解释系统冻结进程并教用户设为「无限制」。 */
-        fun openFreezeHelp()
+        /** 打开「异常说明」页：集中解释非本应用 Bug 的系统性异常。 */
+        fun openAnomalyHelp()
 
         /** 面板打开/关闭。用来把悬浮球临时收起——球窗口会吃掉面板上的点击。 */
         fun onSheetVisibilityChanged(visible: Boolean)
@@ -210,10 +210,10 @@ class SettingsSheet(
         )
         b.rowTile.useAction(activity.getString(R.string.row_tile_action)) { host.requestAddTile() }
 
-        // 悬浮球行下方的纯文本入口：遇到锁屏闲置后点不动时，看原因与「无限制」设置路径
-        b.btnBallHelp.setOnClickListener {
+        // 底部纯文本入口「异常说明」：集中解释非本应用 Bug 的系统性异常（当前是悬浮球闲置冻结）
+        b.btnAnomalyHelp.setOnClickListener {
             dismiss()
-            host.openFreezeHelp()
+            host.openAnomalyHelp()
         }
 
         // 纯文本按钮「关于」：灰色带下划线，打开弹窗后才给版本号与隐私政策入口

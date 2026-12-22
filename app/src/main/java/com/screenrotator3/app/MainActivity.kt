@@ -506,9 +506,9 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     override fun requestAddTile() = addQuickSettingTile()
 
-    /** 设置面板里的「悬浮球点不动？」入口：打开说明页（解释原因 + 教用户设为「无限制」）。 */
-    override fun openFreezeHelp() {
-        startActivity(Intent(this, FreezeHelpActivity::class.java))
+    /** 设置面板里的「异常说明」入口：打开集中说明非本应用 Bug 异常的页面。 */
+    override fun openAnomalyHelp() {
+        startActivity(Intent(this, AnomalyHelpActivity::class.java))
     }
 
     /**

@@ -127,13 +127,6 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp" />
 
-            <!-- 悬浮球点不动时的说明页入口：不检测、不弹窗、不亮圆点，只在用户来找时出现 -->
-            <TextView
-                android:id="@+id/btnBallHelp"
-                style="@style/Widget.ScreenRotator.TextButton"
-                android:layout_marginTop="-4dp"
-                android:text="@string/ball_freeze_help_entry" />
-
             <com.screenrotator3.app.EntryRowView
                 android:id="@+id/rowTile"
                 android:layout_width="match_parent"
@@ -174,13 +167,22 @@
                     android:text="@string/theme_dark" />
             </LinearLayout>
 
+            <!-- 「异常说明」纯文本入口：集中解释非本应用 Bug 的系统性异常（当前收录悬浮球闲置冻结）。
+                 不检测状态、不弹窗、不亮圆点，只在用户主动点进来时打开。 -->
+            <TextView
+                android:id="@+id/btnAnomalyHelp"
+                style="@style/Widget.ScreenRotator.TextButton"
+                android:layout_marginTop="12dp"
+                android:text="@string/anomaly_help_entry"
+                android:textColor="@color/text_secondary" />
+
             <!-- 「关于」纯文本按钮：不带图标、版本号、箭头与外框。
                  点开弹窗看应用名、版本号与隐私政策入口。
                  主界面 → 菜单 → 关于 → 隐私政策 共 3 次点击，满足商店「≤4 次点击可达」要求。 -->
             <TextView
                 android:id="@+id/btnAbout"
                 style="@style/Widget.ScreenRotator.TextButton"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="-8dp"
                 android:text="@string/about_row_title"
                 android:textColor="@color/text_secondary" />
         </LinearLayout>

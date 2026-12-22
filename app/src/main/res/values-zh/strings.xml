@@ -35,10 +35,10 @@
     <string name="status_applying">%1$s · 正在切换</string>
     <string name="status_pending">%1$s · 未生效</string>
     <string name="status_pending_no_permission">%1$s · 未生效，点此授权</string>
-    <string name="chip_permission_action">缺少悬浮窗权限，点按打开设置</string>
+    <string name="chip_permission_action">缺少「显示在其它应用的上层」权限，点按打开设置</string>
 
-    <string name="permission_title">缺少悬浮窗权限</string>
-    <string name="permission_desc">授予「显示在其他应用上层」后才能锁定方向</string>
+    <string name="permission_title">缺少「显示在其它应用的上层」权限</string>
+    <string name="permission_desc">授予「显示在其它应用的上层」后才能锁定方向</string>
     <string name="action_grant">去授权</string>
 
     <string name="row_notification_title">通知栏控制条</string>
@@ -60,7 +60,7 @@
     <string name="tile_menu_state_pending">%1$s 未生效 · 点一下重新锁定</string>
     <string name="tile_menu_row_selected">%1$s，当前选中</string>
 
-    <string name="toast_permission_required">请先授予「显示在其他应用上层」权限</string>
+    <string name="toast_permission_required">请先授予「显示在其它应用的上层」权限</string>
     <string name="toast_overlay_find_in_list">若跳到应用列表，请选择「%1$s」并打开开关</string>
     <string name="toast_tile_added">已添加到控制中心</string>
     <string name="toast_tile_already_added">磁贴已在控制中心</string>
@@ -74,7 +74,7 @@
     <string name="tile_help_clear_title">3. 清除应用数据（清空存储空间）</string>
     <string name="tile_help_clear_body">系统设置 → 应用 → 屏幕旋转 → 存储 → 清除数据，再回到 App 点「添加」。注意：会清空 App 内已保存的设置。</string>
     <string name="tile_help_close">知道了</string>
-    <string name="toast_ball_needs_permission">悬浮球同样需要悬浮窗权限</string>
+    <string name="toast_ball_needs_permission">悬浮球同样需要「显示在其它应用的上层」权限</string>
     <string name="toast_notification_denied">未允许通知，控制条不会出现；随时可以再打开这个开关</string>
     <string name="toast_notification_blocked">系统已不再弹出授权窗口，请在本应用的通知设置里允许通知</string>
 

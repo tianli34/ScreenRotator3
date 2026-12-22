@@ -56,6 +56,12 @@ class MainActivity : Activity(), SettingsSheet.Host {
     private var lastState: ChipState? = null
     private var dotPulse: ObjectAnimator? = null
 
+    /** 横屏缺权限提示浮窗；竖屏时用方向卡片下方的内联权限提示卡，不创建它。 */
+    private var permissionNotice: PermissionNoticeDialog? = null
+
+    /** 用户关掉横屏权限浮窗后，本次前台期间不再反复弹出；每次回到前台（onStart）重置。 */
+    private var permissionNoticeDismissed = false
+
     /** 上一次看到的模式，用来识别「方向刚被改了」，见 [trackTransition]。 */
     private var lastSeenMode: RotationMode? = null
 
@@ -209,12 +215,11 @@ class MainActivity : Activity(), SettingsSheet.Host {
     private fun onConsentReady(savedInstanceState: Bundle?) {
         if (savedInstanceState == null) {
             playEntrance()
-            // 缺悬浮窗权限时，过去靠顶部横幅提示；现在它就是菜单里的第一行，
-            // 所以首次打开直接把菜单摆出来，否则五张卡片点了都不会有反应。
-            if (!hasOverlayPermission()) binding.root.post { openSheet() }
         }
 
         intent?.let { handleModeLaunch(it, post = true) }
+        // 同意隐私政策后可能不会再走一轮 onResume，这里主动刷一次，让缺权限提示立刻出现
+        refresh(animate = false)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -236,10 +241,10 @@ class MainActivity : Activity(), SettingsSheet.Host {
         val seq = launchIntent.getLongExtra(RotationService.EXTRA_SEQ, 0L)
             .takeIf { it > 0 } ?: ModeOrder.issue(this)
         if (!mode.isAuto && !hasOverlayPermission()) {
-            // 不启动锁定服务（否则服务会因缺权限退出并把模式重置为自动）；授权后再完成用户刚才的选择。
+            // 不启动锁定服务（否则服务会因缺权限退出并把模式重置为自动）；主界面会显示缺权限提示，
+            // 授权返回后由 onResume 补做用户刚才的选择。
             pendingLaunchMode = mode
             pendingLaunchSeq = seq
-            if (!isPrivacyGatePending()) binding.root.post { openSheet() }
             return
         }
         if (post) {
@@ -276,6 +281,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     override fun onStart() {
         super.onStart()
+        // 每次回到前台都允许再次提示：若从系统设置返回时仍缺权限，横屏浮窗会重新出现
+        permissionNoticeDismissed = false
         ContextCompat.registerReceiver(
             this,
             stateReceiver,
@@ -332,6 +339,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
         privacyDialog = null
         aboutDialog?.dismiss()
         aboutDialog = null
+        permissionNotice?.dismiss()
+        permissionNotice = null
         tileHelpDialog?.dismiss()
         tileHelpDialog = null
         super.onDestroy()
@@ -419,13 +428,17 @@ class MainActivity : Activity(), SettingsSheet.Host {
     private fun bindHeader() {
         // 横屏只有卡片，标题行整个不存在：这里以及 refresh / pick 里一并对 null 免疫
         binding.btnMenu?.setOnClickListener { openSheet() }
-        // 缺权限时芯片本身就是第二入口：面板只在冷启动自动弹一次（savedInstanceState == null），
-        // 进程还活着时再进来不会重弹，用户得能从「未生效」这行字上找回那一步。
+        // 缺权限时状态胶囊也可点：直接去系统授权页（主界面权限提示卡见布局里的 cardPermission）
         binding.chipMode?.setOnClickListener {
             if (!hasOverlayPermission()) {
                 it.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-                openSheet()
+                openOverlaySettings()
             }
+        }
+        // 方向卡片下方的权限提示卡（仅竖屏布局有）：「去授权」直接跳系统授权页
+        binding.btnGrant?.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            openOverlaySettings()
         }
     }
 
@@ -848,7 +861,39 @@ class MainActivity : Activity(), SettingsSheet.Host {
             if (attention) R.string.menu_open_attention else R.string.menu_open
         )
 
+        // 主界面权限提示：竖屏在方向卡片下方内联展示；横屏（布局里没有 cardPermission）用居中浮窗
+        binding.cardPermission?.visibility = if (granted) View.GONE else View.VISIBLE
+        syncPermissionNotice(missing = !granted)
+
         sheet?.refresh()
+    }
+
+    /**
+     * 同步横屏的缺权限提示浮窗。
+     *
+     * `binding.cardPermission` 只存在于竖屏布局，为 null 即横屏布局；
+     * 横屏没有标题/胶囊/菜单，缺权限时改用居中浮窗提示，授权后或回到竖屏时收起。
+     * 隐私门禁未同意前不能弹在隐私弹窗之上。
+     */
+    private fun syncPermissionNotice(missing: Boolean) {
+        val landscape = binding.cardPermission == null
+        if (!missing || !landscape || isPrivacyGatePending()) {
+            permissionNotice?.dismiss()
+            return
+        }
+        if (permissionNoticeDismissed) return
+        val notice = permissionNotice ?: PermissionNoticeDialog(this).also { permissionNotice = it }
+        if (notice.isShowing) return
+        notice.show(
+            onGrant = { openOverlaySettings() },
+            onDismiss = {
+                // 只在用户主动关掉（仍缺权限且仍是横屏）时记下；因授权成功 / 转回竖屏 / 销毁
+                // 而收起不算，避免同一次前台期间权限变化后不再提示
+                if (!hasOverlayPermission() && binding.cardPermission == null) {
+                    permissionNoticeDismissed = true
+                }
+            }
+        )
     }
 
     /**

@@ -147,6 +147,12 @@ class MainActivity : Activity(), SettingsSheet.Host {
         tileToast = null
     }
 
+    /**
+     * 授权提示复用的单例。系统会按应用排队 Toast，每次点击都 new 一条会导致连点后在停止点击时
+     * 仍排队弹出多条；复用同一个实例只会原地刷新这一条，不会积压排队。
+     */
+    private var permissionToast: Toast? = null
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(DisplayContext.wrap(newBase))
     }
@@ -329,6 +335,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
         mainHandler.removeCallbacks(cancelTileToast)
         tileToast?.cancel()
         tileToast = null
+        permissionToast?.cancel()
+        permissionToast = null
         // 宽限窗口的定时刷新挂在根视图上，界面一走就必须摘掉，否则会拿死掉的 binding 再刷一次
         runCatching { binding.root.removeCallbacks(transitionTimeout) }
         runCatching { binding.root.removeCallbacks(orientationAudit) }
@@ -463,7 +471,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
         if (!mode.isAuto && !hasOverlayPermission()) {
             // 只提示，不自动跳转；跳系统授权页只由「去授权」按钮触发
-            Toast.makeText(this, R.string.toast_permission_required, Toast.LENGTH_LONG).show()
+            showPermissionToast(R.string.toast_permission_required)
             return
         }
 
@@ -496,7 +504,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
     override fun setBallEnabled(enabled: Boolean) {
         if (enabled && !hasOverlayPermission()) {
             // 只提示并让开关回弹，不自动跳系统设置
-            Toast.makeText(this, R.string.toast_ball_needs_permission, Toast.LENGTH_LONG).show()
+            showPermissionToast(R.string.toast_ball_needs_permission)
             refresh(animate = true)
             return
         }
@@ -636,7 +644,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
         if (!hasOverlayPermission()) {
             // 只提示并让开关回弹，不自动跳系统设置
-            Toast.makeText(this, R.string.toast_permission_required, Toast.LENGTH_LONG).show()
+            showPermissionToast(R.string.toast_permission_required)
             refresh(animate = true)
             return
         }
@@ -725,6 +733,18 @@ class MainActivity : Activity(), SettingsSheet.Host {
             .onFailure {
                 Toast.makeText(this, R.string.toast_notification_blocked, Toast.LENGTH_LONG).show()
             }
+    }
+
+    /**
+     * 权限提示复用同一个 Toast 实例：反复点击只会原地刷新这一条文案，
+     * 不会按点击次数往系统队列里堆积多条授权提示。
+     */
+    private fun showPermissionToast(message: Int) {
+        val toast = permissionToast ?: Toast.makeText(this, message, Toast.LENGTH_LONG).also {
+            permissionToast = it
+        }
+        toast.setText(message)
+        toast.show()
     }
 
     private fun addQuickSettingTile() {

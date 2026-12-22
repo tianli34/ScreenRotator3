@@ -525,11 +525,10 @@ class MainActivity : Activity(), SettingsSheet.Host {
     }
 
     /**
-     * 把面板内「通知栏控制条」行的屏幕 y 坐标告诉服务，由服务判断球是否压到面板内容。
+     * 把面板内「通知栏控制条」行的屏幕 y 坐标告诉服务，由服务按「后来居上」处理球与面板的重叠。
      *
-     * 球是独立悬浮窗、永远浮在面板之上：它压到面板内容时（默认停在右边缘 45% 高度，
-     * 正好压住面板里「通知栏控制条」那一行的开关，点下去弹出来的是罗盘，开关根本点不到）
-     * 才把球摘掉；球整颗在这一行上方（与面板内容无重叠交集）就不动它，关掉面板也不改变位置。
+     * 球是独立悬浮窗、永远浮在面板之上：面板打开时球已压到这一行及以下 → 面板后到，把球摘掉；
+     * 球整颗在行上方不动它；面板开着时球才移进/开启进重叠区 → 球后到，保持显示并盖住面板。
      */
     override fun onSheetGeometryChanged(visible: Boolean, rowTopPx: Int) {
         RotationService.setSheetGeometry(if (visible) rowTopPx else 0)

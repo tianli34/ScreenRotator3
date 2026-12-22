@@ -56,6 +56,14 @@
             </intent-filter>
         </activity>
 
+        <!--
+            「悬浮球点不动？」说明页：解释锁屏闲置后无响应是系统省电策略冻结后台进程、
+            并非应用 Bug，并教用户把省电策略设为「无限制」。仅由设置面板入口打开。
+        -->
+        <activity
+            android:name=".FreezeHelpActivity"
+            android:exported="false" />
+
         <service
             android:name=".RotationService"
             android:exported="false"

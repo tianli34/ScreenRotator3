@@ -127,6 +127,13 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp" />
 
+            <!-- 悬浮球点不动时的说明页入口：不检测、不弹窗、不亮圆点，只在用户来找时出现 -->
+            <TextView
+                android:id="@+id/btnBallHelp"
+                style="@style/Widget.ScreenRotator.TextButton"
+                android:layout_marginTop="-4dp"
+                android:text="@string/ball_freeze_help_entry" />
+
             <com.screenrotator3.app.EntryRowView
                 android:id="@+id/rowTile"
                 android:layout_width="match_parent"

@@ -506,6 +506,11 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     override fun requestAddTile() = addQuickSettingTile()
 
+    /** 设置面板里的「悬浮球点不动？」入口：打开说明页（解释原因 + 教用户设为「无限制」）。 */
+    override fun openFreezeHelp() {
+        startActivity(Intent(this, FreezeHelpActivity::class.java))
+    }
+
     /**
      * 面板打开时把悬浮球收起，关掉再放回。
      *

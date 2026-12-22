@@ -48,6 +48,23 @@
 
     <string name="row_ball_title">Floating ball</string>
     <string name="row_ball_sub">A dot on the edge, tap for a five-way dial</string>
+    <string name="ball_freeze_help_entry">Floating ball not responding?</string>
+
+    <!-- "Floating ball not responding?" help page: system freeze is not an app bug, and how to set No restrictions -->
+    <string name="action_back">Back</string>
+    <string name="freeze_help_title">Floating ball not responding?</string>
+    <string name="freeze_help_lead">If the ball ignores taps after the screen has been idle, then works again once you open the app, it is usually not an app bug — the system has frozen the background process.</string>
+    <string name="freeze_help_why_title">Why this happens</string>
+    <string name="freeze_help_why_body">To save power, some systems (such as Xiaomi HyperOS / MIUI) freeze background apps after the screen is locked and idle for a while. The ball window is still on screen, but its process is paused and cannot receive taps. Opening the app screen thaws the process, so the ball starts responding again.</string>
+    <string name="freeze_help_fix_title">Set battery saver to "No restrictions"</string>
+    <string name="freeze_help_fix_intro">With No restrictions, the system will not freeze the app while the screen is idle:</string>
+    <string name="freeze_help_xiaomi_title">Xiaomi / Redmi (HyperOS, MIUI)</string>
+    <string name="freeze_help_xiaomi_path">Settings → Apps → Manage apps → Screen Rotator → Battery saver → No restrictions</string>
+    <string name="freeze_help_xiaomi_alt">You can also long-press the Screen Rotator icon on the home screen → App info → Battery saver → No restrictions.</string>
+    <string name="freeze_help_other_title">Stock Android / other brands</string>
+    <string name="freeze_help_other_path">Settings → Apps → Screen Rotator → Battery → Unrestricted. Menu names vary by brand; look for Battery or Power saving options.</string>
+    <string name="freeze_help_note">After an update, reinstall, or clearing app data, the system may reset the battery policy to default — set it to No restrictions again. No restart is needed after changing it; just return to the app.</string>
+    <string name="freeze_help_close">Got it</string>
 
     <string name="row_tile_title">Quick Settings tile</string>
     <string name="row_tile_sub">Add the tile in Control Center to pick a direction</string>

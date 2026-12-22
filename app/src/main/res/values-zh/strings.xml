@@ -48,6 +48,23 @@
 
     <string name="row_ball_title">悬浮球</string>
     <string name="row_ball_sub">边缘小圆点，点开是罗盘式五向切换</string>
+    <string name="ball_freeze_help_entry">悬浮球点不动？</string>
+
+    <!-- 「悬浮球点不动？」说明页：解释系统冻结后台进程并非应用 Bug，并教用户设为「无限制」 -->
+    <string name="action_back">返回</string>
+    <string name="freeze_help_title">悬浮球点不动？</string>
+    <string name="freeze_help_lead">锁屏闲置一段时间后，点悬浮球没有反应，点开应用界面又恢复——这通常不是应用的 Bug，而是系统把后台进程冻结了。</string>
+    <string name="freeze_help_why_title">为什么会这样</string>
+    <string name="freeze_help_why_body">为了省电，部分系统（如小米 HyperOS / MIUI）会在锁屏、长时间不用后冻结后台应用。悬浮球窗口虽然还留在屏幕上，但它所在的进程已经暂停，无法接收点击；点开应用界面时系统会解冻进程，所以悬浮球跟着恢复。</string>
+    <string name="freeze_help_fix_title">把省电策略设为「无限制」</string>
+    <string name="freeze_help_fix_intro">改成「无限制」后，锁屏闲置时系统就不会再冻结本应用：</string>
+    <string name="freeze_help_xiaomi_title">小米 / Redmi（HyperOS、MIUI）</string>
+    <string name="freeze_help_xiaomi_path">系统设置 → 应用设置 → 应用管理 → 屏幕旋转 → 省电策略 → 无限制</string>
+    <string name="freeze_help_xiaomi_alt">也可以长按桌面上的「屏幕旋转」图标 → 应用信息 → 省电策略 → 无限制。</string>
+    <string name="freeze_help_other_title">原生 Android / 其他品牌</string>
+    <string name="freeze_help_other_path">系统设置 → 应用 → 屏幕旋转 → 电池 → 无限制。不同品牌的菜单名称略有差异，找「电池」或「省电」相关的选项即可。</string>
+    <string name="freeze_help_note">更新应用、卸载重装或清除应用数据后，系统可能把省电策略重置回默认值，需要重新设为「无限制」。设置完成后直接返回应用即可，不用重启手机。</string>
+    <string name="freeze_help_close">知道了</string>
 
     <string name="row_tile_title">快捷设置磁贴</string>
     <string name="row_tile_sub">控制中心添加磁贴，点按弹出五个方向</string>

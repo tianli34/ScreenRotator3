@@ -20,7 +20,7 @@ import com.screenrotator3.app.databinding.DialogAboutBinding
 import java.util.Locale
 
 /**
- * 菜单「关于」弹窗：应用名、「给我们发邮件」、「隐私政策」、「可能遇到的问题」入口、版本号，最后是关闭按钮。
+ * 菜单「关于」弹窗：应用名、「给我们发邮件」、「可能遇到的问题」、「隐私政策」入口、版本号，最后是关闭按钮。
  *
  * 面板上只留一个纯文本按钮「关于」，点开后才看到发邮件入口、隐私政策与版本号；
  * 隐私政策全文仍由 [PrivacyDialog] 的 review 模式展示。整条路径

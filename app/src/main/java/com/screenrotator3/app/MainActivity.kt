@@ -500,7 +500,12 @@ class MainActivity : Activity(), SettingsSheet.Host {
             refresh(animate = true)
             return
         }
-        RotationService.setBallEnabled(this, enabled)
+        // 开启时把球重置到面板内「通知栏控制条」行的上方（面板正开着，行顶坐标由面板提供）
+        RotationService.setBallEnabled(
+            this,
+            enabled,
+            if (enabled) sheet?.notificationRowTopPx() ?: 0 else 0
+        )
         refresh(animate = true)
     }
 
@@ -512,13 +517,14 @@ class MainActivity : Activity(), SettingsSheet.Host {
     }
 
     /**
-     * 面板打开时把悬浮球收起，关掉再放回。
+     * 把面板内「通知栏控制条」行的屏幕 y 坐标告诉服务，由服务判断球是否压到面板内容。
      *
-     * 球是独立悬浮窗、永远浮在面板之上：它停在右边缘 45% 高度时，正好压住面板里
-     * 「通知栏控制条」那一行的开关，点下去弹出来的是罗盘，开关根本点不到。
+     * 球是独立悬浮窗、永远浮在面板之上：它压到面板内容时（默认停在右边缘 45% 高度，
+     * 正好压住面板里「通知栏控制条」那一行的开关，点下去弹出来的是罗盘，开关根本点不到）
+     * 才把球摘掉；球整颗在这一行上方（与面板内容无重叠交集）就不动它，关掉面板也不改变位置。
      */
-    override fun onSheetVisibilityChanged(visible: Boolean) {
-        RotationService.setBallSuppressed(visible)
+    override fun onSheetGeometryChanged(visible: Boolean, rowTopPx: Int) {
+        RotationService.setSheetGeometry(if (visible) rowTopPx else 0)
     }
 
     override fun themeMode(): ThemeMode = ThemePrefs.load(this)

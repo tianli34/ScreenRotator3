@@ -50,8 +50,8 @@ class SettingsSheet(
         fun openNotificationSettings()
         fun openOverlaySettings()
 
-        /** 面板打开/关闭。用来把悬浮球临时收起——球窗口会吃掉面板上的点击。 */
-        fun onSheetVisibilityChanged(visible: Boolean)
+        /** 面板几何变化。用来让悬浮球判断自己是否压到面板内容：压到才收起，在行上方则不动。 */
+        fun onSheetGeometryChanged(visible: Boolean, rowTopPx: Int)
         fun themeMode(): ThemeMode
         fun applyTheme(mode: ThemeMode)
 
@@ -83,7 +83,7 @@ class SettingsSheet(
             binding?.panel?.dragListener = null
             dialog = null
             binding = null
-            host.onSheetVisibilityChanged(false)
+            host.onSheetGeometryChanged(false, 0)
         }
 
         bindRows(b)
@@ -94,7 +94,6 @@ class SettingsSheet(
 
         bindDragToDismiss(d, b)
         refresh()
-        host.onSheetVisibilityChanged(true)
     }
 
     /**
@@ -187,6 +186,29 @@ class SettingsSheet(
             host.setBallEnabled(it)
         }
         renderTheme(host.themeMode())
+        reportGeometry()
+    }
+
+    /**
+     * 面板内「通知栏控制条」行的屏幕 y 坐标（面板内容最上沿，往下全是可交互行）。
+     * 悬浮球据此判断是否压到面板内容；面板不在前台时返回 null。
+     */
+    fun notificationRowTopPx(): Int? {
+        val b = binding ?: return null
+        if (dialog?.isShowing != true) return null
+        val loc = IntArray(2)
+        b.rowNotification.getLocationOnScreen(loc)
+        return loc[1].takeIf { it > 0 }
+    }
+
+    /** 布局完成后把上述行顶坐标上报给服务端（悬浮球的收起判定依赖它）。 */
+    private fun reportGeometry() {
+        val b = binding ?: return
+        b.rowNotification.post {
+            if (binding !== b || dialog?.isShowing != true) return@post
+            val top = notificationRowTopPx() ?: return@post
+            host.onSheetGeometryChanged(true, top)
+        }
     }
 
     private fun bindRows(b: DialogSettingsSheetBinding) {

@@ -43,6 +43,8 @@ import kotlin.math.roundToInt
  */
 class FloatingBallController(
     private val context: Context,
+    /** 拖动落位 / 程序改位后的回调：设置面板开着时调用方据此重新判断球是否压到面板内容。 */
+    private val onMoved: () -> Unit = {},
     /** 点击当下回调（调用方在这里领顺序号），返回「收起动画播完后再执行」的提交动作。 */
     private val onSelect: (RotationMode) -> () -> Unit
 ) {
@@ -103,6 +105,46 @@ class FloatingBallController(
         currentMode = mode
         ballView?.mode = mode
         panelView?.mode = mode
+    }
+
+    /**
+     * 当前可见内容（收起态小球 / 展开态罗盘）在屏幕上的矩形是否压到了 [rowTopPx] 以下。
+     *
+     * 设置面板打开时用它决定要不要把球摘掉：面板内容从「通知栏控制条」行开始往下排，
+     * 球整颗在这条线之上（无重叠交集）就不打扰它；压到了才收起。
+     */
+    fun overlapsFrom(rowTopPx: Int): Boolean {
+        val frame = if (ballView != null) contentFrame else restFrame()
+        return frame.y + frame.size > rowTopPx
+    }
+
+    /**
+     * 把球摆到 [rowTopPx] 正上方（球底与「通知栏控制条」行留 [PLACE_GAP_DP] 间距），
+     * 并记住新位置。开启悬浮球时调用：球直接出现在设置面板内「通知栏控制条」上方，
+     * 不再先落在默认高度压住那一行。未挂窗口时只更新落点，等 [attach] 时生效。
+     */
+    fun placeAbove(rowTopPx: Int) {
+        if (rowTopPx <= 0) return
+        val bounds = windowManager.currentWindowMetrics.bounds
+        if (bounds.width() <= 0 || bounds.height() <= 0) return
+        val ball = context.dp(BALL_DP)
+        val gap = context.dp(PLACE_GAP_DP)
+        val centerY = (rowTopPx - gap - ball / 2f).coerceIn(ball / 2f, bounds.height() - ball / 2f)
+        yRatio = (centerY / bounds.height()).coerceIn(0f, 1f)
+        val target = restFrame()
+
+        val bv = ballView ?: return
+        val bp = ballParams ?: return
+        // 展开态不在这里处理（面板打开时开不了球开关）；收起态直接落位并掐掉进行中的动画
+        if (expanded) return
+        dragging = false
+        opSeq++
+        cancelFrameAnimation()
+        contentFrame = target
+        bv.expanded = false
+        bv.setContent(0, 0, ball, 0f)
+        bv.inputEnabled = true
+        if (setLayoutFrame(bp, target)) update(bv, bp)
     }
 
     fun attach(): Boolean {
@@ -332,6 +374,8 @@ class FloatingBallController(
                 contentFrame = target
                 if (setLayoutFrame(bp, target)) update(bv, bp)
                 bv.inputEnabled = true
+                // 落位后位置可能刚压到打开着的设置面板内容，交给调用方决定是否收起
+                onMoved()
             }
         }
     }
@@ -553,6 +597,9 @@ class FloatingBallController(
         const val BALL_DP = 54
         const val PANEL_DP = 200
         const val EDGE_MARGIN_DP = 4
+
+        /** 开启悬浮球时把球摆到「通知栏控制条」行上方，球底与该行留的间距。 */
+        const val PLACE_GAP_DP = 6
 
         /** 球心初始的纵向相对高度 */
         const val DEFAULT_Y_RATIO = 0.45f

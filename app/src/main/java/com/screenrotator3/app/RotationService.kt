@@ -45,9 +45,6 @@ class RotationService : Service() {
     private var ballEnabled = false
     private var barEnabled = false
 
-    /** 面板等自家界面打开时临时摘掉球：球窗口浮在最上层，会吃掉面板上的点击。 */
-    private var ballSuppressed = false
-
     /** 最近一次进入 onStartCommand（服务启动命令回调）的启动编号，供异步停服时校验。 */
     private var latestStartId = -1
 
@@ -60,7 +57,13 @@ class RotationService : Service() {
         instance = this
         lastLocales = resources.configuration.locales.toLanguageTags()
         overlay = OverlayController(this)
-        ball = FloatingBallController(this) { mode ->
+        ball = FloatingBallController(
+            this,
+            onMoved = {
+                // 拖动落位/程序改位后位置变了：设置面板开着时重新判断是否压到面板内容
+                if (sheetRowTopPx > 0) syncBall()
+            }
+        ) { mode ->
             // 领号必须在点击当下（收起动画之前）：动画结束后若已有更新选择生效，这次提交会过期被丢弃
             val seq = ModeOrder.issue(this)
             val commit: () -> Unit = { applyMode(mode, seq) }
@@ -136,6 +139,10 @@ class RotationService : Service() {
             release(startId, seq)
             return START_NOT_STICKY
         }
+
+        // 从设置面板开启悬浮球时带了「通知栏控制条」行的 y：先把球摆到它上方再挂窗口
+        val anchorTopPx = intent?.getIntExtra(EXTRA_BALL_ANCHOR, 0) ?: 0
+        if (anchorTopPx > 0) ball.placeAbove(anchorTopPx)
 
         applyState(requested, startId, seq)
         // 不用 START_STICKY（粘性重启策略）：进程若被系统回收，静默拉起会按旧偏好重新锁方向，
@@ -251,14 +258,17 @@ class RotationService : Service() {
     }
 
     /**
-     * 按「用户要不要球 + 球是否被面板临时收起」同步悬浮球窗口。
+     * 按「用户要不要球 + 球是否压到设置面板内容」同步悬浮球窗口。
      *
-     * 收起时必须真的把窗口摘掉（[FloatingBallController.detach]），不能只把 View 设成 GONE：
-     * 窗口还在，落在它那 54dp 上的点击就仍会被它消费——真机上正是这样把「通知栏控制条」
-     * 的开关点成了罗盘。位置（贴哪边、多高）存在 controller 里，重新挂上会回到原处。
+     * 面板打开时不再无条件摘球：面板内容从「通知栏控制条」行开始往下排，球整颗在这条线以上
+     * （与面板内容无重叠交集）就保持原样；压到才真的把窗口摘掉（[FloatingBallController.detach]），
+     * 不能只把 View 设成 GONE —— 窗口还在，落在它那 54dp 上的点击就仍会被它消费
+     * （真机实测会把「通知栏控制条」的开关点成罗盘）。位置（贴哪边、多高）存在 controller 里，
+     * 重新挂上会回到原处。
      */
     private fun syncBall() {
-        if (ballEnabled && !ballSuppressed) {
+        val covered = ballEnabled && sheetRowTopPx > 0 && ball.overlapsFrom(sheetRowTopPx)
+        if (ballEnabled && !covered) {
             if (!ball.isAttached && !ball.attach()) {
                 Log.w(TAG, "悬浮球创建失败，回退为关闭")
                 ballEnabled = false
@@ -269,10 +279,8 @@ class RotationService : Service() {
         }
     }
 
-    /** 面板打开/关闭：临时收起或放回悬浮球。 */
-    private fun applyBallSuppressed(suppressed: Boolean) {
-        if (ballSuppressed == suppressed) return
-        ballSuppressed = suppressed
+    /** 设置面板几何变化（打开 / 内容变化后重新上报）：按新的行顶位置收起或放回悬浮球。 */
+    private fun applySheetGeometry() {
         syncBall()
     }
 
@@ -477,6 +485,9 @@ class RotationService : Service() {
 
         private const val EXTRA_MODE = "extra_mode"
         private const val EXTRA_BALL = "extra_ball"
+
+        /** 从设置面板开启悬浮球时带上：面板内「通知栏控制条」行的屏幕 y 坐标。 */
+        private const val EXTRA_BALL_ANCHOR = "extra_ball_anchor"
         private const val EXTRA_TRACKED_START = "extra_tracked_start"
 
         private val SLOT_IDS = linkedMapOf(
@@ -509,14 +520,22 @@ class RotationService : Service() {
         private var instance: RotationService? = null
 
         /**
-         * 设置面板打开时临时收起悬浮球，关闭时放回。
-         *
-         * 球是独立窗口、浮在一切之上：它那 54dp 正好压住面板里的开关时，点击会被球吃掉
-         * （真机实测：点「通知栏控制条」开关弹出来的是罗盘，开关永远点不到）。
-         * 服务没在跑时没有任何球可收，直接忽略。
+         * 设置面板打开时，面板内最上一行可交互内容（「通知栏控制条」行）的屏幕 y 坐标；
+         * 0 表示面板未打开。放静态里是为了服务刚被拉起、实例尚未创建时也能读到面板几何。
          */
-        fun setBallSuppressed(suppressed: Boolean) {
-            instance?.applyBallSuppressed(suppressed)
+        @Volatile
+        private var sheetRowTopPx = 0
+
+        /**
+         * 设置面板打开时上报「通知栏控制条」行的屏幕 y 坐标，关闭时传 0。
+         *
+         * 球是独立窗口、浮在一切之上：球的位置压到这条线及以下时，点击会被球吃掉
+         * （真机实测：点「通知栏控制条」开关弹出来的是罗盘，开关永远点不到），此时把球摘掉；
+         * 球整颗在这条线以上（无重叠交集）则不管它。服务没在跑时先记下，下次挂球时按它判断。
+         */
+        fun setSheetGeometry(rowTopPx: Int) {
+            sheetRowTopPx = rowTopPx
+            instance?.applySheetGeometry()
         }
 
         /** 切换到指定方向；[RotationMode.AUTO] 表示释放锁定。返回是否成功交给服务处理。 */
@@ -561,8 +580,11 @@ class RotationService : Service() {
             return startSafely(context, intent)
         }
 
-        /** 打开/关闭悬浮球；关闭后若没有锁定方向与控制条，服务随之退出。 */
-        fun setBallEnabled(context: Context, enabled: Boolean): Boolean {
+        /**
+         * 打开/关闭悬浮球；关闭后若没有锁定方向与控制条，服务随之退出。
+         * [anchorTopPx] 是面板内「通知栏控制条」行的屏幕 y：开启时把球重置到它上方。
+         */
+        fun setBallEnabled(context: Context, enabled: Boolean, anchorTopPx: Int = 0): Boolean {
             FloatingBallPrefs.setEnabled(context, enabled)
             val mode = RotationPrefs.load(context)
             val seq = ModeOrder.issue(context)
@@ -570,6 +592,7 @@ class RotationService : Service() {
                 .setAction(ACTION_SET_MODE)
                 .putExtra(EXTRA_MODE, mode.key)
                 .putExtra(EXTRA_BALL, enabled)
+                .putExtra(EXTRA_BALL_ANCHOR, if (enabled) anchorTopPx else 0)
                 .putExtra(EXTRA_SEQ, seq)
 
             if (!enabled && mode.isAuto && !NotificationBarPrefs.isEnabled(context)) {

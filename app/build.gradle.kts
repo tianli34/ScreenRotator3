@@ -9,8 +9,8 @@ val appVersionProperties = Properties().apply {
 
 fun channelVersionNameFromProps(channel: String): String {
     val raw = appVersionProperties.getProperty("$channel.versionName")?.trim()
-        ?.takeIf { it.matches(Regex("\\d+\\.\\d+\\.\\d+\\.\\d+")) }
-        ?: error("version.properties $channel.versionName must use MAJOR.MINOR.PATCH.BUILD (for example 1.0.2.0)")
+        ?.takeIf { it.matches(Regex("\\d+\\.\\d+\\.\\d+")) }
+        ?: error("version.properties $channel.versionName must use MAJOR.MINOR.PATCH (for example 1.0.2)")
     return raw
 }
 
@@ -18,6 +18,10 @@ val channelVersionNames = channelNames.associateWith(::channelVersionNameFromPro
 val channelVersionCodes = channelNames.associateWith { channel ->
     appVersionProperties.getProperty("$channel.versionCode")?.trim()?.toIntOrNull()?.takeIf { it > 0 }
         ?: error("version.properties must define a positive integer $channel.versionCode")
+}
+val channelBuildNumbers = channelNames.associateWith { channel ->
+    appVersionProperties.getProperty("$channel.buildNumber")?.trim()?.toIntOrNull()?.takeIf { it >= 0 }
+        ?: error("version.properties must define a non-negative integer $channel.buildNumber")
 }
 val maxChannelVersionCode = channelVersionCodes.values.max()
 
@@ -141,16 +145,17 @@ androidComponents {
             ?: error("Variant ${variant.name} is not mapped to a version channel")
         val channelVersionName = channelVersionNames.getValue(channel)
         val channelVersionCode = channelVersionCodes.getValue(channel)
-        // 正式版（release 且未传 -PpersonalBuild）：versionName 只保留三段 MAJOR.MINOR.PATCH，versionCode 用本渠道值；
-        // 非正式版：写完整四段（个人包追加分支短哈希），versionCode 取各渠道最高值以避免本机跨渠道降级安装失败。
+        val channelBuildNumber = channelBuildNumbers.getValue(channel)
+        // 正式版（release 且未传 -PpersonalBuild）：versionName 就是三段 MAJOR.MINOR.PATCH，versionCode 用本渠道值；
+        // 非正式版：在渠道三段版本号后追加内部构建序号（个人包再追加分支短哈希），versionCode 取各渠道最高值以避免本机跨渠道降级安装失败。
         val formalRelease = variant.buildType == "release" && personalVersionSuffix == null
-        val releaseVersionName = channelVersionName.split('.').take(3).joinToString(".")
+        val nonFormalBaseVersionName = "$channelVersionName.$channelBuildNumber"
         val nonFormalVersionName = if (personalVersionSuffix != null) {
-            "$channelVersionName-$personalVersionSuffix"
+            "$nonFormalBaseVersionName-$personalVersionSuffix"
         } else {
-            channelVersionName
+            nonFormalBaseVersionName
         }
-        val outputVersionName = if (formalRelease) releaseVersionName else nonFormalVersionName
+        val outputVersionName = if (formalRelease) channelVersionName else nonFormalVersionName
         val outputVersionCode = if (formalRelease) {
             forcedVersionCode ?: channelVersionCode
         } else {

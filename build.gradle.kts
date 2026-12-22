@@ -100,8 +100,16 @@ if (requestedChannels.isNotEmpty()) {
         if (formalRelease) {
             val maxOtherCode = channelNames.filter { it != channel }.maxOf { codes.getValue(it) }
             if (currentCode >= maxOtherCode) {
-                // 本渠道 versionCode 不低于其它渠道：正式版 versionName 第 3 位 +1，versionCode +1，内部构建序号归零。
-                val nextName = listOf(currentName[0], currentName[1], currentName[2] + 1)
+                // 本渠道 versionCode 不低于其它渠道：正式版 versionName 第 3 位 +1（逢 10 进 1：PATCH 到 10 时归零并向 MINOR 进一），
+                // versionCode +1，内部构建序号归零。
+                val nextMajor = currentName[0]
+                var nextMinor = currentName[1]
+                var nextPatch = currentName[2] + 1
+                if (nextPatch >= 10) {
+                    nextPatch = 0
+                    nextMinor += 1
+                }
+                val nextName = listOf(nextMajor, nextMinor, nextPatch)
                 versions[channel] = nextName.toMutableList()
                 buildNumbers[channel] = 0
                 if (forcedVersionCode == null) {

@@ -43,8 +43,6 @@ import kotlin.math.roundToInt
  */
 class FloatingBallController(
     private val context: Context,
-    /** 拖动落位 / 程序改位后的回调：设置面板开着时调用方据此重新判断球是否压到面板内容。 */
-    private val onMoved: () -> Unit = {},
     /** 点击当下回调（调用方在这里领顺序号），返回「收起动画播完后再执行」的提交动作。 */
     private val onSelect: (RotationMode) -> () -> Unit
 ) {
@@ -110,8 +108,8 @@ class FloatingBallController(
     /**
      * 当前可见内容（收起态小球 / 展开态罗盘）在屏幕上的矩形是否压到了 [rowTopPx] 以下。
      *
-     * 设置面板打开时用它决定要不要把球摘掉：面板内容从「通知栏控制条」行开始往下排，
-     * 球整颗在这条线之上（无重叠交集）就不打扰它；压到了才收起。
+     * 设置面板弹出时用它判定一次要不要把球藏起来：面板内容从「通知栏控制条」行开始往下排，
+     * 球整颗在这条线之上（无重叠交集）就不打扰它；压到了就隐藏，关闭面板再放回。
      */
     fun overlapsFrom(rowTopPx: Int): Boolean {
         val frame = if (ballView != null) contentFrame else restFrame()
@@ -374,8 +372,6 @@ class FloatingBallController(
                 contentFrame = target
                 if (setLayoutFrame(bp, target)) update(bv, bp)
                 bv.inputEnabled = true
-                // 落位后位置可能刚压到打开着的设置面板内容，交给调用方决定是否收起
-                onMoved()
             }
         }
     }

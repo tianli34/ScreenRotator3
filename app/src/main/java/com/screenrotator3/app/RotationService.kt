@@ -48,6 +48,12 @@ class RotationService : Service() {
     /** 最近一次进入 onStartCommand（服务启动命令回调）的启动编号，供异步停服时校验。 */
     private var latestStartId = -1
 
+    /**
+     * 面板弹出时判定要藏起来的球（面板后到、球已压在面板内容上）；面板关闭时清零并放回。
+     * 只在面板弹出那一刻判定一次：之后球再被拖进/开进面板区域都算后来居上，显示在面板之上。
+     */
+    private var ballHiddenBySheet = false
+
     /** 当前服务生命周期内是否已成功调用过一次 startForeground（提升为前台服务）。 */
     private var hasPromoted = false
 
@@ -57,17 +63,7 @@ class RotationService : Service() {
         instance = this
         lastLocales = resources.configuration.locales.toLanguageTags()
         overlay = OverlayController(this)
-        ball = FloatingBallController(
-            this,
-            onMoved = {
-                // 拖动落位/程序改位后位置变了：设置面板开着且球压到面板内容时，
-                // 球是后来进入这块区域的一方 → 后来居上，显示在面板之上，不收起
-                if (sheetRowTopPx > 0) {
-                    if (ball.overlapsFrom(sheetRowTopPx)) ballOnTop = true
-                    syncBall()
-                }
-            }
-        ) { mode ->
+        ball = FloatingBallController(this) { mode ->
             // 领号必须在点击当下（收起动画之前）：动画结束后若已有更新选择生效，这次提交会过期被丢弃
             val seq = ModeOrder.issue(this)
             val commit: () -> Unit = { applyMode(mode, seq) }
@@ -102,6 +98,8 @@ class RotationService : Service() {
         } else {
             FloatingBallPrefs.isEnabled(this)
         }
+        // 用户此刻开启球：球是后来出现的一方，之前被面板藏起的判定作废
+        if (intent?.getBooleanExtra(EXTRA_BALL, false) == true) ballHiddenBySheet = false
         barEnabled = NotificationBarPrefs.isEnabled(this)
 
         // 方向命令先过顺序门：带序号（快捷方式/磁贴/悬浮球/面板/主界面）的沿用点击时领的号；
@@ -146,11 +144,7 @@ class RotationService : Service() {
 
         // 从设置面板开启悬浮球时带了「通知栏控制条」行的 y：先把球摆到它上方再挂窗口
         val anchorTopPx = intent?.getIntExtra(EXTRA_BALL_ANCHOR, 0) ?: 0
-        if (anchorTopPx > 0) {
-            ball.placeAbove(anchorTopPx)
-            // 面板开着时开启球：球是后来的一方，之后拖进面板内容区也显示在面板之上
-            if (sheetRowTopPx > 0) ballOnTop = true
-        }
+        if (anchorTopPx > 0) ball.placeAbove(anchorTopPx)
 
         applyState(requested, startId, seq)
         // 不用 START_STICKY（粘性重启策略）：进程若被系统回收，静默拉起会按旧偏好重新锁方向，
@@ -266,19 +260,14 @@ class RotationService : Service() {
     }
 
     /**
-     * 按「用户要不要球 + 面板与球谁后来进入重叠区」同步悬浮球窗口（后来居上）。
+     * 按「用户要不要球 + 面板弹出时是否判定藏球」同步悬浮球窗口。
      *
-     * - 面板打开时球已压在面板内容上：面板是后来的一方 → 盖住球（真的摘掉窗口，见
-     *   [FloatingBallController.detach]，不能只设 GONE —— 窗口还在就仍会吃掉那 54dp 上的点击，
-     *   真机实测会把「通知栏控制条」的开关点成罗盘）；
-     * - 面板开着时球才移进/开进面板内容区：球是后来的一方 → 不收起，球窗在面板之上盖住面板；
-     * - 球整颗在「通知栏控制条」行上方（无重叠）则两边都不打扰。
-     *
-     * 球的位置（贴哪边、多高）存在 controller 里，被面板盖住后重新挂上会回到原处。
+     * 隐藏时必须真的摘掉窗口（[FloatingBallController.detach]），不能只把 View 设成 GONE ——
+     * 窗口还在，落在它那 54dp 上的点击就仍会被它消费（真机实测会把「通知栏控制条」的开关点成罗盘）。
+     * 球的位置（贴哪边、多高）存在 controller 里，关闭面板重新挂上会回到原处。
      */
     private fun syncBall() {
-        val covered = ballEnabled && sheetRowTopPx > 0 && !ballOnTop && ball.overlapsFrom(sheetRowTopPx)
-        if (ballEnabled && !covered) {
+        if (ballEnabled && !ballHiddenBySheet) {
             if (!ball.isAttached && !ball.attach()) {
                 Log.w(TAG, "悬浮球创建失败，回退为关闭")
                 ballEnabled = false
@@ -289,8 +278,15 @@ class RotationService : Service() {
         }
     }
 
-    /** 设置面板几何变化（打开 / 内容变化后重新上报）：按新的行顶位置收起或放回悬浮球。 */
-    private fun applySheetGeometry() {
+    /**
+     * 设置面板弹出（[rowTopPx] > 0）/ 关闭（0）时调用。
+     *
+     * 弹出时只判定一次：此刻球已压在「通知栏控制条」行及以下（两者有重叠）→ 面板后到，藏球；
+     * 球整颗在行上方就不打扰它。球在面板打开期间才移进/开进重叠区的，算后来居上，
+     * 不在这里重复判定，它会直接显示在面板之上。关闭时撤销藏球判定，把球放回原位。
+     */
+    private fun applySheetGeometry(rowTopPx: Int) {
+        ballHiddenBySheet = rowTopPx > 0 && ballEnabled && ball.overlapsFrom(rowTopPx)
         syncBall()
     }
 
@@ -530,32 +526,13 @@ class RotationService : Service() {
         private var instance: RotationService? = null
 
         /**
-         * 设置面板打开时，面板内最上一行可交互内容（「通知栏控制条」行）的屏幕 y 坐标；
-         * 0 表示面板未打开。放静态里是为了服务刚被拉起、实例尚未创建时也能读到面板几何。
-         */
-        @Volatile
-        private var sheetRowTopPx = 0
-
-        /**
-         * 本次面板打开期间，球是否是「后来的一方」（面板打开后才移进/开进面板内容区）。
-         * 为 true 时球保持显示在面板之上（悬浮窗类型天然在 Activity/Dialog 之上），不再被面板盖住；
-         * 面板关闭时清零，下次打开面板重新按先后判定。
-         */
-        @Volatile
-        private var ballOnTop = false
-
-        /**
-         * 设置面板打开时上报「通知栏控制条」行的屏幕 y 坐标，关闭时传 0。
+         * 设置面板弹出时上报「通知栏控制条」行的屏幕 y 坐标，关闭时传 0。
          *
-         * 球是独立窗口、浮在一切之上：面板打开时球已压到这条线及以下，则面板是后来的一方，
-         * 把球摘掉（球整颗在这条线以上则不管它）；面板开着时球才进来的，球是后来的一方，
-         * 保持显示并盖住面板。关闭时清零 [ballOnTop]，下次打开重新算。
-         * 服务没在跑时先记下，下次挂球时按它判断。
+         * 服务只在弹出这一刻判定一次：球已压到这条线及以下（重叠）→ 面板后到，藏球；
+         * 球整颗在这条线以上就不打扰它。面板开着时球才进来的算后来居上，不藏。
          */
         fun setSheetGeometry(rowTopPx: Int) {
-            if (rowTopPx <= 0) ballOnTop = false
-            sheetRowTopPx = rowTopPx
-            instance?.applySheetGeometry()
+            instance?.applySheetGeometry(rowTopPx)
         }
 
         /** 切换到指定方向；[RotationMode.AUTO] 表示释放锁定。返回是否成功交给服务处理。 */

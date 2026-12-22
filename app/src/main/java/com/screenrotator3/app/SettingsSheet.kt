@@ -50,7 +50,7 @@ class SettingsSheet(
         fun openNotificationSettings()
         fun openOverlaySettings()
 
-        /** 面板几何变化。用来让悬浮球判断自己是否压到面板内容：压到才收起，在行上方则不动。 */
+        /** 面板弹出/关闭。服务在弹出时判定一次球是否压到面板内容：压到才藏，在行上方不动。 */
         fun onSheetGeometryChanged(visible: Boolean, rowTopPx: Int)
         fun themeMode(): ThemeMode
         fun applyTheme(mode: ThemeMode)
@@ -94,6 +94,7 @@ class SettingsSheet(
 
         bindDragToDismiss(d, b)
         refresh()
+        reportGeometry()
     }
 
     /**
@@ -186,7 +187,6 @@ class SettingsSheet(
             host.setBallEnabled(it)
         }
         renderTheme(host.themeMode())
-        reportGeometry()
     }
 
     /**
@@ -201,7 +201,10 @@ class SettingsSheet(
         return loc[1].takeIf { it > 0 }
     }
 
-    /** 布局完成后把上述行顶坐标上报给服务端（悬浮球的收起判定依赖它）。 */
+    /**
+     * 布局完成后把上述行顶坐标上报一次（仅在面板弹出时）：服务在弹出这一刻判定球要不要藏，
+     * 之后面板内容刷新、换主题重建都不再上报，避免把后来才进到面板区域的球误藏。
+     */
     private fun reportGeometry() {
         val b = binding ?: return
         b.rowNotification.post {

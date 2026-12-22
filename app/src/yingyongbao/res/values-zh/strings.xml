@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 应用宝渠道（简体中文）：安装名使用「屏幕旋转」，顶部标题沿用应用宝创建名 -->
+<!-- 应用宝渠道（简体中文）：安装名与顶部标题均为「屏幕旋转」 -->
 <resources>
     <string name="app_name">屏幕旋转</string>
-    <string name="app_title">安卓屏幕旋转工具</string>
+    <string name="app_title">屏幕旋转</string>
 </resources>

@@ -83,7 +83,7 @@ android {
         versionName = nonFormalVersionName
     }
 
-    // 分渠道构建：Play 保持原名称 Screen Rotation / 屏幕旋转，应用宝安装名用「屏幕旋转」、顶部标题用「安卓屏幕旋转工具」
+    // 分渠道构建：Play 保持原名称 Screen Rotation / 屏幕旋转，应用宝中文安装名与顶部标题均为「屏幕旋转」
     flavorDimensions += "store"
     productFlavors {
         create("play") {

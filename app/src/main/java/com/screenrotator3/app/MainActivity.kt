@@ -428,13 +428,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
     private fun bindHeader() {
         // 横屏只有卡片，标题行整个不存在：这里以及 refresh / pick 里一并对 null 免疫
         binding.btnMenu?.setOnClickListener { openSheet() }
-        // 缺权限时状态胶囊也可点：直接去系统授权页（主界面权限提示卡见布局里的 cardPermission）
-        binding.chipMode?.setOnClickListener {
-            if (!hasOverlayPermission()) {
-                it.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-                openOverlaySettings()
-            }
-        }
+        // 只有「去授权」按钮会跳系统授权页；状态胶囊与方向卡片都只提示、不跳转。
         // 方向卡片下方的权限提示卡（仅竖屏布局有）：「去授权」直接跳系统授权页
         binding.btnGrant?.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
@@ -468,8 +462,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
         card.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
 
         if (!mode.isAuto && !hasOverlayPermission()) {
+            // 只提示，不自动跳转；跳系统授权页只由「去授权」按钮触发
             Toast.makeText(this, R.string.toast_permission_required, Toast.LENGTH_LONG).show()
-            openOverlaySettings()
             return
         }
 
@@ -501,8 +495,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     override fun setBallEnabled(enabled: Boolean) {
         if (enabled && !hasOverlayPermission()) {
+            // 只提示并让开关回弹，不自动跳系统设置
             Toast.makeText(this, R.string.toast_ball_needs_permission, Toast.LENGTH_LONG).show()
-            openOverlaySettings()
             refresh(animate = true)
             return
         }
@@ -627,8 +621,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
         }
 
         if (!hasOverlayPermission()) {
+            // 只提示并让开关回弹，不自动跳系统设置
             Toast.makeText(this, R.string.toast_permission_required, Toast.LENGTH_LONG).show()
-            openOverlaySettings()
             refresh(animate = true)
             return
         }
@@ -714,7 +708,9 @@ class MainActivity : Activity(), SettingsSheet.Host {
         val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
         runCatching { startActivity(intent) }
-            .onFailure { openOverlaySettings() }
+            .onFailure {
+                Toast.makeText(this, R.string.toast_notification_blocked, Toast.LENGTH_LONG).show()
+            }
     }
 
     private fun addQuickSettingTile() {
@@ -822,8 +818,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
             card.setActive(cardMode == mode && highlight, animate)
         }
 
-        // 缺权限时「未生效」不是终点：芯片直接变成入口，点它展开面板（面板第一行就是去授权）
-        // 横屏没有这一行，以下全部走可空调用。
+        // 缺权限时状态胶囊只说明原因，不再可点：跳转授权页只由「去授权」按钮触发
         val needsPermission = state == ChipState.PENDING && !granted
         binding.tvChip?.text = when {
             needsPermission ->
@@ -836,9 +831,6 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
             else -> getString(R.string.status_pending, getString(mode.labelRes))
         }
-        binding.chipMode?.isClickable = needsPermission
-        binding.chipMode?.contentDescription =
-            if (needsPermission) getString(R.string.chip_permission_action) else null
         binding.tvChip?.setTextColor(
             getColor(
                 when (state) {

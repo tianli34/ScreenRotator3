@@ -191,10 +191,9 @@ class TileMenuActivity : Activity() {
     private fun pick(mode: RotationMode) {
         if (dismissing) return
 
-        // 锁方向靠的还是那个 1×1 悬浮窗，缺权限时先把人送去授权，别让他以为点了没反应
+        // 锁方向靠的还是那个 1×1 悬浮窗，缺权限时只提示、不自动跳系统设置
         if (!mode.isAuto && !Settings.canDrawOverlays(this)) {
             Toast.makeText(this, R.string.toast_permission_required, Toast.LENGTH_LONG).show()
-            openOverlaySettings()
             dismiss()
             return
         }
@@ -220,11 +219,6 @@ class TileMenuActivity : Activity() {
         if (dismissing || isFinishing) return
         dismissing = true
         playExit { finish() }
-    }
-
-    private fun openOverlaySettings() {
-        // 与主界面同一个落点策略，见 OverlayPermissionPage
-        OverlayPermissionPage.open(this)
     }
 
     private companion object {

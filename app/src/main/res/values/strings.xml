@@ -48,10 +48,10 @@
 
     <string name="row_ball_title">Floating ball</string>
     <string name="row_ball_sub">A dot on the edge, tap for a five-way dial</string>
-    <!-- "Known exceptions" page: system-caused behaviors that look like app faults but are not app bugs -->
-    <string name="anomaly_help_entry">Known exceptions</string>
+    <!-- "Possible issues" page: system-caused behaviors that look like app faults but are not app bugs -->
+    <string name="anomaly_help_entry">Possible issues</string>
     <string name="action_back">Back</string>
-    <string name="anomaly_help_title">Known exceptions</string>
+    <string name="anomaly_help_title">Possible issues</string>
     <string name="anomaly_help_lead">Some behaviors look like app faults but are not bugs in this app. They come from system mechanisms or system limits that the app cannot remove in code; use the matching workaround or setting below.</string>
     <string name="anomaly_help_symptom_label">Symptom</string>
     <string name="anomaly_help_cause_label">Cause</string>

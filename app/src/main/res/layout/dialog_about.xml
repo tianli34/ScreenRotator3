@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    菜单「关于」弹窗：应用名、「给我们发邮件」、隐私政策入口、版本号，最后是关闭按钮。
+    菜单「关于」弹窗：应用名、「给我们发邮件」、「隐私政策」、「可能遇到的问题」入口、版本号，最后是关闭按钮。
     - 应用名取 @string/app_name（按渠道定义，与隐私政策正文里的称呼一致）；
     - 版本号由代码从 PackageManager 读取 versionName 填入（AppInfo.displayVersionName），紧挨关闭按钮之前；
     - 「隐私政策」行打开 PrivacyDialog 的 review 模式看全文：
@@ -38,6 +38,14 @@
         style="@style/Widget.ScreenRotator.TextButton"
         android:layout_marginTop="-8dp"
         android:text="@string/privacy_row_title" />
+
+    <!-- 「可能遇到的问题」纯文本按钮：打开 AnomalyHelpActivity，
+         集中解释所有看似应用故障、实际并非本应用 Bug 的系统性异常 -->
+    <TextView
+        android:id="@+id/btnAboutIssues"
+        style="@style/Widget.ScreenRotator.TextButton"
+        android:layout_marginTop="-8dp"
+        android:text="@string/anomaly_help_entry" />
 
     <!-- 版本号：排在关闭按钮之前，小字弱化，与上方按钮左对齐 -->
     <TextView

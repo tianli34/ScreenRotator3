@@ -50,9 +50,6 @@ class SettingsSheet(
         fun openNotificationSettings()
         fun openOverlaySettings()
 
-        /** 打开「异常说明」页：集中解释非本应用 Bug 的系统性异常。 */
-        fun openAnomalyHelp()
-
         /** 面板打开/关闭。用来把悬浮球临时收起——球窗口会吃掉面板上的点击。 */
         fun onSheetVisibilityChanged(visible: Boolean)
         fun themeMode(): ThemeMode
@@ -210,13 +207,7 @@ class SettingsSheet(
         )
         b.rowTile.useAction(activity.getString(R.string.row_tile_action)) { host.requestAddTile() }
 
-        // 底部纯文本入口「异常说明」：集中解释非本应用 Bug 的系统性异常（当前是悬浮球闲置冻结）
-        b.btnAnomalyHelp.setOnClickListener {
-            dismiss()
-            host.openAnomalyHelp()
-        }
-
-        // 纯文本按钮「关于」：灰色带下划线，打开弹窗后才给版本号与隐私政策入口
+        // 纯文本按钮「关于」：灰色带下划线，打开弹窗后才给版本号、「可能遇到的问题」与隐私政策入口
         b.btnAbout.paintFlags = b.btnAbout.paintFlags or Paint.UNDERLINE_TEXT_FLAG
         b.btnAbout.setOnClickListener {
             dismiss()

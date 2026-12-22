@@ -20,7 +20,7 @@ import com.screenrotator3.app.databinding.DialogAboutBinding
 import java.util.Locale
 
 /**
- * 菜单「关于」弹窗：应用名、「给我们发邮件」、隐私政策入口、版本号，最后是关闭按钮。
+ * 菜单「关于」弹窗：应用名、「给我们发邮件」、「隐私政策」、「可能遇到的问题」入口、版本号，最后是关闭按钮。
  *
  * 面板上只留一个纯文本按钮「关于」，点开后才看到发邮件入口、隐私政策与版本号；
  * 隐私政策全文仍由 [PrivacyDialog] 的 review 模式展示。整条路径
@@ -34,7 +34,7 @@ class AboutDialog(private val activity: Activity) {
         private set
     private var dialog: Dialog? = null
 
-    fun show(onOpenPrivacyPolicy: () -> Unit) {
+    fun show(onOpenPrivacyPolicy: () -> Unit, onOpenIssues: () -> Unit) {
         if (dialog?.isShowing == true) return
 
         val b = DialogAboutBinding.inflate(activity.layoutInflater)
@@ -53,6 +53,10 @@ class AboutDialog(private val activity: Activity) {
         b.btnAboutPrivacy.setOnClickListener {
             d.dismiss()
             onOpenPrivacyPolicy()
+        }
+        b.btnAboutIssues.setOnClickListener {
+            d.dismiss()
+            onOpenIssues()
         }
         b.btnAboutEmail.setOnClickListener { sendEmail() }
         b.btnAboutClose.setOnClickListener { d.dismiss() }

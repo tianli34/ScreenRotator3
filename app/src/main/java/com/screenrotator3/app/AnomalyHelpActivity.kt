@@ -10,13 +10,13 @@ import androidx.core.view.WindowCompat
 import com.screenrotator3.app.databinding.ActivityAnomalyHelpBinding
 
 /**
- * 「异常说明」页：集中解释所有「看起来像应用故障、其实不是本应用 Bug」的系统性异常。
+ * 「可能遇到的问题」页：集中解释所有「看起来像应用故障、其实不是本应用 Bug」的系统性异常。
  *
  * 目前只有一条：锁屏闲置后悬浮球点不动（系统省电策略冻结后台进程，HyperOS / MIUI 的
  * Greeze 实测）。以后遇到新的同类异常，在 [activity_anomaly_help] 的内容容器里按
  * 「标签 + 标题 + 现象 + 原因 + 解决方法」追加一张卡片，并在 strings 补文案即可。
  *
- * 只在用户从设置面板的「异常说明」入口主动点进来时打开，不做检测、弹窗或自动跳转。
+ * 只在用户从「关于」弹窗的「可能遇到的问题」入口主动点进来时打开，不做检测、弹窗或自动跳转。
  */
 class AnomalyHelpActivity : Activity() {
 

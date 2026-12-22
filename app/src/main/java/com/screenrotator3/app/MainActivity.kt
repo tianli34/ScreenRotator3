@@ -506,8 +506,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     override fun requestAddTile() = addQuickSettingTile()
 
-    /** 设置面板里的「异常说明」入口：打开集中说明非本应用 Bug 异常的页面。 */
-    override fun openAnomalyHelp() {
+    /** 「关于」弹窗里的「可能遇到的问题」入口：打开集中说明非本应用 Bug 异常的页面。 */
+    private fun openAnomalyHelp() {
         startActivity(Intent(this, AnomalyHelpActivity::class.java))
     }
 
@@ -532,7 +532,10 @@ class MainActivity : Activity(), SettingsSheet.Host {
     override fun openAbout() {
         aboutDialog?.dismiss()
         aboutDialog = AboutDialog(this).also {
-            it.show(onOpenPrivacyPolicy = { openPrivacyPolicy() })
+            it.show(
+                onOpenPrivacyPolicy = { openPrivacyPolicy() },
+                onOpenIssues = { openAnomalyHelp() }
+            )
         }
     }
 

@@ -49,6 +49,10 @@
     <string name="row_ball_title">Floating ball</string>
     <string name="row_ball_sub">A dot on the edge, tap for a five-way dial</string>
 
+    <string name="battery_title">Floating ball may be frozen by the system</string>
+    <string name="battery_desc">Battery saver is not set to No restrictions; when idle the system may freeze the app and taps on the ball do nothing</string>
+    <string name="action_settings">Settings</string>
+
     <string name="row_tile_title">Quick Settings tile</string>
     <string name="row_tile_sub">Add the tile in Control Center to pick a direction</string>
     <string name="row_tile_action">Add</string>
@@ -71,6 +75,7 @@
     <string name="tile_help_clear_body">System Settings → Apps → Screen Rotator → Storage → Clear data, then return to the app and tap Add. Note: this erases settings saved in the app.</string>
     <string name="tile_help_close">Got it</string>
     <string name="toast_ball_needs_permission">The floating ball needs display over other apps too</string>
+    <string name="toast_battery_hint">Choose No restrictions, or the system may freeze the ball after the screen locks</string>
     <string name="toast_notification_denied">Notifications not allowed, the bar will not appear, you can retry anytime</string>
     <string name="toast_notification_blocked">The system will not ask again, allow notifications in this app settings</string>
 

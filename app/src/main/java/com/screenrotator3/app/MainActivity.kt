@@ -501,7 +501,22 @@ class MainActivity : Activity(), SettingsSheet.Host {
             return
         }
         RotationService.setBallEnabled(this, enabled)
+        if (enabled && needsBatteryExemption()) {
+            // 悬浮球常驻桌面，最怕锁屏闲置后被系统冻结（点球没反应，直到点开应用界面才解冻）；
+            // 开启时直接带用户去把省电策略设为「无限制」，避免等真被冻住才发现。
+            sheet?.dismiss()
+            openBatterySettings()
+        }
         refresh(animate = true)
+    }
+
+    override fun needsBatteryExemption(): Boolean =
+        FloatingBallPrefs.isEnabled(this) && hasOverlayPermission() && !BatteryExemption.isExempt(this)
+
+    override fun openBatterySettings() {
+        if (BatteryExemption.request(this)) {
+            Toast.makeText(this, R.string.toast_battery_hint, Toast.LENGTH_LONG).show()
+        }
     }
 
     override fun requestAddTile() = addQuickSettingTile()
@@ -847,7 +862,9 @@ class MainActivity : Activity(), SettingsSheet.Host {
         }
 
         // 菜单里「有事要处理」时，按钮上点一个小圆点，否则功能被收起来就等于被藏起来了
-        val attention = !granted || (NotificationBarPrefs.isEnabled(this) && !notificationBarOn())
+        val attention = !granted ||
+            (NotificationBarPrefs.isEnabled(this) && !notificationBarOn()) ||
+            needsBatteryExemption()
         binding.menuBadge?.visibility = if (attention) View.VISIBLE else View.GONE
         binding.btnMenu?.contentDescription = getString(
             if (attention) R.string.menu_open_attention else R.string.menu_open

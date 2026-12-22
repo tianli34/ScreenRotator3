@@ -49,6 +49,10 @@
     <string name="row_ball_title">悬浮球</string>
     <string name="row_ball_sub">边缘小圆点，点开是罗盘式五向切换</string>
 
+    <string name="battery_title">悬浮球可能被系统冻结</string>
+    <string name="battery_desc">省电策略不是「无限制」，锁屏闲置后进程会被系统冻结，点悬浮球没有反应</string>
+    <string name="action_settings">去设置</string>
+
     <string name="row_tile_title">快捷设置磁贴</string>
     <string name="row_tile_sub">控制中心添加磁贴，点按弹出五个方向</string>
     <string name="row_tile_action">添加</string>
@@ -71,6 +75,7 @@
     <string name="tile_help_clear_body">系统设置 → 应用 → 屏幕旋转 → 存储 → 清除数据，再回到 App 点「添加」。注意：会清空 App 内已保存的设置。</string>
     <string name="tile_help_close">知道了</string>
     <string name="toast_ball_needs_permission">悬浮球同样需要「显示在其它应用的上层」权限</string>
+    <string name="toast_battery_hint">请选择「无限制」，否则锁屏后悬浮球可能被系统冻结</string>
     <string name="toast_notification_denied">未允许通知，控制条不会出现；随时可以再打开这个开关</string>
     <string name="toast_notification_blocked">系统已不再弹出授权窗口，请在本应用的通知设置里允许通知</string>
 

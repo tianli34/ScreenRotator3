@@ -9,6 +9,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- Android 13 (API 33) 起通知需要运行时授权 -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 悬浮球常驻桌面：申请忽略电池优化（MIUI/HyperOS 的省电策略「无限制」），
+         否则锁屏闲置后进程会被系统冻结，点悬浮球无反应（见 BatteryExemption） -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <application
         android:allowBackup="true"

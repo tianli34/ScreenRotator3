@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 华为渠道：保持原名称，不强制首启隐私弹窗（与 play 变体一致） -->
+<!-- 华为渠道：2026-12-23 审核驳回要求首次启动必须弹出隐私政策提示，改为与应用宝一致强制首启隐私弹窗 -->
 <resources>
-    <bool name="privacy_gate_enabled">false</bool>
+    <bool name="privacy_gate_enabled">true</bool>
 </resources>

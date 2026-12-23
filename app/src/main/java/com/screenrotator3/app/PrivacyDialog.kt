@@ -13,7 +13,7 @@ import androidx.core.view.WindowCompat
 import com.screenrotator3.app.databinding.DialogPrivacyBinding
 
 /**
- * 隐私政策弹窗：启用首启门禁的渠道（应用宝等国内商店，`privacy_gate_enabled=true`）
+ * 隐私政策弹窗：启用首启门禁的渠道（华为、应用宝等国内商店，`privacy_gate_enabled=true`）
  * 以 review=false 做首次征询；Google Play 渠道只用 review=true 从「关于」里查看全文。
  *
  * 约束：

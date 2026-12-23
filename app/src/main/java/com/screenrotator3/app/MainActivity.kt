@@ -174,7 +174,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
         bindCards()
         bindHeader()
 
-        // 首启隐私门禁按渠道启用（应用宝等国内商店硬性要求；Google Play 不要求首启弹窗）。
+        // 首启隐私门禁按渠道启用（华为、应用宝等国内商店硬性要求；Google Play 不要求首启弹窗）。
         // 启用门禁的渠道里，同意之前不申请任何权限、不拉起服务；这套启动逻辑统一放进 onConsentReady。
         if (isPrivacyGatePending()) {
             showPrivacyGate(savedInstanceState)
@@ -185,7 +185,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     /**
      * 当前渠道是否还需要走首启隐私征询：由 flavor 资源 `privacy_gate_enabled` 决定。
-     * play = false（仅保留「关于 → 隐私政策」应用内入口）；yingyongbao = true。
+     * play = false（仅保留「关于 → 隐私政策」应用内入口）；huawei / yingyongbao = true。
      */
     private fun isPrivacyGatePending(): Boolean =
         resources.getBoolean(R.bool.privacy_gate_enabled) && !PrivacyConsent.isAccepted(this)
@@ -296,7 +296,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
         getSystemService(DisplayManager::class.java).registerDisplayListener(displayListener, mainHandler)
-        ensureApplied()
+        // 未同意隐私政策前不恢复上次方向、不拉起服务（华为/应用宝审核要求）
+        if (!isPrivacyGatePending()) ensureApplied()
         refresh(animate = false)
     }
 

@@ -55,16 +55,24 @@ class PrivacyDialog(private val activity: Activity) {
         )
 
         if (review) {
-            b.btnAgree.setText(R.string.privacy_reopen_close)
+            // 再次查看全文：只留一个与「关于」同款的次要关闭按钮，不再有同意/退出语义
+            b.btnAgree.visibility = android.view.View.GONE
             b.btnDecline.visibility = android.view.View.GONE
+            b.btnClose.visibility = android.view.View.VISIBLE
         } else {
             b.btnAgree.setText(R.string.privacy_agree)
             b.btnDecline.setText(R.string.privacy_decline)
+            b.btnAgree.visibility = android.view.View.VISIBLE
             b.btnDecline.visibility = android.view.View.VISIBLE
+            b.btnClose.visibility = android.view.View.GONE
         }
 
+        b.btnClose.setOnClickListener {
+            d.dismiss()
+            onAgree()
+        }
         b.btnAgree.setOnClickListener {
-            if (!review) PrivacyConsent.accept(activity)
+            PrivacyConsent.accept(activity)
             d.dismiss()
             onAgree()
         }

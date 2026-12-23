@@ -234,17 +234,10 @@
 
     <TextView
         android:id="@+id/btnDone"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        style="@style/Widget.ScreenRotator.CloseButton"
         android:layout_marginStart="20dp"
         android:layout_marginTop="4dp"
         android:layout_marginEnd="20dp"
         android:layout_marginBottom="14dp"
-        android:background="@drawable/bg_button_primary"
-        android:fontFamily="sans-serif-medium"
-        android:gravity="center"
-        android:minHeight="48dp"
-        android:text="@string/anomaly_help_close"
-        android:textColor="@color/on_accent"
-        android:textSize="14sp" />
+        android:text="@string/anomaly_help_close" />
 </LinearLayout>

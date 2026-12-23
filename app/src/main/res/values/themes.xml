@@ -115,6 +115,21 @@
     </style>
 
     <!--
+        次要关闭按钮：「关于」「可能遇到的问题」「隐私政策（再次查看）」三处共用，
+        统一为浅色底 + 细描边 + 居中灰字，不抢上方入口 / 正文的视觉重心。
+    -->
+    <style name="Widget.ScreenRotator.CloseButton" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:background">@drawable/bg_row</item>
+    </style>
+
+    <!--
         设置面板里的三段选择器（外观 / 语言共用）。
         选中态由代码渲染（整块填主题色），这里只管尺寸与未选中时的文字颜色。
         maxLines=1 + ellipsize：英文标签（English / 简体中文）比中文长，宁可省略也不能把行撑高。

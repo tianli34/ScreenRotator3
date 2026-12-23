@@ -59,14 +59,7 @@
 
     <TextView
         android:id="@+id/btnAboutClose"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        style="@style/Widget.ScreenRotator.CloseButton"
         android:layout_marginTop="12dp"
-        android:background="@drawable/bg_row"
-        android:fontFamily="sans-serif-medium"
-        android:gravity="center"
-        android:minHeight="48dp"
-        android:text="@string/privacy_reopen_close"
-        android:textColor="@color/text_secondary"
-        android:textSize="14sp" />
+        android:text="@string/privacy_reopen_close" />
 </LinearLayout>

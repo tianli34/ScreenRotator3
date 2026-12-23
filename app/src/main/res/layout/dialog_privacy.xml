@@ -79,4 +79,12 @@
         android:text="@string/privacy_decline"
         android:textColor="@color/text_secondary"
         android:textSize="14sp" />
+
+    <!-- 再次查看全文时的关闭按钮：与「关于」「可能遇到的问题」同款次要样式 -->
+    <TextView
+        android:id="@+id/btnClose"
+        style="@style/Widget.ScreenRotator.CloseButton"
+        android:layout_marginTop="18dp"
+        android:text="@string/privacy_reopen_close"
+        android:visibility="gone" />
 </LinearLayout>

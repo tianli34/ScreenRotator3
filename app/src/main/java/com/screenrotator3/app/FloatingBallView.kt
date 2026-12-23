@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -28,6 +29,9 @@ class FloatingBallView(context: Context) : View(context) {
         fun onDragBy(dx: Float, dy: Float)
         fun onDragEnd()
         fun onSelect(mode: RotationMode)
+
+        /** 收起态长按小球（未拖动、按满系统长按时长）：用于直接关闭悬浮球。 */
+        fun onLongPress()
     }
 
     var callbacks: Callbacks? = null
@@ -46,6 +50,8 @@ class FloatingBallView(context: Context) : View(context) {
             if (field == value) return
             field = value
             pressed = null
+            removeCallbacks(longPressRunnable)
+            longPressFired = false
             invalidate()
         }
 
@@ -57,6 +63,8 @@ class FloatingBallView(context: Context) : View(context) {
             if (!value) {
                 pressed = null
                 dragging = false
+                removeCallbacks(longPressRunnable)
+                longPressFired = false
             }
         }
 
@@ -96,6 +104,15 @@ class FloatingBallView(context: Context) : View(context) {
     private var lastRawY = 0f
     private var dragging = false
     private var pressed: RotationMode? = null
+    private var longPressFired = false
+
+    /** 收起态按住不动达到系统长按时长：触发长按回调，随后这次手势不再当成点按。 */
+    private val longPressRunnable = Runnable {
+        if (!inputEnabled || expanded || dragging) return@Runnable
+        longPressFired = true
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        callbacks?.onLongPress()
+    }
 
     /** 更新内容矩形（相对窗口左上角的偏移与边长）和展开进度。 */
     fun setContent(x: Int, y: Int, size: Int, fraction: Float) {
@@ -200,12 +217,20 @@ class FloatingBallView(context: Context) : View(context) {
                     lastRawX = event.rawX
                     lastRawY = event.rawY
                     dragging = false
+                    longPressFired = false
+                    removeCallbacks(longPressRunnable)
+                    postDelayed(longPressRunnable, ViewConfiguration.getLongPressTimeout().toLong())
                 }
 
                 MotionEvent.ACTION_MOVE -> {
+                    if (longPressFired) return true
                     val dx = event.rawX - downRawX
                     val dy = event.rawY - downRawY
-                    if (!dragging && hypot(dx, dy) > touchSlop) dragging = true
+                    if (!dragging && hypot(dx, dy) > touchSlop) {
+                        // 手指开始拖动：取消长按判定，否则拖到一半会被当成「长按关闭」
+                        dragging = true
+                        removeCallbacks(longPressRunnable)
+                    }
                     if (dragging) {
                         callbacks?.onDragBy(event.rawX - lastRawX, event.rawY - lastRawY)
                         lastRawX = event.rawX
@@ -214,10 +239,19 @@ class FloatingBallView(context: Context) : View(context) {
                 }
 
                 MotionEvent.ACTION_UP -> {
-                    if (dragging) callbacks?.onDragEnd() else callbacks?.onTap()
+                    removeCallbacks(longPressRunnable)
+                    if (longPressFired) {
+                        longPressFired = false
+                    } else if (dragging) {
+                        callbacks?.onDragEnd()
+                    } else {
+                        callbacks?.onTap()
+                    }
                 }
 
                 MotionEvent.ACTION_CANCEL -> {
+                    removeCallbacks(longPressRunnable)
+                    longPressFired = false
                     if (dragging) callbacks?.onDragEnd()
                 }
             }

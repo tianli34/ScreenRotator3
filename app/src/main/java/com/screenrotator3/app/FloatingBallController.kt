@@ -44,7 +44,9 @@ import kotlin.math.roundToInt
 class FloatingBallController(
     private val context: Context,
     /** 点击当下回调（调用方在这里领顺序号），返回「收起动画播完后再执行」的提交动作。 */
-    private val onSelect: (RotationMode) -> () -> Unit
+    private val onSelect: (RotationMode) -> () -> Unit,
+    /** 收起态长按小球：调用方负责关闭悬浮球开关、落盘并摘掉窗口。 */
+    private val onDismiss: () -> Unit = {}
 ) {
 
     private val windowManager: WindowManager =
@@ -157,6 +159,7 @@ class FloatingBallController(
         val pp = overlayParams(host)
 
         val bv = FloatingBallView(context).apply {
+            val self = this
             mode = currentMode
             expanded = false
             setContent(0, 0, ball.size, 0f)
@@ -176,6 +179,12 @@ class FloatingBallController(
                 }
 
                 override fun onSelect(mode: RotationMode) = Unit
+
+                override fun onLongPress() {
+                    if (expanded) return
+                    // 等本次触摸事件分发结束再交给调用方关球：回调里会同步摘掉窗口
+                    handler.post { if (ballView === self) onDismiss() }
+                }
             }
         }
 
@@ -192,6 +201,8 @@ class FloatingBallController(
                 override fun onDragBy(dx: Float, dy: Float) = Unit
 
                 override fun onDragEnd() = Unit
+
+                override fun onLongPress() = Unit
 
                 override fun onSelect(mode: RotationMode) {
                     // 等收起动画播完再换方向：转屏会把屏幕尺寸换掉，收在半途就转，

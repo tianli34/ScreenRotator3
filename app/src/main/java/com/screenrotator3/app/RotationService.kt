@@ -12,6 +12,7 @@ import android.content.res.Configuration
 import android.provider.Settings
 import android.util.Log
 import android.widget.RemoteViews
+import android.widget.Toast
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import java.util.concurrent.atomic.AtomicInteger
@@ -63,12 +64,16 @@ class RotationService : Service() {
         instance = this
         lastLocales = resources.configuration.locales.toLanguageTags()
         overlay = OverlayController(this)
-        ball = FloatingBallController(this) { mode ->
-            // 领号必须在点击当下（收起动画之前）：动画结束后若已有更新选择生效，这次提交会过期被丢弃
-            val seq = ModeOrder.issue(this)
-            val commit: () -> Unit = { applyMode(mode, seq) }
-            commit
-        }
+        ball = FloatingBallController(
+            context = this,
+            onSelect = { mode ->
+                // 领号必须在点击当下（收起动画之前）：动画结束后若已有更新选择生效，这次提交会过期被丢弃
+                val seq = ModeOrder.issue(this)
+                val commit: () -> Unit = { applyMode(mode, seq) }
+                commit
+            },
+            onDismiss = { onBallDismissed() }
+        )
         createChannel()
     }
 
@@ -222,6 +227,19 @@ class RotationService : Service() {
             return
         }
         applyState(mode, seq = seq)
+    }
+
+    /**
+     * 长按悬浮球直接关闭：与设置面板里关掉开关走同一套状态流转（开关落盘、摘掉窗口、
+     * 刷新通知与控制中心磁贴、广播给界面），方向锁定或通知栏控制条仍在时服务继续常驻。
+     */
+    private fun onBallDismissed() {
+        if (!ballEnabled) return
+        ballEnabled = false
+        FloatingBallPrefs.setEnabled(this, false)
+        val seq = ModeOrder.issue(this)
+        Toast.makeText(this, R.string.toast_ball_dismissed, Toast.LENGTH_SHORT).show()
+        applyState(currentMode, seq = seq)
     }
 
     private fun applyState(

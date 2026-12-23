@@ -47,7 +47,7 @@
     <string name="row_notification_sub_blocked">Notifications are off, tap to allow them in settings</string>
 
     <string name="row_ball_title">Floating ball</string>
-    <string name="row_ball_sub">A dot on the edge, tap for a five-way dial</string>
+    <string name="row_ball_sub">A dot on the edge, tap for a five-way dial, long-press to turn it off</string>
     <!-- "Possible issues" page: system-caused behaviors that look like app faults but are not app bugs -->
     <string name="anomaly_help_entry">Possible issues</string>
     <string name="action_back">Back</string>
@@ -93,6 +93,7 @@
     <string name="tile_help_clear_body">System Settings → Apps → Screen Rotator → Storage → Clear data, then return to the app and tap Add. Note: this erases settings saved in the app.</string>
     <string name="tile_help_close">Got it</string>
     <string name="toast_ball_needs_permission">The floating ball needs display over other apps too</string>
+    <string name="toast_ball_dismissed">Floating ball turned off, turn it back on from the app menu</string>
     <string name="toast_notification_denied">Notifications not allowed, the bar will not appear, you can retry anytime</string>
     <string name="toast_notification_blocked">The system will not ask again, allow notifications in this app settings</string>
 

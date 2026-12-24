@@ -3,4 +3,9 @@
 <resources>
     <string name="app_name">Screen Rotation</string>
     <string name="app_title">Screen Rotation</string>
+
+    <!-- 「给我们评分」跳转目标：华为应用市场（appmarket:// 为 AppGallery 专用 scheme；网页版无包名直达链接，留空） -->
+    <string name="rate_store_package" translatable="false">com.huawei.appmarket</string>
+    <string name="rate_store_uri" translatable="false">appmarket://details?id=%1$s</string>
+    <string name="rate_store_web_url" translatable="false"></string>
 </resources>

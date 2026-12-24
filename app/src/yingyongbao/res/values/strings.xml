@@ -4,4 +4,9 @@
     <string name="app_name">屏幕旋转</string>
     <!-- 英文界面顶部标题保留短名 -->
     <string name="app_title">Screen Rotation</string>
+
+    <!-- 「给我们评分」跳转目标：应用宝（包名限定 com.tencent.android.qqdownloader，避免弹出商店选择器） -->
+    <string name="rate_store_package" translatable="false">com.tencent.android.qqdownloader</string>
+    <string name="rate_store_uri" translatable="false">market://details?id=%1$s</string>
+    <string name="rate_store_web_url" translatable="false">https://sj.qq.com/appdetail/%1$s</string>
 </resources>

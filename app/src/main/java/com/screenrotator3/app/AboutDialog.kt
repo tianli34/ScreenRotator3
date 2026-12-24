@@ -20,9 +20,9 @@ import com.screenrotator3.app.databinding.DialogAboutBinding
 import java.util.Locale
 
 /**
- * 菜单「关于」弹窗：应用名、「给我们发邮件」、「可能遇到的问题」、「隐私政策」入口、版本号，最后是关闭按钮。
+ * 菜单「关于」弹窗：应用名、「给我们评分」、「给我们发邮件」、「可能遇到的问题」、「隐私政策」入口、版本号，最后是关闭按钮。
  *
- * 面板上只留一个纯文本按钮「关于」，点开后才看到发邮件入口、隐私政策与版本号；
+ * 面板上只留一个纯文本按钮「关于」，点开后才看到评分、发邮件入口、隐私政策与版本号；
  * 隐私政策全文仍由 [PrivacyDialog] 的 review 模式展示。整条路径
  * 主界面 → 菜单 → 关于 → 隐私政策 共 3 次点击，满足商店「≤4 次点击可达」的要求。
  *
@@ -59,6 +59,10 @@ class AboutDialog(private val activity: Activity) {
             onOpenIssues()
         }
         b.btnAboutEmail.setOnClickListener { sendEmail() }
+        b.btnAboutRate.setOnClickListener {
+            d.dismiss()
+            rateApp()
+        }
         b.btnAboutClose.setOnClickListener { d.dismiss() }
 
         d.setOnDismissListener {
@@ -87,6 +91,47 @@ class AboutDialog(private val activity: Activity) {
             controller.isAppearanceLightStatusBars = !night
             controller.isAppearanceLightNavigationBars = !night
         }
+    }
+
+    /**
+     * 打开当前渠道应用商店里本应用的详情页，让用户直接评分。
+     *
+     * 依次尝试：① 渠道专属商店（由各 flavor 的 `rate_store_*` 资源指定 scheme 与包名，
+     * 限定包名可避免多商店设备弹出选择器）；② 通用 `market://details?id=` 交给系统
+     * 默认市场；③ 商店网页（华为无包名直达网页，资源为空时跳过）；都失败才提示手动
+     * 去应用商店搜索。应用不申请 INTERNET 权限，跳转只拉起外部商店或浏览器完成。
+     */
+    private fun rateApp() {
+        val pkg = activity.packageName
+        val storePackage = activity.getString(R.string.rate_store_package)
+        val storeUri = activity.getString(R.string.rate_store_uri, pkg)
+        val webUrl = activity.getString(R.string.rate_store_web_url, pkg)
+
+        val candidates = buildList {
+            add(Intent(Intent.ACTION_VIEW, Uri.parse(storeUri)).setPackage(storePackage))
+            add(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")))
+            if (webUrl.isNotEmpty()) {
+                add(Intent(Intent.ACTION_VIEW, Uri.parse(webUrl)))
+            }
+        }
+        for (intent in candidates) {
+            try {
+                activity.startActivity(intent)
+                return
+            } catch (_: ActivityNotFoundException) {
+                // 该商店 / 浏览器未安装，换下一种方式
+            } catch (_: SecurityException) {
+                // 商店被禁用或不可见，换下一种方式
+            }
+        }
+        Toast.makeText(
+            activity,
+            activity.getString(
+                R.string.rate_store_not_found,
+                activity.getString(R.string.app_name)
+            ),
+            Toast.LENGTH_LONG
+        ).show()
     }
 
     /**

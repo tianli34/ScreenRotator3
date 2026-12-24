@@ -133,6 +133,10 @@
     <!-- Settings sheet row "About": opens the About dialog holding version + privacy entry -->
     <string name="about_row_title">About</string>
 
+    <!-- "Rate us" entry in the About dialog: opens this channel's store listing -->
+    <string name="rate_us_title">Rate us</string>
+    <string name="rate_store_not_found">No app store found. Search for %1$s in your app store to rate it.</string>
+
     <!-- "Email us" entry in the About dialog: same address as in the privacy policy; subject has only
          the app name, body is prefilled with guiding questions plus app version, device and OS version -->
     <string name="email_us_title">Email us</string>

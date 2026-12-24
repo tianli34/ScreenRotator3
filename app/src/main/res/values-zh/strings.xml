@@ -133,6 +133,10 @@
     <!-- 设置面板「关于」行：点开是含版本号与隐私政策入口的关于弹窗 -->
     <string name="about_row_title">关于</string>
 
+    <!-- 关于弹窗里的「给我们评分」入口：跳转到当前渠道应用商店的评分页 -->
+    <string name="rate_us_title">给我们评分</string>
+    <string name="rate_store_not_found">未找到应用商店，请在应用商店搜索「%1$s」评分</string>
+
     <!-- 关于弹窗里的「给我们发邮件」入口：收件人与隐私政策一致；主题只写应用名，
          正文预填引导问题与版本/设备型号/系统版本（参数依次为 应用名、版本号、设备、Android 版本） -->
     <string name="email_us_title">给我们发邮件</string>

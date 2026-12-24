@@ -238,7 +238,10 @@ class RotationService : Service() {
         ballEnabled = false
         FloatingBallPrefs.setEnabled(this, false)
         val seq = ModeOrder.issue(this)
-        Toast.makeText(this, R.string.toast_ball_dismissed, Toast.LENGTH_SHORT).show()
+        // 应用界面没开时系统 Toast 在部分 ROM 上会被拦截（实测 HyperOS 不弹），改用应用自己的悬浮窗提示
+        if (!OverlayHint.show(this, getString(R.string.toast_ball_dismissed))) {
+            Toast.makeText(this, R.string.toast_ball_dismissed, Toast.LENGTH_SHORT).show()
+        }
         applyState(currentMode, seq = seq)
     }
 

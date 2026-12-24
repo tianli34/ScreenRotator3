@@ -4,7 +4,7 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- 与启动图标 ic_launcher.xml 相同的 Material screen_rotation 图案 -->
+    <!-- 与启动图标 ic_launcher_foreground.xml 相同的 Material screen_rotation 图案 -->
     <group
         android:pivotX="12"
         android:pivotY="12"

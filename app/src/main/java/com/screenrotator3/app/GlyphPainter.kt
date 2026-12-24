@@ -25,7 +25,7 @@ class GlyphPainter {
     private val body = RectF(29f, 9f, 71f, 91f)
 
     /**
-     * 启动图标 ic_launcher.xml 中的 Material screen_rotation 路径（原始 24×24 坐标系）。
+     * 启动图标 ic_launcher_foreground.xml 中的 Material screen_rotation 路径（原始 24×24 坐标系）。
      * 自动模式直接复用它，保证应用内与桌面图标使用同一套图案。
      */
     private val autoIconPath: Path = requireNotNull(
@@ -80,7 +80,7 @@ class GlyphPainter {
     }
 
     /**
-     * 自动模式：直接使用启动图标 ic_launcher.xml 的 Material screen_rotation 图案。
+     * 自动模式：直接使用启动图标 ic_launcher_foreground.xml 的 Material screen_rotation 图案。
      *
      * 原始路径是 24×24 坐标系，这里放大 3.5 倍并居中到 100×100 的内部画布，
      * 外框正好是 84×84，与旧版自动图标的弧线外径一致。

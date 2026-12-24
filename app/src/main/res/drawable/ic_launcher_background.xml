@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 自适应图标背景层：整块品牌蓝（与 values/colors.xml 浅色 accent 同色系，写死不跟随深色主题）。
+         背景层会被桌面裁成圆形/圆角方形，所以铺满 108×108 不设安全区。 -->
+    <path
+        android:fillColor="#4C6FFF"
+        android:pathData="M0,0h108v108h-108z" />
+</vector>

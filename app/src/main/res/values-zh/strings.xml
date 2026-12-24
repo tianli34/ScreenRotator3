@@ -94,14 +94,6 @@
     <string name="tile_help_close">知道了</string>
     <string name="toast_ball_needs_permission">悬浮球同样需要「显示在其它应用的上层」权限</string>
     <string name="toast_ball_dismissed">悬浮球已关闭，可在应用菜单里重新开启</string>
-    <string name="notification_help_title">系统不再弹出通知授权窗口</string>
-    <string name="notification_help_intro">你已拒绝过通知授权，或在系统里关闭了本应用的通知，系统不再弹出授权窗口。下面任一方法都能让控制条出现在通知栏：</string>
-    <string name="notification_help_settings_title">1. 在通知设置里允许通知</string>
-    <string name="notification_help_settings_body">系统设置 → 应用 → 屏幕旋转 → 通知 → 允许通知；也可以直接点下面的「去通知设置」。</string>
-    <string name="notification_help_clear_title">2. 清除应用数据（清空存储空间）</string>
-    <string name="notification_help_clear_body">系统设置 → 应用 → 屏幕旋转 → 存储 → 清除数据，再回到 App 打开「通知栏控制条」，授权窗口会重新出现。注意：会清空 App 内已保存的设置。</string>
-    <string name="notification_help_open_settings">去通知设置</string>
-    <string name="notification_help_close">知道了</string>
     <string name="toast_notification_blocked">系统已不再弹出授权窗口，请在本应用的通知设置里允许通知</string>
 
     <string name="notify_channel_name">屏幕方向控制</string>

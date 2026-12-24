@@ -53,7 +53,6 @@ class MainActivity : Activity(), SettingsSheet.Host {
     private var privacyDialog: PrivacyDialog? = null
     private var aboutDialog: AboutDialog? = null
     private var tileHelpDialog: TileHelpDialog? = null
-    private var notificationHelpDialog: NotificationHelpDialog? = null
     private var lastState: ChipState? = null
     private var dotPulse: ObjectAnimator? = null
 
@@ -71,9 +70,6 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     /** 待补做的方向选择对应的请求序号：等待授权期间若有更新选择，旧补做会因过期被丢弃。 */
     private var pendingLaunchSeq = 0L
-
-    /** 发起通知权限请求的时刻（elapsedRealtime），用来识别系统未弹窗而立即拒绝。 */
-    private var notificationRequestStartedAt = 0L
 
     /** 宽限窗口的截止时刻（uptimeMillis）；窗口内还没落地就显示「正在切换」。 */
     private var transitionUntil = 0L
@@ -229,8 +225,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
             // 只在非重建的启动计数，避免旋转 / recreate 抬高次数；等界面稳定且没有弹窗时再请求。
             InAppReviewPrompt.onMainScreenShown(this) {
                 sheet == null && privacyDialog == null && aboutDialog == null &&
-                    tileHelpDialog == null && notificationHelpDialog == null &&
-                    permissionNotice == null && hasWindowFocus()
+                    tileHelpDialog == null && permissionNotice == null && hasWindowFocus()
             }
         }
 
@@ -363,8 +358,6 @@ class MainActivity : Activity(), SettingsSheet.Host {
         permissionNotice = null
         tileHelpDialog?.dismiss()
         tileHelpDialog = null
-        notificationHelpDialog?.dismiss()
-        notificationHelpDialog = null
         super.onDestroy()
     }
 
@@ -643,8 +636,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
      * 2. Android 13+ 还没通知权限 → 系统还会弹授权框时调 `requestPermissions`，由系统在本页面
      *    之上弹原生「是否允许「屏幕旋转」发送通知？」。允许 → 立刻拉起前台服务，控制条当场
      *    出现；拒绝 → 开关回弹，不弹提示；
-     * 3. 系统不再弹授权窗口（拒绝次数用尽或通知已在系统里关闭）→ 弹引导弹窗说明开启方法，
-     *    可直接从弹窗跳到应用通知设置。
+     * 3. 权限在但通知总开关被关掉（或已被系统判定不再询问）→ 不弹提示，直接跳应用通知设置。
      */
     override fun setNotificationBarEnabled(enabled: Boolean) = onNotificationBarToggled(enabled)
 
@@ -673,7 +665,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
         if (!canAsk) {
             NotificationBarPrefs.setEnabled(this, false)
             refresh(animate = true)
-            showNotificationHelpDialog()
+            openNotificationSettings()
             return
         }
 
@@ -681,7 +673,6 @@ class MainActivity : Activity(), SettingsSheet.Host {
         // 授权框还开着的时候开关保持「开」，拒绝的回弹交给回调处理。
         NotificationBarPrefs.setEnabled(this, true)
         NotificationBarPrefs.markRequested(this)
-        notificationRequestStartedAt = SystemClock.elapsedRealtime()
         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
     }
 
@@ -703,19 +694,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
             enableNotificationBar()
         } else {
             NotificationBarPrefs.setEnabled(this, false)
-            val autoDenied = notificationRequestStartedAt > 0L &&
-                SystemClock.elapsedRealtime() - notificationRequestStartedAt <
-                AUTO_DENY_CALLBACK_MS
-            notificationRequestStartedAt = 0L
-            if (autoDenied) showNotificationHelpDialog()
             refresh(animate = true)
-        }
-    }
-
-    private fun showNotificationHelpDialog() {
-        notificationHelpDialog?.dismiss()
-        notificationHelpDialog = NotificationHelpDialog(this).also {
-            it.show(onOpenSettings = { openNotificationSettings() })
         }
     }
 
@@ -1071,10 +1050,11 @@ class MainActivity : Activity(), SettingsSheet.Host {
         const val TILE_TOAST_DURATION_MS = 1000L
 
         /**
-         * 判定「系统自动拒绝」的回调耗时阈值（添加磁贴与通知权限共用）。
+         * 判定「系统自动拒绝添加磁贴」的回调耗时阈值。
          *
-         * 拒绝次数用尽后系统直接回调拒绝，通常几毫秒内返回；而人工操作确认框至少需要
-         * 几百毫秒（弹窗入场动画本身就超过 300ms），据此区分「用户主动拒绝」与「系统自动拒绝」。
+         * 拒绝次数用尽后 requestAddTileService 直接回调 TILE_NOT_ADDED，通常几毫秒内返回；
+         * 而人工操作确认框至少需要几百毫秒（弹窗入场动画本身就超过 300ms），据此区分
+         * 「用户主动拒绝」与「系统自动拒绝」。
          */
         const val AUTO_DENY_CALLBACK_MS = 300L
 

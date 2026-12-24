@@ -94,14 +94,6 @@
     <string name="tile_help_close">Got it</string>
     <string name="toast_ball_needs_permission">The floating ball needs display over other apps too</string>
     <string name="toast_ball_dismissed">Floating ball turned off, turn it back on from the app menu</string>
-    <string name="notification_help_title">Notification prompt is no longer shown</string>
-    <string name="notification_help_intro">You have declined notification access or turned off this app\'s notifications, so the system no longer shows the prompt. Either method below lets the bar appear in the notification shade:</string>
-    <string name="notification_help_settings_title">1. Allow notifications in settings</string>
-    <string name="notification_help_settings_body">System Settings → Apps → Screen Rotator → Notifications → Allow notifications. Or tap "Notification settings" below.</string>
-    <string name="notification_help_clear_title">2. Clear app data</string>
-    <string name="notification_help_clear_body">System Settings → Apps → Screen Rotator → Storage → Clear data, then return to the app and turn on "Notification bar"; the permission prompt will appear again. Note: this erases settings saved in the app.</string>
-    <string name="notification_help_open_settings">Notification settings</string>
-    <string name="notification_help_close">Got it</string>
     <string name="toast_notification_blocked">The system will not ask again, allow notifications in this app settings</string>
 
     <string name="notify_channel_name">Screen orientation</string>

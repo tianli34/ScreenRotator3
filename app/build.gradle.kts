@@ -189,9 +189,6 @@ kotlin {
 
 dependencies {
     implementation("androidx.core:core-ktx:1.17.0")
-    // Google Play 应用内评价（In-App Review）：只有 play 源集的 ReviewLauncher 使用，
-    // 仅打进 play 渠道包；华为 / 应用宝渠道不编译也不携带 Play Core 依赖。
-    add("playImplementation", "com.google.android.play:review:2.0.2")
 }
 
 // 构建产物生成后自动打开其所在目录（资源管理器 / Finder / 文件管理器）；

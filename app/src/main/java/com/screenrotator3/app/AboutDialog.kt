@@ -23,7 +23,7 @@ import java.util.Locale
  * 菜单「关于」弹窗：应用名、「给我们评分」、「给我们发邮件」、「可能遇到的问题」、「隐私政策」入口、版本号，最后是关闭按钮。
  *
  * 面板上只留一个纯文本按钮「关于」，点开后才看到评分、发邮件入口、隐私政策与版本号；
- * 「给我们评分」按渠道分流：Play 走应用内评价（失败回退商店页），其他渠道直接打开商店详情页。
+ * 「给我们评分」直接打开当前渠道的应用商店详情页（不用应用内评价，避免配额用完后点击无反应）。
  * 隐私政策全文仍由 [PrivacyDialog] 的 review 模式展示。整条路径
  * 主界面 → 菜单 → 关于 → 隐私政策 共 3 次点击，满足商店「≤4 次点击可达」的要求。
  *
@@ -62,9 +62,8 @@ class AboutDialog(private val activity: Activity) {
         b.btnAboutEmail.setOnClickListener { sendEmail() }
         b.btnAboutRate.setOnClickListener {
             d.dismiss()
-            // 各渠道由 flavor 源集的 ReviewLauncher 决定：Play 走应用内评价（失败回退商店页），
-            // 华为 / 应用宝直接打开对应商店详情页（见 [openStoreRatingPage]）。
-            ReviewLauncher.launch(activity)
+            // 评分按钮必须每次都有反馈：直接跳商店详情页，不接应用内评价（配额用完后会没反应）
+            openStoreRatingPage(activity)
         }
         b.btnAboutClose.setOnClickListener { d.dismiss() }
 

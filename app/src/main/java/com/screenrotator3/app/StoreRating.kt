@@ -14,9 +14,9 @@ import android.widget.Toast
  * 默认市场；③ 商店网页（华为无包名直达网页，资源为空时跳过）；都失败才提示手动
  * 去应用商店搜索。应用不申请 INTERNET 权限，跳转只拉起外部商店或浏览器完成。
  *
- * 作为「给我们评分」的公共回退入口：Google Play 渠道先尝试应用内评价
- * （见 play 源集的 [ReviewLauncher]），不可用或失败时落回这里；
- * 华为 / 应用宝渠道没有应用内评价 API，直接走这里。
+ * 作为「关于」弹窗「给我们评分」按钮的唯一跳转实现。这里刻意不用 Play 应用内评价
+ * （In-App Review）：它有频率配额，配额用完后点击会毫无反应；显式评分入口应始终
+ * 打开商店详情页，保证每次点击都有明确反馈。
  */
 internal fun openStoreRatingPage(activity: Activity) {
     val pkg = activity.packageName

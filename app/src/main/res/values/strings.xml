@@ -47,7 +47,7 @@
     <string name="row_notification_sub_blocked">Notifications are off, tap to allow them in settings</string>
 
     <string name="row_ball_title">Floating ball</string>
-    <string name="row_ball_sub">A dot on the edge, tap for a five-way dial, long-press to turn it off</string>
+    <string name="row_ball_sub">Five-way compass dial, long-press to turn off</string>
     <!-- "Possible issues" page: system-caused behaviors that look like app faults but are not app bugs -->
     <string name="anomaly_help_entry">Possible issues</string>
     <string name="action_back">Back</string>

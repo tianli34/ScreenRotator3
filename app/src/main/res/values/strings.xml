@@ -55,6 +55,8 @@
     <string name="anomaly_help_lead">Some behaviors look like app faults but are not bugs in this app. They come from system mechanisms or system limits that the app cannot remove in code; use the matching workaround or setting below.</string>
     <string name="anomaly_help_symptom_label">Symptom</string>
     <string name="anomaly_help_cause_label">Cause</string>
+    <string name="anomaly_help_expand_desc">Expand: %1$s</string>
+    <string name="anomaly_help_collapse_desc">Collapse: %1$s</string>
 
     <!-- Exception 1: floating ball stops responding after idle (system battery policy freezes background apps) -->
     <string name="anomaly_help_freeze_tag">System freeze, not an app bug</string>

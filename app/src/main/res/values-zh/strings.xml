@@ -55,6 +55,8 @@
     <string name="anomaly_help_lead">这里说明一些看起来像应用故障、实际并非本应用 Bug 的情况。它们来自系统机制或系统限制，应用无法在代码里消除，只能按对应方法规避或设置。</string>
     <string name="anomaly_help_symptom_label">现象</string>
     <string name="anomaly_help_cause_label">原因</string>
+    <string name="anomaly_help_expand_desc">展开：%1$s</string>
+    <string name="anomaly_help_collapse_desc">收起：%1$s</string>
 
     <!-- 异常 1：锁屏闲置后悬浮球点不动（系统省电策略冻结后台进程） -->
     <string name="anomaly_help_freeze_tag">系统冻结，非本应用 Bug</string>

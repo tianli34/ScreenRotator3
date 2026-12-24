@@ -69,6 +69,13 @@
     <string name="anomaly_help_other_title">原生 Android / 其他品牌</string>
     <string name="anomaly_help_other_path">系统设置 → 应用 → 屏幕旋转 → 电池 → 无限制。不同品牌的菜单名称略有差异，找「电池」或「省电」相关的选项即可。</string>
     <string name="anomaly_help_battery_reset_note">更新应用、卸载重装或清除应用数据后，系统可能把省电策略重置回默认值，需要重新设为「无限制」。设置完成后直接返回应用即可，不用重启手机。</string>
+    <!-- 异常 2：关掉通知栏控制条后通知仍常驻（Android 前台服务必须挂通知） -->
+    <string name="anomaly_help_notification_tag">系统限制，非本应用 Bug</string>
+    <string name="anomaly_help_notification_title">关掉通知栏控制条后通知还在</string>
+    <string name="anomaly_help_notification_symptom">关闭「通知栏控制条」后，通知栏里仍留着一条不带方向按钮的通知，不能划掉。</string>
+    <string name="anomaly_help_notification_cause">只要还锁着方向或开着悬浮球，应用就需要前台服务常驻。Android 规定前台服务必须显示一条常驻通知，应用无法把它移除；关闭控制条只是去掉通知上的五个方向按钮，通知退化成一条纯文本提示。</string>
+    <string name="anomaly_help_notification_fix_label">如何让通知完全消失</string>
+    <string name="anomaly_help_notification_fix">把方向切回「自动」，并关掉悬浮球和通知栏控制条。三样都不需要时，前台服务会自动退出，通知随之消失。只关控制条时通知仍在，是系统的前台服务规则，不是没关干净。</string>
     <string name="anomaly_help_close">知道了</string>
 
     <string name="row_tile_title">快捷设置磁贴</string>

@@ -69,6 +69,13 @@
     <string name="anomaly_help_other_title">Stock Android / other brands</string>
     <string name="anomaly_help_other_path">Settings → Apps → Screen Rotator → Battery → Unrestricted. Menu names vary by brand; look for Battery or Power saving options.</string>
     <string name="anomaly_help_battery_reset_note">After an update, reinstall, or clearing app data, the system may reset the battery policy to default — set it to No restrictions again. No restart is needed after changing it; just return to the app.</string>
+    <!-- Exception 2: notification stays after the control bar is turned off (Android requires a foreground service notification) -->
+    <string name="anomaly_help_notification_tag">System limit, not an app bug</string>
+    <string name="anomaly_help_notification_title">Notification stays after the control bar is turned off</string>
+    <string name="anomaly_help_notification_symptom">After turning off "Notification bar", a notification without the direction buttons still stays in the shade and cannot be dismissed.</string>
+    <string name="anomaly_help_notification_cause">As long as an orientation is locked or the floating ball is on, the app needs a foreground service. Android requires every foreground service to show an ongoing notification, and the app cannot remove it. Turning off the controls only removes the five direction buttons; the notification falls back to a plain text notice.</string>
+    <string name="anomaly_help_notification_fix_label">How to remove the notification completely</string>
+    <string name="anomaly_help_notification_fix">Switch the orientation back to Auto, and turn off the floating ball and the notification bar controls. When none of the three is needed, the foreground service exits and the notification disappears. The notification staying while only the controls are off is Android\'s foreground service rule, not a leftover setting.</string>
     <string name="anomaly_help_close">Got it</string>
 
     <string name="row_tile_title">Quick Settings tile</string>

@@ -7,18 +7,19 @@ import android.net.Uri
 import android.widget.Toast
 
 /**
- * 打开当前渠道应用商店里本应用的详情页，让用户直接评分。
+ * 打开当前渠道应用商店里本应用的详情页。
  *
  * 依次尝试：① 渠道专属商店（由各 flavor 的 `rate_store_*` 资源指定 scheme 与包名，
  * 限定包名可避免多商店设备弹出选择器）；② 通用 `market://details?id=` 交给系统
- * 默认市场；③ 商店网页（华为无包名直达网页，资源为空时跳过）；都失败才提示手动
- * 去应用商店搜索。应用不申请 INTERNET 权限，跳转只拉起外部商店或浏览器完成。
+ * 默认市场；③ 商店网页（华为无包名直达网页，资源为空时跳过）；都失败才 Toast（文案取
+ * [notFoundRes]）。应用不申请 INTERNET 权限，跳转只拉起外部商店或浏览器完成。
  *
- * 作为「关于」弹窗「给我们评分」按钮的唯一跳转实现。这里刻意不用 Play 应用内评价
- * （In-App Review）：它有频率配额，配额用完后点击会毫无反应；显式评分入口应始终
- * 打开商店详情页，保证每次点击都有明确反馈。
+ * 同时作为「关于」弹窗「给我们评分」与「检查更新」的商店跳转实现：[notFoundRes] 分别传
+ * `rate_store_not_found` / `update_store_not_found`。
+ * 评分刻意不用 Play 应用内评价（In-App Review）：它有频率配额，配额用完后点击会毫无反应；
+ * 显式评分入口应始终打开商店详情页，保证每次点击都有明确反馈。
  */
-internal fun openStoreRatingPage(activity: Activity) {
+internal fun openStoreListingPage(activity: Activity, notFoundRes: Int) {
     val pkg = activity.packageName
     val storePackage = activity.getString(R.string.rate_store_package)
     val storeUri = activity.getString(R.string.rate_store_uri, pkg)
@@ -43,10 +44,11 @@ internal fun openStoreRatingPage(activity: Activity) {
     }
     Toast.makeText(
         activity,
-        activity.getString(
-            R.string.rate_store_not_found,
-            activity.getString(R.string.app_name)
-        ),
+        activity.getString(notFoundRes, activity.getString(R.string.app_name)),
         Toast.LENGTH_LONG
     ).show()
 }
+
+/** 「关于 → 给我们评分」：打开当前渠道商店详情页。 */
+internal fun openStoreRatingPage(activity: Activity) =
+    openStoreListingPage(activity, R.string.rate_store_not_found)

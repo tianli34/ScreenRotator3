@@ -3,6 +3,7 @@ package com.screenrotator3.app
 import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowInsets
 import androidx.core.view.ViewCompat
@@ -35,8 +36,29 @@ class AnomalyHelpActivity : Activity() {
         setContentView(binding.root)
 
         applyInsets()
-        binding.btnBack.setOnClickListener { finish() }
-        binding.btnDone.setOnClickListener { finish() }
+        binding.btnBack.setOnClickListener { closePage() }
+        binding.btnDone.setOnClickListener { closePage() }
+    }
+
+    /**
+     * 关闭说明页：这是独立 Activity，「知道了」与返回箭头、返回键都直接结束本页并回到主界面。
+     * 主题没有自定义 Activity 动画，默认关闭过渡会拖在这页上让「知道了」显得点完要等一会儿；
+     * 这里显式清掉关闭过渡，与弹窗 dismiss 一样即时收起。
+     */
+    private fun closePage() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
+        }
+        finish()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            @Suppress("DEPRECATION")
+            overridePendingTransition(0, 0)
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        closePage()
     }
 
     override fun onAttachedToWindow() {

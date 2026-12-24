@@ -192,6 +192,9 @@ dependencies {
     // Google Play 应用内评价（In-App Review）：仅 play 源集的 InAppReviewPrompt 使用，
     // 只在 play 渠道打进包；用于「使用 5 次后」的自动评价提示，不绑定「给我们评分」按钮。
     add("playImplementation", "com.google.android.play:review:2.0.2")
+    // Google Play 应用内更新（In-App Update）：仅 play 源集的 UpdateChecker 使用，
+    // 只在 play 渠道打进包；用于「关于 → 检查更新」，其它渠道直接打开 Play 商品页。
+    add("playImplementation", "com.google.android.play:app-update:2.1.0")
 }
 
 // 构建产物生成后自动打开其所在目录（资源管理器 / Finder / 文件管理器）；

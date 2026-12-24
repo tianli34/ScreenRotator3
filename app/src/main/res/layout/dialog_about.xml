@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    菜单「关于」弹窗：应用名、「给我们评分」、「给我们发邮件」、「可能遇到的问题」、「隐私政策」入口、版本号，最后是关闭按钮。
+    菜单「关于」弹窗：应用名、「检查更新」、「给我们评分」、「给我们发邮件」、「可能遇到的问题」、「隐私政策」入口、版本号，最后是关闭按钮。
     - 应用名取 @string/app_name（按渠道定义，与隐私政策正文里的称呼一致）；
     - 版本号由代码从 PackageManager 读取 versionName 填入（AppInfo.displayVersionName），紧挨关闭按钮之前；
+    - 「检查更新」Play 渠道走 Play 应用内更新，其它渠道直接打开 Play 商品页；
     - 「隐私政策」行打开 PrivacyDialog 的 review 模式看全文：
       主界面 → 菜单 → 关于 → 隐私政策，共 3 次点击（商店要求 ≤4 次可达）。
 -->
@@ -25,11 +26,18 @@
         android:textColor="@color/text_primary"
         android:textSize="19sp" />
 
-    <!-- 「给我们评分」纯文本按钮：排最前，跳转到当前渠道的应用商店评分页 -->
+    <!-- 「检查更新」纯文本按钮：排最前，Play 渠道拉起应用内更新，其它渠道跳 Play 商品页 -->
+    <TextView
+        android:id="@+id/btnAboutUpdate"
+        style="@style/Widget.ScreenRotator.TextButton"
+        android:layout_marginTop="14dp"
+        android:text="@string/update_check_title" />
+
+    <!-- 「给我们评分」纯文本按钮：排在检查更新之后，跳转到当前渠道的应用商店评分页 -->
     <TextView
         android:id="@+id/btnAboutRate"
         style="@style/Widget.ScreenRotator.TextButton"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="-8dp"
         android:text="@string/rate_us_title" />
 
     <!-- 「给我们发邮件」纯文本按钮：拉起系统邮件客户端 -->

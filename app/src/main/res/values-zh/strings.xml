@@ -133,6 +133,15 @@
     <!-- 设置面板「关于」行：点开是含版本号与隐私政策入口的关于弹窗 -->
     <string name="about_row_title">关于</string>
 
+    <!-- 关于弹窗里的「检查更新」入口：Play 渠道走 Play 应用内更新，其它渠道直接打开 Play 商品页；
+         固定跳 Google Play（不随当前构建渠道变化） -->
+    <string name="update_check_title">检查更新</string>
+    <string name="update_check_up_to_date">已是最新版本</string>
+    <string name="update_store_not_found">未找到 Google Play，请在 Google Play 中搜索「%1$s」更新</string>
+    <string name="update_store_package" translatable="false">com.android.vending</string>
+    <string name="update_store_uri" translatable="false">market://details?id=%1$s</string>
+    <string name="update_store_web_url" translatable="false">https://play.google.com/store/apps/details?id=%1$s</string>
+
     <!-- 关于弹窗里的「给我们评分」入口：跳转到当前渠道应用商店的评分页 -->
     <string name="rate_us_title">给我们评分</string>
     <string name="rate_store_not_found">未找到应用商店，请在应用商店搜索「%1$s」评分</string>

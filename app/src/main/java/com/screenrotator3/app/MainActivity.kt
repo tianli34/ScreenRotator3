@@ -221,6 +221,12 @@ class MainActivity : Activity(), SettingsSheet.Host {
     private fun onConsentReady(savedInstanceState: Bundle?) {
         if (savedInstanceState == null) {
             playEntrance()
+            // Play 渠道：使用 5 次后自动尝试一次应用内评价（其它渠道为空实现）。
+            // 只在非重建的启动计数，避免旋转 / recreate 抬高次数；等界面稳定且没有弹窗时再请求。
+            InAppReviewPrompt.onMainScreenShown(this) {
+                sheet == null && privacyDialog == null && aboutDialog == null &&
+                    tileHelpDialog == null && permissionNotice == null && hasWindowFocus()
+            }
         }
 
         intent?.let { handleModeLaunch(it, post = true) }

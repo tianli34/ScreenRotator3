@@ -189,6 +189,9 @@ kotlin {
 
 dependencies {
     implementation("androidx.core:core-ktx:1.17.0")
+    // Google Play 应用内评价（In-App Review）：仅 play 源集的 InAppReviewPrompt 使用，
+    // 只在 play 渠道打进包；用于「使用 5 次后」的自动评价提示，不绑定「给我们评分」按钮。
+    add("playImplementation", "com.google.android.play:review:2.0.2")
 }
 
 // 构建产物生成后自动打开其所在目录（资源管理器 / Finder / 文件管理器）；

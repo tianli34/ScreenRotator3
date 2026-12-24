@@ -22,9 +22,12 @@ import android.view.animation.DecelerateInterpolator
  * - 宽卡（竖屏下的自动）：图标块在左、文案居中。
  * - 竖条（横屏下的自动）：纵向排布、撑满整列高度，图标更大。
  *
- * 选中态不是简单的“换背景”，而是整卡填充主题色、图标与文字同步转白、
- * 并配合一层同色阴影做轻微发光，保证夜里一眼能看出当前锁在哪个方向。
+ * 选中态不是简单的“换背景”，而是整卡填充主题色、图标与文字同步转白，
+ * 保证夜里一眼能看出当前锁在哪个方向。
  * 三张卡都不再单独挂勾选图标，选中与否只看整卡底色。
+ *
+ * 不要给选中卡加 elevation 阴影：父布局高度刚好包住卡片，阴影会被裁在卡片
+ * 边界内，只在圆角外侧的四个角露出很浅的同色块（像四角有脏印）。
  */
 class ModeCardView @JvmOverloads constructor(
     context: Context,
@@ -66,9 +69,6 @@ class ModeCardView @JvmOverloads constructor(
         cardBackground.cornerRadius =
             context.dp(if (wide) 24 else if (tall) 26 else 22).toFloat()
         background = cardBackground
-
-        outlineAmbientShadowColor = cAccent
-        outlineSpotShadowColor = cAccent
 
         when {
             wide -> {
@@ -160,8 +160,6 @@ class ModeCardView @JvmOverloads constructor(
             val selected = blendColor(cAccent, Color.WHITE, 0.24f)
             tile.setColor(blendColor(idle, selected, p))
         }
-
-        elevation = context.dp(10).toFloat() * p
     }
 
     /**

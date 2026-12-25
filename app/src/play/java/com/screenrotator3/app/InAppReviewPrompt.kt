@@ -2,6 +2,7 @@ package com.screenrotator3.app
 
 import android.app.Activity
 import android.content.Context
+import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -14,15 +15,22 @@ import com.google.android.play.core.review.ReviewManagerFactory
  * 与「关于 → 给我们评分」按钮互不干扰：按钮始终直接跳商店详情页（保证点击有反馈），
  * 这里只在第 [THRESHOLD_LAUNCHES] 次打开主界面之后、前台累计使用满
  * [REQUIRED_USE_MS]（5 分钟）时尝试一次评价流程，由 Play 商店决定是否弹卡片。
- * 只请求一次（记在独立 SharedPreferences），不管系统弹没弹、成功与否都不再重试，
- * 避免反复请求消耗配额或打扰用户。华为、应用宝渠道没有该 API，对应源集里是空实现。
+ * 本地控制再加一层「每个版本只请求一次」：请求成功后记录 `requested_version`（versionName），
+ * 同一版本内不管系统弹没弹、成功与否都不再重试；升级到新版本后该版本可再请求一次
+ * （仍需满足累计 5 次打开 + 前台 5 分钟的门槛），避免反复请求消耗配额或打扰用户。
+ * 华为、应用宝渠道没有该 API，对应源集里是空实现。
  */
 object InAppReviewPrompt {
     private const val TAG = "InAppReviewPrompt"
     private const val FILE = "in_app_review"
     private const val KEY_LAUNCH_COUNT = "launch_count"
-    private const val KEY_REQUESTED = "requested"
     private const val KEY_USE_MS = "use_ms"
+
+    /** 已请求过评价的版本（versionName）；等于当前版本则本版本不再请求。 */
+    private const val KEY_REQUESTED_VERSION = "requested_version"
+
+    /** 旧版的全局「已请求」布尔标记，仅用于升级迁移到 [KEY_REQUESTED_VERSION]。 */
+    private const val KEY_REQUESTED_LEGACY = "requested"
 
     /** 第几次打开主界面后才开始计入使用时长。 */
     private const val THRESHOLD_LAUNCHES = 5
@@ -47,12 +55,32 @@ object InAppReviewPrompt {
     private val triggerRunnable = Runnable { maybePrompt() }
 
     /**
+     * 当前版本是否已经请求过评价（本地控制：每个版本只请求一次）。
+     *
+     * 用 versionName 定位版本（正式版即三段版本号；个人测试包带内部序号与分支哈希，
+     * 每次安装视为该测试版本独立计数）。升级到新版本后，累计的打开次数与使用时长沿用，
+     * 只要早已满足门槛即可在新版本再请求一次；是否真正请求仍由调用方按当前门槛判断。
+     *
+     * 旧版只写过布尔 `requested`：发现没有版本标记但旧标记为 true 时，迁移记成当前版本
+     * 已请求，避免升级代码后在同一版本内再弹一次。
+     */
+    private fun isRequestedForCurrentVersion(prefs: SharedPreferences, activity: Activity): Boolean {
+        val currentVersion = AppInfo.versionName(activity)
+        val requestedVersion = prefs.getString(KEY_REQUESTED_VERSION, null)
+        if (requestedVersion == null && prefs.getBoolean(KEY_REQUESTED_LEGACY, false)) {
+            prefs.edit().putString(KEY_REQUESTED_VERSION, currentVersion).apply()
+            return true
+        }
+        return requestedVersion == currentVersion
+    }
+
+    /**
      * 每次新打开主界面时调用（隐私门禁已通过、非重建的启动，旋转 / recreate 不计数）：
      * 累加启动次数，第 5 次起才允许开始累计使用时长。
      */
     fun onMainScreenShown(activity: Activity) {
         val prefs = activity.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-        if (prefs.getBoolean(KEY_REQUESTED, false)) return
+        if (isRequestedForCurrentVersion(prefs, activity)) return
         val count = prefs.getInt(KEY_LAUNCH_COUNT, 0) + 1
         prefs.edit().putInt(KEY_LAUNCH_COUNT, count).apply()
     }
@@ -62,11 +90,11 @@ object InAppReviewPrompt {
      * 的判断，并累计前台使用时长；满 5 分钟且界面空闲时请求评价。
      *
      * 计时跨 Activity 重建与前后台切换累计（已用时长存在 SharedPreferences），
-     * 只有真正发起请求时才会把 [KEY_REQUESTED] 置为 true。
+     * 只有真正发起请求时才会写入 [KEY_REQUESTED_VERSION]，同一版本内不再重复请求。
      */
     fun onScreenVisible(activity: Activity, canPrompt: () -> Boolean) {
         val prefs = activity.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-        if (prefs.getBoolean(KEY_REQUESTED, false)) return
+        if (isRequestedForCurrentVersion(prefs, activity)) return
         if (prefs.getInt(KEY_LAUNCH_COUNT, 0) < THRESHOLD_LAUNCHES) return
 
         activeActivity = activity
@@ -80,7 +108,7 @@ object InAppReviewPrompt {
         if (activeActivity !== activity) return
         mainHandler.removeCallbacks(triggerRunnable)
         val prefs = activity.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-        if (!prefs.getBoolean(KEY_REQUESTED, false) &&
+        if (!isRequestedForCurrentVersion(prefs, activity) &&
             prefs.getInt(KEY_LAUNCH_COUNT, 0) >= THRESHOLD_LAUNCHES &&
             visibleSince > 0L
         ) {
@@ -113,7 +141,7 @@ object InAppReviewPrompt {
         if (activity.isFinishing || activity.isDestroyed) return
 
         val prefs = activity.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-        if (prefs.getBoolean(KEY_REQUESTED, false)) return
+        if (isRequestedForCurrentVersion(prefs, activity)) return
 
         val elapsed = (SystemClock.elapsedRealtime() - visibleSince).coerceAtLeast(0L)
         val used = prefs.getLong(KEY_USE_MS, 0L) + elapsed
@@ -127,9 +155,10 @@ object InAppReviewPrompt {
             return
         }
 
-        // 真正发起请求前落标记：不管系统最终弹不弹，都只尝试这一次
+        // 真正发起请求前落标记：不管系统最终弹不弹，都只尝试这一次；
+        // 记录当前版本，本版本内不再请求，升级到新版本后可再请求一次。
         prefs.edit()
-            .putBoolean(KEY_REQUESTED, true)
+            .putString(KEY_REQUESTED_VERSION, AppInfo.versionName(activity))
             .putLong(KEY_USE_MS, REQUIRED_USE_MS)
             .apply()
         mainHandler.removeCallbacks(triggerRunnable)

@@ -221,12 +221,9 @@ class MainActivity : Activity(), SettingsSheet.Host {
     private fun onConsentReady(savedInstanceState: Bundle?) {
         if (savedInstanceState == null) {
             playEntrance()
-            // Play 渠道：使用 5 次后自动尝试一次应用内评价（其它渠道为空实现）。
-            // 只在非重建的启动计数，避免旋转 / recreate 抬高次数；等界面稳定且没有弹窗时再请求。
-            InAppReviewPrompt.onMainScreenShown(this) {
-                sheet == null && privacyDialog == null && aboutDialog == null &&
-                    tileHelpDialog == null && permissionNotice == null && hasWindowFocus()
-            }
+            // Play 渠道：记录打开次数（第 5 次起再前台累计使用满 5 分钟才自动尝试一次应用内评价；
+            // 其它渠道为空实现）。只在非重建的启动计数，避免旋转 / recreate 抬高次数。
+            InAppReviewPrompt.onMainScreenShown(this)
         }
 
         intent?.let { handleModeLaunch(it, post = true) }
@@ -325,9 +322,15 @@ class MainActivity : Activity(), SettingsSheet.Host {
         }
         syncRequestedOrientation()
         refresh(animate = false)
+        // Play 渠道：前台使用计时（满 5 分钟后且界面空闲时请求应用内评价；其它渠道为空实现）
+        InAppReviewPrompt.onScreenVisible(this) {
+            sheet == null && privacyDialog == null && aboutDialog == null &&
+                tileHelpDialog == null && permissionNotice == null && hasWindowFocus()
+        }
     }
 
     override fun onPause() {
+        InAppReviewPrompt.onScreenHidden(this)
         binding.root.removeCallbacks(orientationAudit)
         super.onPause()
     }

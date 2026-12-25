@@ -7,5 +7,7 @@ import android.app.Activity
  * 「给我们评分」按钮仍由 [openStoreRatingPage] 直接打开华为应用市场详情页。
  */
 object InAppReviewPrompt {
-    fun onMainScreenShown(activity: Activity, canPrompt: () -> Boolean) = Unit
+    fun onMainScreenShown(activity: Activity) = Unit
+    fun onScreenVisible(activity: Activity, canPrompt: () -> Boolean) = Unit
+    fun onScreenHidden(activity: Activity) = Unit
 }

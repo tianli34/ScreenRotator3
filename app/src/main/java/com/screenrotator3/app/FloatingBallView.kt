@@ -245,6 +245,7 @@ class FloatingBallView(context: Context) : View(context) {
                     } else if (dragging) {
                         callbacks?.onDragEnd()
                     } else {
+                        performHapticFeedback(HapticFeedbackConstants.CONFIRM)
                         callbacks?.onTap()
                     }
                 }
@@ -263,7 +264,10 @@ class FloatingBallView(context: Context) : View(context) {
 
                 MotionEvent.ACTION_UP -> {
                     val target = hitTest(event.x, event.y)
-                    if (target != null && target == pressed) callbacks?.onSelect(target)
+                    if (target != null && target == pressed) {
+                        performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                        callbacks?.onSelect(target)
+                    }
                     setPressed(null)
                 }
 

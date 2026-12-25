@@ -15,3 +15,7 @@ local.properties
 gradle/gradle-daemon-jvm.properties
 # 本机构建工具（如 bundletool jar），体积大，不入库
 .workbuddy/tools/
+
+# 设计脚本用的字体（Noto Sans SC，10MB+/字重），本机装好后不入库
+store_assets/.fonts/
+.venv/

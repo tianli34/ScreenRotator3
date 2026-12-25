@@ -18,3 +18,7 @@ gradle/gradle-daemon-jvm.properties
 # 本机临时产物与截图，不入库
 .workbuddy/tmp/
 .workbuddy/screenshots/
+# 商店素材生成用的字体（Inter / Noto Sans SC，体积大，本地准备）
+/.fonts/
+# 出图脚本的快速预览文件
+/store-assets/feature-graphic/_preview.png

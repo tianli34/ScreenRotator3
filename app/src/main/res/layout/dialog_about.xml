@@ -4,7 +4,7 @@
     - 应用名取 @string/app_name（按渠道定义，与隐私政策正文里的称呼一致）；
     - 版本号由代码从 PackageManager 读取 versionName 填入（AppInfo.displayVersionName），紧挨关闭按钮之前；
     - 「检查更新」紧挨版本号上方：Play 渠道走 Play 应用内更新，其它渠道打开当前渠道商店详情页；
-      检查结果在「检查更新」同一行右侧显示，关闭弹窗后恢复为只有标题；
+      检查中标题临时换成「检查中」且不可点击，结果在「检查更新」同一行右侧显示，关闭弹窗后恢复为只有标题；
     - 「隐私政策」行打开 PrivacyDialog 的 review 模式看全文：
       主界面 → 菜单 → 关于 → 隐私政策，共 3 次点击（商店要求 ≤4 次可达）。
 -->
@@ -58,7 +58,7 @@
         android:text="@string/privacy_row_title" />
 
     <!-- 「检查更新」纯文本按钮：紧挨版本号上方；Play 渠道拉起应用内更新，其它渠道打开当前渠道商店详情页。
-         结果（正在检查 / 已是最新版本 / 未找到商店）显示在同一行右侧，关闭弹窗后恢复原样 -->
+         检查中标题临时换成「检查中」且不可点击；结果（已是最新版本 / 未找到商店）显示在同一行右侧，关闭弹窗后恢复原样 -->
     <LinearLayout
         android:id="@+id/rowAboutUpdate"
         android:layout_width="match_parent"

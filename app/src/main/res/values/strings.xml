@@ -143,9 +143,10 @@
 
     <!-- "Check for updates" entry in the About dialog: Play runs Play In-App Update,
          other channels open their own store listing like "Rate us".
-         Checking and result text appear inline on the same row; no Toast is shown. -->
+         While checking, the title becomes "Checking" and clicks are ignored; the result appears
+         inline on the same row, no Toast is shown. -->
     <string name="update_check_title">Check for updates</string>
-    <string name="update_check_checking">Checking…</string>
+    <string name="update_check_checking">Checking</string>
     <string name="update_check_up_to_date">You\'re on the latest version</string>
     <string name="update_store_not_found">No app store found. Search for %1$s in your app store to update.</string>
 

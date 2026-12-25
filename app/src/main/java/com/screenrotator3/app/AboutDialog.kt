@@ -25,8 +25,8 @@ import java.util.Locale
  *
  * 面板上只留一个纯文本按钮「关于」，点开后才看到这些入口；
  * 「检查更新」Play 渠道走 Play 应用内更新（[UpdateChecker]），其它渠道打开当前渠道商店详情页；
- * 检查中与检查结果（已是最新版本 / 未找到应用商店）显示在「检查更新」同一行右侧，不弹 Toast，
- * 关闭弹窗后再次打开恢复为只有「检查更新」；
+ * 检查中标题临时改为「检查中」且不可点击，检查结果（已是最新版本 / 未找到应用商店）显示在「检查更新」同一行右侧，
+ * 不弹 Toast，关闭弹窗后再次打开恢复为只有「检查更新」；
  * 「给我们评分」直接打开当前渠道的应用商店详情页（不用应用内评价，避免配额用完后点击无反应）。
  * 隐私政策全文仍由 [PrivacyDialog] 的 review 模式展示。整条路径
  * 主界面 → 菜单 → 关于 → 隐私政策 共 3 次点击，满足商店「≤4 次点击可达」的要求。
@@ -57,6 +57,7 @@ class AboutDialog(private val activity: Activity) {
             R.string.version_label,
             AppInfo.displayVersionName(activity)
         )
+        b.btnAboutUpdate.setText(R.string.update_check_title)
         b.tvAboutUpdateResult.visibility = View.GONE
         b.rowAboutUpdate.setOnClickListener { startUpdateCheck(b) }
         b.btnAboutPrivacy.setOnClickListener {
@@ -105,7 +106,7 @@ class AboutDialog(private val activity: Activity) {
     }
 
     /**
-     * 「检查更新」：检查中与结果都显示在按钮同一行右侧，不弹 Toast。
+     * 「检查更新」：检查中标题临时改为「检查中」且不可点击，检查结果在按钮同一行右侧显示，不弹 Toast。
      * 需要拉起 Play 更新界面或跳商店页时先收起弹窗（[UpdateChecker] 的 onBeforeExternal）；
      * 弹窗关闭后迟到的回调直接丢弃，再次打开弹窗时恢复为只有「检查更新」。
      */
@@ -113,14 +114,15 @@ class AboutDialog(private val activity: Activity) {
         if (checkingUpdate) return
         checkingUpdate = true
         b.rowAboutUpdate.isEnabled = false
-        b.tvAboutUpdateResult.setText(R.string.update_check_checking)
-        b.tvAboutUpdateResult.visibility = View.VISIBLE
+        b.btnAboutUpdate.setText(R.string.update_check_checking)
+        b.tvAboutUpdateResult.visibility = View.GONE
         UpdateChecker.check(
             activity,
             onResult = { message ->
                 if (binding === b && dialog?.isShowing == true) {
                     checkingUpdate = false
                     b.rowAboutUpdate.isEnabled = true
+                    b.btnAboutUpdate.setText(R.string.update_check_title)
                     b.tvAboutUpdateResult.text = message
                     b.tvAboutUpdateResult.visibility = View.VISIBLE
                 }

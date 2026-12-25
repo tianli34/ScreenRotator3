@@ -142,9 +142,9 @@
     <string name="about_row_title">关于</string>
 
     <!-- 关于弹窗里的「检查更新」入口：Play 渠道走 Play 应用内更新，其它渠道与「给我们评分」一样
-         打开当前渠道商店详情页；检查中与结果文案紧跟「检查更新」显示在同一行，不弹 Toast -->
+         打开当前渠道商店详情页；检查中时标题临时改为「检查中」且不可点击，结果在同一行显示，不弹 Toast -->
     <string name="update_check_title">检查更新</string>
-    <string name="update_check_checking">正在检查…</string>
+    <string name="update_check_checking">检查中</string>
     <string name="update_check_up_to_date">已是最新版本</string>
     <string name="update_store_not_found">未找到应用商店，请在应用商店搜索「%1$s」更新</string>
 

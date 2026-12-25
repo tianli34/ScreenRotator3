@@ -11,15 +11,15 @@ import android.widget.Toast
  *
  * 依次尝试：① 渠道专属商店（由各 flavor 的 `rate_store_*` 资源指定 scheme 与包名，
  * 限定包名可避免多商店设备弹出选择器）；② 通用 `market://details?id=` 交给系统
- * 默认市场；③ 商店网页（华为无包名直达网页，资源为空时跳过）；都失败才 Toast（文案取
- * [notFoundRes]）。应用不申请 INTERNET 权限，跳转只拉起外部商店或浏览器完成。
+ * 默认市场；③ 商店网页（华为无包名直达网页，资源为空时跳过）；打开成功返回 true，
+ * 全部失败返回 false，由调用方决定提示方式（不在这里弹 Toast）。应用不申请 INTERNET
+ * 权限，跳转只拉起外部商店或浏览器完成。
  *
- * 同时作为「关于」弹窗「给我们评分」与「检查更新」的商店跳转实现：[notFoundRes] 分别传
- * `rate_store_not_found` / `update_store_not_found`。
- * 评分刻意不用 Play 应用内评价（In-App Review）：它有频率配额，配额用完后点击会毫无反应；
- * 显式评分入口应始终打开商店详情页，保证每次点击都有明确反馈。
+ * 同时作为「关于」弹窗「给我们评分」与「检查更新」的商店跳转实现：
+ * 评分失败时 [openStoreRatingPage] 弹 Toast；检查更新失败时由 [UpdateChecker] 回传文案，
+ * 在「检查更新」同一行显示，不弹 Toast。
  */
-internal fun openStoreListingPage(activity: Activity, notFoundRes: Int) {
+internal fun openStoreListingPage(activity: Activity): Boolean {
     val pkg = activity.packageName
     val storePackage = activity.getString(R.string.rate_store_package)
     val storeUri = activity.getString(R.string.rate_store_uri, pkg)
@@ -35,20 +35,46 @@ internal fun openStoreListingPage(activity: Activity, notFoundRes: Int) {
     for (intent in candidates) {
         try {
             activity.startActivity(intent)
-            return
+            return true
         } catch (_: ActivityNotFoundException) {
             // 该商店 / 浏览器未安装，换下一种方式
         } catch (_: SecurityException) {
             // 商店被禁用或不可见，换下一种方式
         }
     }
+    return false
+}
+
+/**
+ * 「关于 → 给我们评分」：打开当前渠道商店详情页。
+ * 与检查更新不同，评分按钮失败时仍用 Toast 告知可搜索应用名。
+ */
+internal fun openStoreRatingPage(activity: Activity) {
+    if (openStoreListingPage(activity)) return
     Toast.makeText(
         activity,
-        activity.getString(notFoundRes, activity.getString(R.string.app_name)),
+        activity.getString(R.string.rate_store_not_found, activity.getString(R.string.app_name)),
         Toast.LENGTH_LONG
     ).show()
 }
 
-/** 「关于 → 给我们评分」：打开当前渠道商店详情页。 */
-internal fun openStoreRatingPage(activity: Activity) =
-    openStoreListingPage(activity, R.string.rate_store_not_found)
+/**
+ * 「检查更新」打开当前渠道商店详情页：打开成功先收起关于弹窗（[onBeforeExternal]），
+ * 打不开商店时把「未找到应用商店」文案回传给关于弹窗在同一行显示（[onResult]），不弹 Toast。
+ */
+internal fun openStoreListingForUpdate(
+    activity: Activity,
+    onResult: (String) -> Unit,
+    onBeforeExternal: () -> Unit
+) {
+    if (openStoreListingPage(activity)) {
+        onBeforeExternal()
+    } else {
+        onResult(
+            activity.getString(
+                R.string.update_store_not_found,
+                activity.getString(R.string.app_name)
+            )
+        )
+    }
+}

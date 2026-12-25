@@ -245,7 +245,6 @@ class FloatingBallView(context: Context) : View(context) {
                     } else if (dragging) {
                         callbacks?.onDragEnd()
                     } else {
-                        performHapticFeedback(HapticFeedbackConstants.CONFIRM)
                         callbacks?.onTap()
                     }
                 }

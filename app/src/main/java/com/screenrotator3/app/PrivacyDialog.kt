@@ -49,10 +49,11 @@ class PrivacyDialog(private val activity: Activity) {
         }
         dialog = d
 
+        // 资源编译会把换行统一压成空格，因此 string 中用 | 保存换行位置，显示时再还原。
         b.privacyText.text = activity.getString(
             R.string.privacy_body,
             activity.getString(R.string.app_name)
-        )
+        ).replace('|', '\n')
 
         if (review) {
             // 再次查看全文：只留一个与「关于」同款的次要关闭按钮，不再有同意/退出语义

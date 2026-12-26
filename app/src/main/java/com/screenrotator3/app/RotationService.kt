@@ -406,17 +406,15 @@ class RotationService : Service() {
             // 即便有前台服务与常驻通知也不例外；进程被冻结后前台应用监听就停了，规则永远无法触发。
             // 持有这个 1×1 透明窗口可避免被冻结，方向仍交还系统决定，效果与移除窗口一致。
             if (appRulesEnabled) {
-                if (!overlay.apply(mode, keepWhenAuto = true)) {
-                    Log.w(TAG, "常驻方向控制窗口创建失败，停止服务")
-                    RotationRuntime.onReleased()
-                    release(startId, seq)
-                    return
+                if (!overlay.holdKeepAlive()) {
+                    // 仅放弃保活窗：保活失败不应连带复位悬浮球开关、摘掉悬浮球或停掉通知栏控制条
+                    Log.w(TAG, "保活方向窗口创建失败，退化为不挂保活窗")
                 }
             } else {
                 overlay.detach()
             }
             RotationRuntime.onReleased()
-        } else if (overlay.apply(mode)) {
+        } else if (overlay.lock(mode)) {
             // 只有窗口真的挂上去了，才承认“方向由我们持有”
             RotationRuntime.onApplied(mode)
         } else {

@@ -46,28 +46,49 @@ class OverlayController(context: Context) {
         get() = overlayView != null
 
     /**
-     * 应用方向模式：[RotationMode.AUTO] 在 [keepWhenAuto] 为 false 时移除窗口、交还系统决定；
-     * 为 true 时保留窗口但把方向请求改为 [ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED]（等于不提交方向）。
+     * 提交方向锁定：把 [mode] 对应的方向写到窗口的 `screenOrientation` 上。
+     * [RotationMode.AUTO] 不持有方向请求，会移除窗口并返回 false。
+     *
+     * @return 是否成功持有方向请求（缺少悬浮窗权限或添加窗口失败时同样返回 false）
+     */
+    fun lock(mode: RotationMode): Boolean {
+        val orientation = mode.screenOrientation
+        if (orientation == null) {
+            detach()
+            return false
+        }
+        if (!checkOverlayPermission()) {
+            detach()
+            return false
+        }
+        return ensureWindow(orientation)
+    }
+
+    /**
+     * 「按应用自动旋转」开启时使用的保活窗口：窗口保留但方向写
+     * [ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED]，不向系统提交任何方向请求。
      *
      * 保留窗口的原因（真机实测，Redmi / HyperOS）：厂商省电策略（Greezer）会在其它应用进入前台后
      * 冻结本应用进程（cgroup.freeze=1），即使本应用正持有前台服务与常驻通知也不例外；
-     * 进程一旦被冻结，前台应用轮询就停了，规则永远无法触发。进程只要持有这个 1×1 透明窗口
+     * 进程一旦被冻结，前台应用监听就停了，规则永远无法触发。进程只要持有这个 1×1 透明窗口
      * 就不会被冻结；方向设为 UNSPECIFIED 后系统仍按自己的规则旋转，与移除窗口等效。
      *
-     * @return 是否成功持有窗口（false 通常表示缺少悬浮窗权限）
+     * 创建失败时会移除窗口（退化为不挂窗的普通 AUTO），不抛出异常。
+     *
+     * @return 保活窗口是否已成功挂载
      */
-    fun apply(mode: RotationMode, keepWhenAuto: Boolean = false): Boolean {
-        val orientation = mode.screenOrientation
-        if (orientation == null && !keepWhenAuto) {
+    fun holdKeepAlive(): Boolean {
+        if (!checkOverlayPermission()) {
             detach()
             return false
         }
-        if (!Settings.canDrawOverlays(appContext)) {
-            Log.w(TAG, "缺少 SYSTEM_ALERT_WINDOW 权限，无法创建方向控制窗口")
-            detach()
-            return false
-        }
-        return ensureWindow(orientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
+        return ensureWindow(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
+    }
+
+    private fun checkOverlayPermission(): Boolean {
+        if (Settings.canDrawOverlays(appContext)) return true
+        Log.w(TAG, "缺少 SYSTEM_ALERT_WINDOW 权限，无法创建方向控制窗口")
+        return false
     }
 
     private fun ensureWindow(orientation: Int): Boolean {

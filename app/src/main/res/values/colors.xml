@@ -17,6 +17,8 @@
     <color name="warn">#FFB7791F</color>
     <color name="warn_container">#1FB7791F</color>
     <color name="warn_stroke">#33B7791F</color>
+    <!-- 横屏缺权限弹窗的不透明警告底色：warn_container 叠在 surface 上的实色，浮层下才看得清文字 -->
+    <color name="warn_card">#FFF6EFE4</color>
 
     <color name="icon_muted">#FF98A0B3</color>
     <color name="switch_track">#FFD9DEE8</color>

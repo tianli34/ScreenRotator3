@@ -192,6 +192,9 @@ dependencies {
     // 显式升级 fragment：Google Play 审核提示 play-services-basement 传递引入的
     // androidx.fragment:fragment:1.1.0 已过时，要求 1.2.1+。
     implementation("androidx.fragment:fragment:1.9.2")
+    // 显式升级 activity：Play 提示旧包中 play-services-basement 经 fragment:1.1.0 传递引入的
+    // androidx.activity:activity:1.0.0 已过时，要求 1.8.0-alpha06+；与 fragment 1.9.2 对齐并保证不再回退。
+    implementation("androidx.activity:activity-ktx:1.12.4")
     // Google Play 应用内评价（In-App Review）：仅 play 源集的 InAppReviewPrompt 使用，
     // 只在 play 渠道打进包；用于「使用 5 次后」的自动评价提示，不绑定「给我们评分」按钮。
     add("playImplementation", "com.google.android.play:review:2.0.2")

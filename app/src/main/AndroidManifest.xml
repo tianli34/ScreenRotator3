@@ -84,6 +84,11 @@
             android:name=".AppRulesActivity"
             android:exported="false" />
 
+        <!-- 「自动触发」设置页：充电时 / 耳机时条件开关与目标方向 -->
+        <activity
+            android:name=".AutoTriggersActivity"
+            android:exported="false" />
+
         <service
             android:name=".RotationService"
             android:exported="false"

@@ -5,10 +5,14 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
+import android.media.AudioManager
+import android.os.BatteryManager
 import android.provider.Settings
 import android.util.Log
 import android.widget.RemoteViews
@@ -67,6 +71,50 @@ class RotationService : Service() {
     /** 用户在某个规则应用内手动改过方向后记录该包名，停留期间不抢回控制权。 */
     private var manualOverridePackage: String? = null
 
+    /**
+     * 用户主动选择的全局基线方向（不含规则与条件接管）。
+     *
+     * 与 [baselineMode]（规则接管前的基线，落盘在 [AppRulePrefs]）分开维护：
+     * 条件接管只记录/恢复自己的基线，不污染规则基线；规则接管也不改写全局基线。
+     */
+    private var globalBaseline: RotationMode = RotationMode.AUTO
+
+    /** 当前真实成立且已启用的自动触发条件集合（充电/耳机，可能同时命中）。 */
+    private var activeTriggers: Set<TriggerCondition> = emptySet()
+
+    /** 进入条件会话前保存的全局基线，落盘在 [AutoTriggerPrefs]，进程重建后恢复。 */
+    private var triggerBaseline: RotationMode = RotationMode.AUTO
+
+    /** 本次条件会话内用户是否手动改过方向；成立时本次会话不再被条件抢回。 */
+    private var triggerManualOverride = false
+
+    private var chargingConnected = false
+    private var headsetPlugged = false
+    private var triggerReceiverRegistered = false
+
+    /** 注册监听时系统会立即补发粘性广播，先屏蔽重入，由 [syncTriggerMonitoring] 统一读取初始状态。 */
+    private var suppressTriggerEvents = false
+
+    private val triggerReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (suppressTriggerEvents) return
+            if (!AutoTriggerPrefs.isAnyEnabled(this@RotationService)) return
+            val i = intent ?: return
+            when (i.action) {
+                Intent.ACTION_BATTERY_CHANGED -> {
+                    chargingConnected = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+                }
+                Intent.ACTION_POWER_CONNECTED -> chargingConnected = true
+                Intent.ACTION_POWER_DISCONNECTED -> chargingConnected = false
+                AudioManager.ACTION_HEADSET_PLUG -> {
+                    headsetPlugged = i.getIntExtra(EXTRA_HEADSET_STATE, 0) == 1
+                }
+                else -> return
+            }
+            onTriggerStateChanged()
+        }
+    }
+
     /** 最近一次进入 onStartCommand（服务启动命令回调）的启动编号，供异步停服时校验。 */
     private var latestStartId = -1
 
@@ -99,9 +147,19 @@ class RotationService : Service() {
         // 恢复可能因进程重建残留的规则接管上下文，确保退出规则应用后仍能回到原来的方向
         activeRulePackage = AppRulePrefs.loadActiveRulePackage(this)
         baselineMode = AppRulePrefs.loadBaselineMode(this)
+        // 恢复条件接管上下文：基线、仍生效的条件与手动覆盖标记，避免条件方向被误当成全局方向
+        activeTriggers = AutoTriggerPrefs.loadActiveConditions(this)
+        triggerBaseline = AutoTriggerPrefs.loadBaseline(this)
+        triggerManualOverride = AutoTriggerPrefs.loadManualOverride(this)
         // 暂停标记跨进程死亡保留：服务重建后先按落盘状态还原，等命令到达再按新状态流转
         paused = RotationPrefs.loadPaused(this)
         currentMode = RotationPrefs.load(this)
+        // 全局基线推导：条件会话 > 规则接管 > 当前落盘方向
+        globalBaseline = when {
+            activeTriggers.isNotEmpty() -> triggerBaseline
+            activeRulePackage != null -> baselineMode
+            else -> currentMode
+        }
         createChannel()
     }
 
@@ -137,15 +195,18 @@ class RotationService : Service() {
         val appRulesWanted = AppRulePrefs.isEnabled(this) && UsageAccessPermissionPage.hasPermission(this)
         val isAppRulesToggle = intent?.getBooleanExtra(EXTRA_APP_RULES_TOGGLE, false) == true
         val isRulesUpdated = intent?.getBooleanExtra(EXTRA_RULES_UPDATED, false) == true
-        val wasAppRulesEnabled = appRulesEnabled
+        val isTriggersUpdated = intent?.getBooleanExtra(EXTRA_TRIGGERS_UPDATED, false) == true
         appRulesEnabled = appRulesWanted
+
+        // 条件监听：按需动态注册并读取当前真实插电/耳机状态，维护条件会话上下文（暂停时只记录不转屏）
+        syncTriggerMonitoring()
 
         // 暂停/恢复命令：通知栏暂停键用 TOGGLE（到达这一刻再翻转，避免通知还旧着时传错目标），
         // 主界面/API 明确指定目标状态。任何正常的「选定方向」命令都等同退出暂停并应用该方向。
         val isPauseToggle = intent?.getBooleanExtra(EXTRA_PAUSE_TOGGLE, false) == true
         val isPauseCommand = isPauseToggle || intent?.hasExtra(EXTRA_PAUSED) == true
         val isManualModeCommand = intent?.hasExtra(EXTRA_MODE) == true &&
-            !isAppRulesToggle && !isRulesUpdated &&
+            !isAppRulesToggle && !isRulesUpdated && !isTriggersUpdated &&
             !intent.hasExtra(EXTRA_BALL) &&
             intent.getBooleanExtra(EXTRA_BAR_TOGGLE, false) != true &&
             !isPauseCommand
@@ -183,9 +244,9 @@ class RotationService : Service() {
             Log.d(TAG, "忽略过期方向请求 seq=$seq")
             updateNotification()
             // 若本条过期命令是唯一拉起服务的原因，没有任何状态可维持：履行完前台义务后退出。
-            // 暂停本身算常驻理由，暂停期间绝不能这样退出。
+            // 暂停与开启的自动触发条件本身算常驻理由，绝不能这样退出。
             if (currentMode.isAuto && !overlay.isAttached && !ball.isAttached && !barEnabled &&
-                !appRulesEnabled && !paused
+                !appRulesEnabled && !hasTriggerReason() && !paused
             ) {
                 if (stopSelfResult(startId) && hasPromoted) {
                     stopForeground(STOP_FOREGROUND_REMOVE)
@@ -196,38 +257,42 @@ class RotationService : Service() {
 
         paused = desiredPaused
 
-        // 关闭「按应用自动旋转」时，若当前正处于规则接管状态，先恢复进入规则应用前的原始方向
-        var targetMode = requested
-        var fromRule = false
-        if (isPauseCommand) {
-            // 暂停保留当前方向与接管上下文；恢复时按当前前台应用与最新规则配置重新计算目标：
-            // 命中规则 → 规则方向；否则回到暂停前的全局基线（不能退化成 AUTO，也不能丢掉 baseline）
-            targetMode = if (paused) currentMode else resolveResumeMode()
+        // 统一目标解析：优先级「用户手动覆盖 > 按应用规则 > 触发条件 > 全局基线」。
+        // 只有用户手选方向保持最高优先级直接采纳；其它命令先维护各自层状态，再由 resolveTargetMode 算出目标。
+        val targetMode: RotationMode
+        val fromRule: Boolean
+        if (isManualModeCommand) {
+            targetMode = requested
+            fromRule = false
+        } else if (isPauseCommand) {
+            if (paused) {
+                targetMode = currentMode
+            } else {
+                // 恢复：按当前真实前台应用与最新规则/条件配置一次性算对
+                syncRuleStateOnResume()
+                targetMode = resolveTargetMode()
+            }
             fromRule = true
-        } else if ((isAppRulesToggle || (wasAppRulesEnabled && !appRulesEnabled)) &&
-            !appRulesEnabled && activeRulePackage != null
-        ) {
-            targetMode = baselineMode
-            clearRuleTakeover()
-            fromRule = true
-        } else if (isRulesUpdated) {
-            // 规则列表发生了增删改：如果当前正被某个应用接管，立刻按新规则同步或恢复原方向
-            val activePkg = activeRulePackage
-            if (activePkg != null) {
-                val updatedRule = AppRulePrefs.getRule(this, activePkg)
-                if (updatedRule != null) {
-                    targetMode = updatedRule
-                } else {
-                    targetMode = baselineMode
+        } else {
+            if (!appRulesEnabled) {
+                clearRuleTakeover()
+                manualOverridePackage = null
+            } else if (isRulesUpdated) {
+                // 规则列表发生了增删改：若当前正被某个应用接管，按新规则同步或解除接管
+                val activePkg = activeRulePackage
+                if (activePkg != null && AppRulePrefs.getRule(this, activePkg) == null) {
                     clearRuleTakeover()
                 }
-                fromRule = true
             }
+            targetMode = if (paused) currentMode else resolveTargetMode()
+            fromRule = true
         }
 
-        // 既没锁方向、也没开悬浮球、也没要控制条、也没启用按应用自动旋转 —— 没有理由常驻。
+        // 既没锁方向、也没开悬浮球、也没要控制条、也没启用按应用自动旋转、也没开启自动触发条件 —— 没有理由常驻。
         // 暂停自身就是一个常驻理由（供恢复使用），绝不能在这里 release。
-        if (!paused && targetMode.isAuto && !ballEnabled && !barEnabled && !appRulesEnabled) {
+        if (!paused && targetMode.isAuto && !ballEnabled && !barEnabled &&
+            !appRulesEnabled && !hasTriggerReason()
+        ) {
             release(startId, seq)
             return START_NOT_STICKY
         }
@@ -243,13 +308,14 @@ class RotationService : Service() {
         val anchorTopPx = intent?.getIntExtra(EXTRA_BALL_ANCHOR, 0) ?: 0
         if (anchorTopPx > 0) ball.placeAbove(anchorTopPx)
 
-        // 若是用户主动通过主界面/磁贴/快捷方式/通知栏改方向（非规则开关/规则变更/悬浮球或控制条开关指令），记录为新基线
+        // 若是用户主动通过主界面/磁贴/快捷方式/通知栏改方向（非规则开关/规则变更/条件更新/悬浮球或控制条开关指令），
+        // 记录为新全局基线；主界面手动选择还会清空规则接管上下文
         val isFromMainScreen = intent?.getBooleanExtra(EXTRA_FROM_MAIN, false) == true
         applyState(
             targetMode,
             startId,
             seq,
-            fromRule = fromRule || !isManualModeCommand,
+            fromRule = fromRule,
             suppressCurrentRule = !isFromMainScreen
         )
         if ((isRulesUpdated || resumingPause) && appRulesEnabled) {
@@ -280,6 +346,7 @@ class RotationService : Service() {
         hasPromoted = false
         latestStartId = -1
         if (instance === this) instance = null
+        unregisterTriggerReceivers()
         appMonitor.stop()
         overlay.detach()
         ball.detach()
@@ -335,7 +402,7 @@ class RotationService : Service() {
         applyState(mode, seq = seq, fromRule = false)
     }
 
-    /** 监听到前台应用切换：匹配用户预设的规则，或退出规则应用后恢复进入前的原始方向。 */
+    /** 监听到前台应用切换：匹配用户预设的规则，或退出规则应用后按统一解析结果恢复。 */
     private fun onForegroundAppChanged(pkg: String) {
         lastForegroundPackage = pkg
         if (!appRulesEnabled) return
@@ -346,72 +413,93 @@ class RotationService : Service() {
             manualOverridePackage = null
         }
         // 暂停期间只记录前台变化，不改接管上下文、不触发任何旋屏；
-        // 实际结果等恢复时由 resolveResumeMode 按当前前台与最新规则一次性算出
+        // 实际结果等恢复时由统一解析函数按当前前台与最新规则一次性算出
         if (paused) return
-        // 仍停留在用户手动覆盖过方向的应用内，不强行抢回控制权
+        // 仍停留在用户手动覆盖过方向的应用内：手动方向优先，规则与条件都不抢回
         if (pkg == manualOverridePackage) return
 
-        val rule = AppRulePrefs.getRule(this, pkg)
-        if (rule != null) {
-            // 仅在首次进入规则应用组时保存进入前的原始方向；
-            // 从规则应用 A 直接切到规则应用 B 时保留进入 A 之前的基线。
-            if (activeRulePackage == null) {
-                baselineMode = currentMode
-            }
-            activeRulePackage = pkg
-            AppRulePrefs.saveTakeoverState(this, activeRulePackage, baselineMode)
-            if (currentMode != rule) {
-                val seq = ModeOrder.issue(this)
-                if (ModeOrder.accept(seq)) {
-                    applyState(rule, seq = seq, fromRule = true)
-                }
-            }
-        } else if (activeRulePackage != null) {
-            val restore = baselineMode
-            clearRuleTakeover()
-            if (currentMode != restore) {
-                val seq = ModeOrder.issue(this)
-                if (ModeOrder.accept(seq)) {
-                    applyState(restore, seq = seq, fromRule = true)
-                }
+        syncRuleStateForForeground(pkg)
+        val target = resolveTargetMode()
+        if (target != currentMode) {
+            val seq = ModeOrder.issue(this)
+            if (ModeOrder.accept(seq)) {
+                applyState(target, seq = seq, fromRule = true)
             }
         }
     }
 
     /**
-     * 从暂停恢复时决定目标方向。
-     *
-     * 规则与规则监听在暂停期间没有被清掉，但前台应用可能已经换过：以当前真实前台为准
-     * - 命中规则 → 回到该规则方向，首次进入规则组仍保留/建立全局基线；
-     * - 未命中规则但此前在规则接管中 → 回到进入规则应用前的基线并清掉接管上下文；
-     * - 否则 → 回到暂停前的全局方向（不会因暂停变成 AUTO）。
+     * 维护规则层状态（只改 [activeRulePackage] / [baselineMode] / [manualOverridePackage]，
+     * 不改全局基线与条件上下文，也不直接提交方向）。
      */
-    private fun resolveResumeMode(): RotationMode {
-        val foreground = if (appRulesEnabled) {
-            // 优先现查一次，避免暂停期间进程被杀、内存里没有最近前台记录
-            appMonitor.readCurrentPackage() ?: lastForegroundPackage
-        } else {
-            lastForegroundPackage
-        }
-        val rule = if (appRulesEnabled && foreground != null && foreground != manualOverridePackage) {
-            AppRulePrefs.getRule(this, foreground)
-        } else {
-            null
-        }
-        if (rule != null && foreground != null) {
-            if (activeRulePackage == null) {
-                baselineMode = currentMode
-            }
-            activeRulePackage = foreground
-            AppRulePrefs.saveTakeoverState(this, activeRulePackage, baselineMode)
-            return rule
-        }
-        if (activeRulePackage != null) {
-            val restore = baselineMode
+    private fun syncRuleStateForForeground(pkg: String?) {
+        if (!appRulesEnabled) {
             clearRuleTakeover()
-            return restore
+            manualOverridePackage = null
+            return
         }
-        return currentMode
+        if (manualOverridePackage != null && pkg != manualOverridePackage) {
+            manualOverridePackage = null
+        }
+        if (pkg != null && pkg == manualOverridePackage) return
+        if (pkg == null) {
+            if (activeRulePackage != null) clearRuleTakeover()
+            return
+        }
+        val rule = AppRulePrefs.getRule(this, pkg)
+        if (rule != null) {
+            // 仅在首次进入规则应用组时保存规则基线（取全局基线，不把条件方向污染进规则上下文）；
+            // 从规则应用 A 直接切到规则应用 B 时保留进入 A 之前的基线。
+            if (activeRulePackage == null) {
+                baselineMode = globalBaseline
+            }
+            activeRulePackage = pkg
+            AppRulePrefs.saveTakeoverState(this, activeRulePackage, baselineMode)
+        } else if (activeRulePackage != null) {
+            clearRuleTakeover()
+        }
+    }
+
+    /** 从暂停恢复时按当前真实前台应用同步规则层状态。 */
+    private fun syncRuleStateOnResume() {
+        if (!appRulesEnabled) {
+            clearRuleTakeover()
+            manualOverridePackage = null
+            return
+        }
+        val foreground = appMonitor.readCurrentPackage() ?: lastForegroundPackage
+        syncRuleStateForForeground(foreground)
+    }
+
+    /**
+     * 统一的目标方向解析函数：
+     * 优先级「用户手动覆盖 > 按应用规则 > 触发条件 > 全局基线」。
+     *
+     * 各层只维护自己的状态（规则层 [activeRulePackage]、条件层 [activeTriggers]、
+     * 全局基线 [globalBaseline]），不互相覆写基线。
+     */
+    private fun resolveTargetMode(): RotationMode {
+        // 规则应用内用户手动覆盖期间：本次停留以用户手选方向为准（规则与条件都不抢回）
+        if (appRulesEnabled && manualOverridePackage != null) return globalBaseline
+        val activePkg = activeRulePackage
+        if (activePkg != null && activePkg != manualOverridePackage) {
+            val rule = AppRulePrefs.getRule(this, activePkg)
+            if (rule != null) return rule
+        }
+        if (activeTriggers.isNotEmpty() && !triggerManualOverride) {
+            return triggerTargetMode()
+        }
+        return globalBaseline
+    }
+
+    /** 当前生效条件的目标方向：同时命中时「充电时 > 耳机时」。 */
+    private fun triggerTargetMode(): RotationMode {
+        val condition = when {
+            TriggerCondition.CHARGING in activeTriggers -> TriggerCondition.CHARGING
+            TriggerCondition.HEADSET in activeTriggers -> TriggerCondition.HEADSET
+            else -> return globalBaseline
+        }
+        return AutoTriggerPrefs.targetMode(this, condition)
     }
 
     private fun clearRuleTakeover() {
@@ -419,6 +507,131 @@ class RotationService : Service() {
         baselineMode = RotationMode.AUTO
         manualOverridePackage = null
         AppRulePrefs.clearTakeoverState(this)
+    }
+
+    // ---------------------------------------------------------------- 自动触发条件（充电 / 耳机）
+
+    /** 服务是否因「至少开启了一个自动触发条件」而必须常驻。 */
+    private fun hasTriggerReason(): Boolean = AutoTriggerPrefs.isAnyEnabled(this)
+
+    private fun readChargingConnected(): Boolean {
+        val sticky = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val plugged = sticky?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
+        return plugged != 0
+    }
+
+    private fun readHeadsetPlugged(): Boolean {
+        val sticky = registerReceiver(null, IntentFilter(AudioManager.ACTION_HEADSET_PLUG))
+        return sticky?.getIntExtra(EXTRA_HEADSET_STATE, 0) == 1
+    }
+
+    /**
+     * 同步条件监听器与当前真实硬件状态，并维护条件会话上下文（不直接提交方向）。
+     *
+     * 必须用当前真实状态初始化：开启条件或服务重建时已经插电/插着耳机要立即生效，
+     * 不要求重新插拔；不成立时不得误触发。监听全部动态注册、随服务生命周期注销。
+     */
+    private fun syncTriggerMonitoring() {
+        val anyEnabled = AutoTriggerPrefs.isAnyEnabled(this)
+        if (!anyEnabled) {
+            unregisterTriggerReceivers()
+            chargingConnected = false
+            headsetPlugged = false
+            syncTriggerContext()
+            return
+        }
+        registerTriggerReceiversIfNeeded()
+        chargingConnected = readChargingConnected()
+        headsetPlugged = readHeadsetPlugged()
+        syncTriggerContext()
+    }
+
+    private fun registerTriggerReceiversIfNeeded() {
+        if (triggerReceiverRegistered) return
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_POWER_CONNECTED)
+            addAction(Intent.ACTION_POWER_DISCONNECTED)
+            addAction(Intent.ACTION_BATTERY_CHANGED)
+            addAction(AudioManager.ACTION_HEADSET_PLUG)
+        }
+        // 这些均为系统受保护广播，第三方应用无法伪造；声明导出一致性以便系统进程送达
+        suppressTriggerEvents = true
+        try {
+            ContextCompat.registerReceiver(
+                this,
+                triggerReceiver,
+                filter,
+                ContextCompat.RECEIVER_EXPORTED
+            )
+            triggerReceiverRegistered = true
+        } catch (t: Throwable) {
+            Log.w(TAG, "注册条件监听广播失败", t)
+        } finally {
+            suppressTriggerEvents = false
+        }
+    }
+
+    private fun unregisterTriggerReceivers() {
+        if (!triggerReceiverRegistered) return
+        triggerReceiverRegistered = false
+        runCatching { unregisterReceiver(triggerReceiver) }
+            .onFailure { Log.w(TAG, "注销条件监听广播失败", it) }
+    }
+
+    /** 依据已启用条件与真实硬件状态，维护当前条件会话（基线、命中集合、手动覆盖标记）。 */
+    private fun syncTriggerContext() {
+        val realActive = buildSet {
+            if (AutoTriggerPrefs.isEnabled(this@RotationService, TriggerCondition.CHARGING) &&
+                chargingConnected
+            ) {
+                add(TriggerCondition.CHARGING)
+            }
+            if (AutoTriggerPrefs.isEnabled(this@RotationService, TriggerCondition.HEADSET) &&
+                headsetPlugged
+            ) {
+                add(TriggerCondition.HEADSET)
+            }
+        }
+        if (realActive.isEmpty()) {
+            if (activeTriggers.isNotEmpty() || triggerManualOverride) {
+                activeTriggers = emptySet()
+                triggerManualOverride = false
+                triggerBaseline = RotationMode.AUTO
+                AutoTriggerPrefs.clearTakeover(this)
+            }
+            return
+        }
+        if (activeTriggers.isEmpty()) {
+            // 新条件会话：记录进入条件前的全局基线
+            activeTriggers = realActive
+            triggerBaseline = globalBaseline
+            triggerManualOverride = false
+            AutoTriggerPrefs.saveTakeover(this, activeTriggers, triggerBaseline, triggerManualOverride)
+        } else if (activeTriggers != realActive) {
+            // 连续会话内命中集合变化（两条件同开只退出一个、或会话中新增命中）：
+            // 保留进入时的基线与手动覆盖状态，目标方向交由统一解析按优先级重算
+            activeTriggers = realActive
+            AutoTriggerPrefs.saveTakeover(this, activeTriggers, triggerBaseline, triggerManualOverride)
+        }
+    }
+
+    /** 播放某个条件广播后：更新会话上下文，非暂停且目标变化时按顺序号提交新方向。 */
+    private fun onTriggerStateChanged() {
+        syncTriggerContext()
+        if (paused) return
+        if (!Settings.canDrawOverlays(this)) return
+        val target = resolveTargetMode()
+        if (target == currentMode) return
+        val seq = ModeOrder.issue(this)
+        if (!ModeOrder.accept(seq)) return
+        applyState(target, seq = seq, fromRule = true)
+    }
+
+    private fun clearTriggerTakeover() {
+        activeTriggers = emptySet()
+        triggerManualOverride = false
+        triggerBaseline = RotationMode.AUTO
+        AutoTriggerPrefs.clearTakeover(this)
     }
 
     /** 同步前台应用监听器的启停状态。 */
@@ -458,16 +671,32 @@ class RotationService : Service() {
         suppressCurrentRule: Boolean = true
     ) {
         if (!fromRule) {
-            // 用户手动切换了方向：更新全局基线意图。
+            // 用户手动切换了方向：更新全局基线。
+            // 条件会话期间同时记下手动覆盖标记并同步条件基线，保证本次条件会话不再抢回；
+            // 条件解除后下次重新进入条件时才会再次接管。
+            globalBaseline = mode
+            if (activeTriggers.isNotEmpty()) {
+                triggerBaseline = mode
+                triggerManualOverride = true
+                AutoTriggerPrefs.saveTakeover(
+                    this,
+                    activeTriggers,
+                    triggerBaseline,
+                    triggerManualOverride
+                )
+            }
             // 若是从悬浮球/通知栏/磁贴等在规则应用内部手动切换，暂停该应用本次停留期间的规则接管；
             // 若是从本应用主界面主动调整全局方向，则清空接管上下文，下次进入规则应用时仍正常生效。
-            baselineMode = mode
-            val activePkg = activeRulePackage
-            if (activePkg != null) {
-                manualOverridePackage = if (suppressCurrentRule) activePkg else null
-                activeRulePackage = null
-                AppRulePrefs.clearTakeoverState(this)
-            } else if (!suppressCurrentRule) {
+            if (appRulesEnabled) {
+                val activePkg = activeRulePackage
+                if (activePkg != null) {
+                    manualOverridePackage = if (suppressCurrentRule) activePkg else null
+                    activeRulePackage = null
+                    AppRulePrefs.clearTakeoverState(this)
+                } else if (!suppressCurrentRule) {
+                    manualOverridePackage = null
+                }
+            } else {
                 manualOverridePackage = null
             }
         }
@@ -496,7 +725,7 @@ class RotationService : Service() {
             return
         }
 
-        if (mode.isAuto && !ballEnabled && !barEnabled && !appRulesEnabled) {
+        if (mode.isAuto && !ballEnabled && !barEnabled && !appRulesEnabled && !hasTriggerReason()) {
             release(startId, seq)
             return
         }
@@ -506,11 +735,11 @@ class RotationService : Service() {
         FloatingBallPrefs.setEnabled(this, ballEnabled)
 
         if (mode.isAuto) {
-            // 开启「按应用自动旋转」时保留一个不提交方向请求的常驻窗口（UNSPECIFIED）：
+            // 开启「按应用自动旋转」或自动触发条件时保留一个不提交方向请求的常驻窗口（UNSPECIFIED）：
             // 厂商省电策略（实测 Redmi / HyperOS 的 Greezer）会在其它应用进入前台后冻结本应用进程，
-            // 即便有前台服务与常驻通知也不例外；进程被冻结后前台应用监听就停了，规则永远无法触发。
+            // 即便有前台服务与常驻通知也不例外；进程被冻结后监听就停了，规则/条件永远无法触发。
             // 持有这个 1×1 透明窗口可避免被冻结，方向仍交还系统决定，效果与移除窗口一致。
-            if (appRulesEnabled) {
+            if (appRulesEnabled || hasTriggerReason()) {
                 if (!overlay.holdKeepAlive()) {
                     // 仅放弃保活窗：保活失败不应连带复位悬浮球开关、摘掉悬浮球或停掉通知栏控制条
                     Log.w(TAG, "保活方向窗口创建失败，退化为不挂保活窗")
@@ -580,10 +809,13 @@ class RotationService : Service() {
     private fun release(startId: Int = latestStartId, seq: Long = ModeOrder.latestIssued()) {
         Log.i(TAG, "释放方向锁定：当前 ${currentMode.key}")
         clearRuleTakeover()
+        clearTriggerTakeover()
+        unregisterTriggerReceivers()
         appMonitor.stop()
         // 划卡/彻底释放要清掉暂停状态：保持既有「划卡 = 跟随系统并退出」的语义
         paused = false
         lastForegroundPackage = null
+        globalBaseline = RotationMode.AUTO
         RotationPrefs.save(this, RotationMode.AUTO, seq, paused = false)
         // 划卡即释放：悬浮球开关也一并复位为关，避免重开应用后开关仍显示「开」却没有球
         FloatingBallPrefs.setEnabled(this, false)
@@ -698,6 +930,7 @@ class RotationService : Service() {
 
             ballEnabled -> uiContext.getString(R.string.notify_title_auto)
             appRulesEnabled -> uiContext.getString(R.string.notify_title_auto_app_rules)
+            hasTriggerReason() -> uiContext.getString(R.string.notify_title_auto_triggers)
             else -> uiContext.getString(R.string.notify_title_auto_plain)
         }
 
@@ -826,7 +1059,11 @@ class RotationService : Service() {
         private const val EXTRA_BAR_TOGGLE = "extra_bar_toggle"
         private const val EXTRA_APP_RULES_TOGGLE = "extra_app_rules_toggle"
         private const val EXTRA_RULES_UPDATED = "extra_rules_updated"
+        private const val EXTRA_TRIGGERS_UPDATED = "extra_triggers_updated"
         private const val EXTRA_TRACKED_START = "extra_tracked_start"
+
+        /** AudioManager.ACTION_HEADSET_PLUG 粘性广播里的插入状态（1 = 已插入）。 */
+        private const val EXTRA_HEADSET_STATE = "state"
 
         private val SLOT_IDS = linkedMapOf(
             R.id.slot_auto to RotationMode.AUTO,
@@ -901,7 +1138,8 @@ class RotationService : Service() {
 
             if (mode.isAuto && !FloatingBallPrefs.isEnabled(context) &&
                 !NotificationBarPrefs.isEnabled(context) &&
-                !(AppRulePrefs.isEnabled(context) && UsageAccessPermissionPage.hasPermission(context))
+                !(AppRulePrefs.isEnabled(context) && UsageAccessPermissionPage.hasPermission(context)) &&
+                !triggersReady(context)
             ) {
                 return stopOrFinishInService(context, intent)
             }
@@ -926,7 +1164,8 @@ class RotationService : Service() {
 
             val paused = RotationPrefs.loadPaused(context)
             if (!enabled && !paused && mode.isAuto && !FloatingBallPrefs.isEnabled(context) &&
-                !(AppRulePrefs.isEnabled(context) && UsageAccessPermissionPage.hasPermission(context))
+                !(AppRulePrefs.isEnabled(context) && UsageAccessPermissionPage.hasPermission(context)) &&
+                !triggersReady(context)
             ) {
                 return stopOrFinishInService(context, intent)
             }
@@ -950,7 +1189,8 @@ class RotationService : Service() {
 
             val paused = RotationPrefs.loadPaused(context)
             if (!enabled && !paused && mode.isAuto && !NotificationBarPrefs.isEnabled(context) &&
-                !(AppRulePrefs.isEnabled(context) && UsageAccessPermissionPage.hasPermission(context))
+                !(AppRulePrefs.isEnabled(context) && UsageAccessPermissionPage.hasPermission(context)) &&
+                !triggersReady(context)
             ) {
                 return stopOrFinishInService(context, intent)
             }
@@ -976,7 +1216,7 @@ class RotationService : Service() {
             val active = enabled && UsageAccessPermissionPage.hasPermission(context)
             val paused = RotationPrefs.loadPaused(context)
             if (!active && !paused && !FloatingBallPrefs.isEnabled(context) &&
-                !NotificationBarPrefs.isEnabled(context)
+                !NotificationBarPrefs.isEnabled(context) && !triggersReady(context)
             ) {
                 val restore = if (AppRulePrefs.loadActiveRulePackage(context) != null) {
                     AppRulePrefs.loadBaselineMode(context)
@@ -1014,7 +1254,8 @@ class RotationService : Service() {
                 val rulesActive = AppRulePrefs.isEnabled(context) &&
                     UsageAccessPermissionPage.hasPermission(context)
                 if (mode.isAuto && !FloatingBallPrefs.isEnabled(context) &&
-                    !NotificationBarPrefs.isEnabled(context) && !rulesActive
+                    !NotificationBarPrefs.isEnabled(context) && !rulesActive &&
+                    !triggersReady(context)
                 ) {
                     return stopOrFinishInService(context, intent)
                 }
@@ -1034,6 +1275,35 @@ class RotationService : Service() {
                 .putExtra(EXTRA_SEQ, seq)
             return startSafely(context, intent)
         }
+
+        /**
+         * 自动触发条件的开关 / 目标方向变化后通知服务重新评估：
+         * 开启任一条件时拉起服务常驻并按当前真实硬件状态立即生效；
+         * 关闭最后一个条件且无其它常驻理由时按「先 startForeground 再退」流程退出。
+         */
+        fun notifyAutoTriggersChanged(context: Context): Boolean {
+            val mode = RotationPrefs.load(context)
+            val seq = ModeOrder.issue(context)
+            val intent = Intent(context, RotationService::class.java)
+                .setAction(ACTION_SET_MODE)
+                .putExtra(EXTRA_MODE, mode.key)
+                .putExtra(EXTRA_TRIGGERS_UPDATED, true)
+                .putExtra(EXTRA_SEQ, seq)
+
+            val paused = RotationPrefs.loadPaused(context)
+            if (!paused && mode.isAuto && !FloatingBallPrefs.isEnabled(context) &&
+                !NotificationBarPrefs.isEnabled(context) &&
+                !(AppRulePrefs.isEnabled(context) && UsageAccessPermissionPage.hasPermission(context)) &&
+                !triggersReady(context)
+            ) {
+                return stopOrFinishInService(context, intent)
+            }
+            return startSafely(context, intent)
+        }
+
+        /** 自动触发条件是否构成常驻理由：至少开启一个条件且具备悬浮窗权限。 */
+        private fun triggersReady(context: Context): Boolean =
+            AutoTriggerPrefs.isAnyEnabled(context) && Settings.canDrawOverlays(context)
 
         /**
          * 后台启动前台服务受限时返回 false，调用方（如磁贴）可回退到打开界面。

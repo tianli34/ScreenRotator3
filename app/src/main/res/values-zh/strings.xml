@@ -93,6 +93,24 @@
     <string name="row_tile_sub">控制中心添加磁贴，点按弹出五个方向</string>
     <string name="row_tile_action">添加</string>
 
+    <!-- 自动触发条件：充电时 / 耳机时自动锁定指定方向 -->
+    <string name="auto_triggers_title">自动触发</string>
+    <string name="auto_triggers_row_sub_off">充电或插入耳机时自动锁定所选方向</string>
+    <string name="auto_triggers_sub_need_overlay">需要「显示在其它应用的上层」权限</string>
+    <string name="auto_triggers_sub_on_charging">已启用 · 充电时</string>
+    <string name="auto_triggers_sub_on_headset">已启用 · 耳机时</string>
+    <string name="auto_triggers_sub_on_both">已启用 · 充电时、耳机时</string>
+    <string name="trigger_charging_title">充电时</string>
+    <string name="trigger_charging_sub">接通电源期间切换到所选方向</string>
+    <string name="trigger_headset_title">耳机时</string>
+    <string name="trigger_headset_sub">插入有线耳机期间切换到所选方向</string>
+    <string name="trigger_headset_note">仅支持有线耳机，不支持蓝牙耳机。</string>
+    <string name="trigger_target_label">目标方向</string>
+    <string name="trigger_target_change_desc">目标方向：%1$s，点按更改</string>
+    <string name="trigger_target_picker_sub">选择条件成立期间要锁定的屏幕方向</string>
+    <string name="trigger_picker_cancel">关闭</string>
+    <string name="trigger_tip">条件成立时锁定所选方向，解除后恢复进入前的方向；条件期间手动改方向以手动为准，下次进入条件会重新接管。</string>
+
     <!-- 按应用自动旋转 -->
     <string name="app_rules_title">按应用自动旋转</string>
     <string name="app_rules_row_sub_off">为指定应用单独设置打开时的屏幕方向</string>
@@ -142,6 +160,7 @@
     <string name="notify_title_mode">屏幕方向 · %1$s</string>
     <string name="notify_title_auto">跟随系统 · 悬浮球已开启</string>
     <string name="notify_title_auto_app_rules">跟随系统 · 按应用旋转已开启</string>
+    <string name="notify_title_auto_triggers">跟随系统 · 自动触发已开启</string>
     <string name="notify_title_auto_plain">跟随系统</string>
     <string name="notify_title_paused">已暂停</string>
     <string name="notify_text_bar_off">控制条已关闭 · 前台服务常驻中，可在应用内重新开启</string>

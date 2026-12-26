@@ -554,6 +554,10 @@ class MainActivity : Activity(), SettingsSheet.Host {
         startActivity(Intent(this, AppRulesActivity::class.java))
     }
 
+    override fun openAutoTriggers() {
+        startActivity(Intent(this, AutoTriggersActivity::class.java))
+    }
+
     /** 「关于」弹窗里的「可能遇到的问题」入口：打开集中说明非本应用 Bug 异常的页面。 */
     private fun openAnomalyHelp() {
         startActivity(Intent(this, AnomalyHelpActivity::class.java))
@@ -873,6 +877,12 @@ class MainActivity : Activity(), SettingsSheet.Host {
         if (intent?.action == ShortcutActionActivity.ACTION_SHORTCUT_MODE) return
         // 没有权限时不硬拉服务，菜单里的权限行会引导用户
         if (!hasOverlayPermission()) return
+        // 开启了自动触发条件：交给服务按真实硬件状态/持久化的条件上下文统一解析目标，
+        // 避免把进程死亡前落盘的条件方向误当成用户全局方向永久留下
+        if (AutoTriggerPrefs.isAnyEnabled(this) && !RotationService.isRunning()) {
+            RotationService.notifyAutoTriggersChanged(this)
+            return
+        }
         val mode = RotationPrefs.load(this)
         if (!mode.isAuto) {
             if (!RotationRuntime.isHolding(mode)) RotationService.setMode(this, mode)

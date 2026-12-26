@@ -93,6 +93,24 @@
     <string name="row_tile_sub">Add the tile in Control Center to pick a direction</string>
     <string name="row_tile_action">Add</string>
 
+    <!-- Auto triggers: lock a chosen direction while charging or a wired headset is plugged in -->
+    <string name="auto_triggers_title">Auto triggers</string>
+    <string name="auto_triggers_row_sub_off">Lock a chosen direction when charging or a headset is plugged in</string>
+    <string name="auto_triggers_sub_need_overlay">Needs display over other apps permission</string>
+    <string name="auto_triggers_sub_on_charging">On · charging</string>
+    <string name="auto_triggers_sub_on_headset">On · headset plugged in</string>
+    <string name="auto_triggers_sub_on_both">On · charging, headset plugged in</string>
+    <string name="trigger_charging_title">When charging</string>
+    <string name="trigger_charging_sub">Switch to the chosen direction while power is connected</string>
+    <string name="trigger_headset_title">When headset plugged in</string>
+    <string name="trigger_headset_sub">Switch to the chosen direction while a wired headset is plugged in</string>
+    <string name="trigger_headset_note">Wired headsets only; Bluetooth headsets are not supported.</string>
+    <string name="trigger_target_label">Target direction</string>
+    <string name="trigger_target_change_desc">Target direction: %1$s, tap to change</string>
+    <string name="trigger_target_picker_sub">Choose a direction to lock while this condition is active</string>
+    <string name="trigger_picker_cancel">Close</string>
+    <string name="trigger_tip">While active, the chosen direction stays locked until unplugged; a manual change during a trigger takes precedence for that session, and the next trigger takes over again.</string>
+
     <!-- Per-app auto-rotation rules -->
     <string name="app_rules_title">Per-app rotation</string>
     <string name="app_rules_row_sub_off">Set a dedicated orientation for selected apps</string>
@@ -142,6 +160,7 @@
     <string name="notify_title_mode">Screen rotation · %1$s</string>
     <string name="notify_title_auto">Following system · floating ball on</string>
     <string name="notify_title_auto_app_rules">Following system · per-app rotation on</string>
+    <string name="notify_title_auto_triggers">Following system · auto triggers on</string>
     <string name="notify_title_auto_plain">Following system</string>
     <string name="notify_title_paused">Paused</string>
     <string name="notify_text_bar_off">Controls off · foreground service still running, re-enable in the app</string>

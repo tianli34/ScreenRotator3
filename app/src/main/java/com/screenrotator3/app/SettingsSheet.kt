@@ -48,6 +48,7 @@ class SettingsSheet(
         fun setBallEnabled(enabled: Boolean)
         fun requestAddTile()
         fun openAppRules()
+        fun openAutoTriggers()
         fun openNotificationSettings()
         fun openOverlaySettings()
 
@@ -208,6 +209,25 @@ class SettingsSheet(
                     activity.getString(R.string.app_rules_row_sub_off)
             }
         )
+
+        val chargingOn = AutoTriggerPrefs.isEnabled(activity, TriggerCondition.CHARGING)
+        val headsetOn = AutoTriggerPrefs.isEnabled(activity, TriggerCondition.HEADSET)
+        val triggersPrefOn = chargingOn || headsetOn
+        val triggersDisplayOn = triggersPrefOn && overlayGranted
+        b.rowAutoTriggers.setSubtitle(
+            when {
+                triggersPrefOn && !overlayGranted ->
+                    activity.getString(R.string.auto_triggers_sub_need_overlay)
+                triggersDisplayOn && chargingOn && headsetOn ->
+                    activity.getString(R.string.auto_triggers_sub_on_both)
+                triggersDisplayOn && chargingOn ->
+                    activity.getString(R.string.auto_triggers_sub_on_charging)
+                triggersDisplayOn && headsetOn ->
+                    activity.getString(R.string.auto_triggers_sub_on_headset)
+                else ->
+                    activity.getString(R.string.auto_triggers_row_sub_off)
+            }
+        )
         renderTheme(host.themeMode())
         renderLanguage(host.languageMode())
     }
@@ -262,6 +282,15 @@ class SettingsSheet(
         b.rowAppRules.useChevron {
             dismiss()
             host.openAppRules()
+        }
+        b.rowAutoTriggers.configure(
+            R.drawable.ic_auto_triggers,
+            activity.getString(R.string.auto_triggers_title),
+            activity.getString(R.string.auto_triggers_row_sub_off)
+        )
+        b.rowAutoTriggers.useChevron {
+            dismiss()
+            host.openAutoTriggers()
         }
 
         // 纯文本按钮「关于」：灰色带下划线，打开弹窗后才给版本号、「可能遇到的问题」与隐私政策入口

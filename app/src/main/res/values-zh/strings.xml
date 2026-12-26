@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     简体中文。默认语言是英文（values/），这里是中文的全部文案。
-    界面语言始终跟随系统：系统语言为中文时命中本文件，其余系统语言回落到 values/（英文）。
+    界面语言默认跟随系统：系统语言为中文时命中本文件，其余系统语言回落到 values/（英文）。
+    设置里还可手动选择「默认语言」，强制跳过所有 values-xx 译文、改用 values/ 英文原文。
     新增语种：复制本文件到 values-xx/ 并翻译即可，无需在代码里登记。
 -->
 <resources>
@@ -13,10 +14,15 @@
 
     <string name="section_shortcuts">快捷入口</string>
     <string name="section_appearance">外观</string>
+    <string name="section_language">语言</string>
 
     <string name="theme_system">跟随系统</string>
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
+
+    <!-- 界面语言：跟随系统，或强制回退到默认语言（values/ 的英文原文，跳过所有 values-xx 译文） -->
+    <string name="language_system">跟随系统</string>
+    <string name="language_default">默认（English）</string>
 
     <!-- 这一档是「释放锁定、交还系统决定」，不叫「自动」，避免被读成系统自动旋转开关 -->
     <string name="mode_auto">跟随系统</string>

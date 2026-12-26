@@ -35,10 +35,11 @@ class RotationService : Service() {
     /**
      * 用户可见文案统一走这个 Context。
      *
-     * 界面语言跟随系统：系统语言切换时 applicationContext 的资源会随配置更新，
-     * 通知、通道与磁贴文案再由 [onConfigurationChanged] 重建。
+     * 每次通过 [DisplayContext.wrap] 按当前偏好现取、不缓存：这样无论系统语言切换
+     * （[onConfigurationChanged] 触发重建）还是用户在设置里切换语言模式
+     * （[onLanguageModeChanged] 触发重建），通知、通道与磁贴文案都会按新的语言配置重建。
      */
-    private val uiContext: Context get() = applicationContext
+    private val uiContext: Context get() = DisplayContext.wrap(applicationContext)
 
     /** 上次看到的系统语言列表，用来区分「系统语言变了」与普通的旋转/深浅色变化。 */
     private var lastLocales = ""
@@ -359,8 +360,9 @@ class RotationService : Service() {
         FloatingBallPrefs.setEnabled(this, false)
         val seq = ModeOrder.issue(this)
         // 应用界面没开时系统 Toast 在部分 ROM 上会被拦截（实测 HyperOS 不弹），改用应用自己的悬浮窗提示
-        if (!OverlayHint.show(this, getString(R.string.toast_ball_dismissed))) {
-            Toast.makeText(this, R.string.toast_ball_dismissed, Toast.LENGTH_SHORT).show()
+        val text = uiContext.getString(R.string.toast_ball_dismissed)
+        if (!OverlayHint.show(this, text)) {
+            Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
         }
         applyState(currentMode, seq = seq, fromRule = true)
     }
@@ -486,6 +488,7 @@ class RotationService : Service() {
 
     /**
      * 系统语言变化后重建文案：通知标题/正文、控制条按钮的无障碍描述、通知通道名称。
+     * 用户切换语言模式后也走这里（见 [onLanguageModeChanged]）。
      * 不碰 [applyState] —— 方向锁定与悬浮窗保持原样，屏幕不该闪一下。
      */
     private fun refreshDisplay() {
@@ -696,6 +699,19 @@ class RotationService : Service() {
          */
         fun setSheetGeometry(rowTopPx: Int) {
             instance?.applySheetGeometry(rowTopPx)
+        }
+
+        /**
+         * 设置里切换语言模式后调用：服务在跑就重建通知栏 / 通道 / 磁贴文案；
+         * 服务没在跑就只请求刷新磁贴，下次起服务时自然按新语言构建。
+         */
+        fun onLanguageModeChanged(context: Context) {
+            val service = instance
+            if (service != null) {
+                service.refreshDisplay()
+            } else {
+                RotationTileService.requestRefresh(context)
+            }
         }
 
         /** 切换到指定方向；[RotationMode.AUTO] 表示释放锁定。返回是否成功交给服务处理。 */

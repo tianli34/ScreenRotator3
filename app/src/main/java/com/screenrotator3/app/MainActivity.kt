@@ -552,7 +552,21 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     override fun applyTheme(mode: ThemeMode) {
         ThemePrefs.save(this, mode)
-        refreshTheme()
+        refreshAppearance()
+    }
+
+    override fun languageMode(): LanguageMode = LanguagePrefs.load(this)
+
+    /**
+     * 切换界面语言模式：跟随系统 / 默认（English）。
+     * 与切主题一样就地刷新，不重建 Activity；同时让常驻服务重建通知栏、通道与磁贴文案，
+     * 避免「界面已回退英文、通知栏还是旧语言」的割裂。
+     */
+    override fun applyLanguage(mode: LanguageMode) {
+        if (LanguagePrefs.load(this) == mode) return
+        LanguagePrefs.save(this, mode)
+        refreshAppearance()
+        RotationService.onLanguageModeChanged(this)
     }
 
     /** 菜单里的「关于」项：版本号与隐私政策都收在这一项里，点开弹窗。 */
@@ -575,20 +589,20 @@ class MainActivity : Activity(), SettingsSheet.Host {
     }
 
     /**
-     * 应用内切换主题的就地刷新：不调用 recreate()。
+     * 应用内切换主题 / 语言的就地刷新：不调用 recreate()。
      *
      * recreate 会把 Activity 连窗口、设置面板一起销毁再建，用户看到的就是面板「收一下再弹出来」。
-     * 这里改成三步：① 按新偏好更新 Activity 的 Configuration（夜间位）并重设主题；
+     * 这里改成三步：① 按新偏好更新 Activity 的 Configuration（夜间位与 Locale）并重设主题；
      * ② 按新资源重新 inflate 主界面内容；③ 让仍然打开的设置面板在同一窗口里换掉内容。
      * 整个过程同一个窗口、同一个 Dialog，不播任何入场/退场动画。
      */
-    private fun refreshTheme() {
+    private fun refreshAppearance() {
         val app = applicationContext
-        val config = DisplayContext.applyThemeMode(
-            app,
-            resources.configuration,
-            app.resources.configuration.uiMode
-        )
+        val system = app.resources.configuration
+        val config = DisplayContext.applyThemeMode(app, resources.configuration, system.uiMode)
+        // 语言必须每次从系统语言列表重算：当前 resources.configuration 可能正带着
+        // 上一次就地应用的回退语言，切回「跟随系统」时要靠 system.locales 还原
+        DisplayContext.applyLanguageMode(this, config, system.locales)
         @Suppress("DEPRECATION")
         resources.updateConfiguration(config, resources.displayMetrics)
 

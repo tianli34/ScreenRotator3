@@ -26,11 +26,11 @@ import com.screenrotator3.app.databinding.DialogSettingsSheetBinding
  * 主界面唯一的「菜单」：贴底弹出的设置面板。
  *
  * 主界面只保留五个方向按钮，其余功能（权限、通知栏控制条、悬浮球、快捷设置磁贴、
- * 主题、关于与版本号）全部收进这里。面板是 [Dialog] 而不是全屏 Activity：
+ * 主题与语言、关于与版本号）全部收进这里。面板是 [Dialog] 而不是全屏 Activity：
  * 它只服务主界面、不需要跨进程拉起，窗口本身就只有面板那么大，
  * 面板之外的点击由 WindowManager 判定为「窗口外」直接关闭，不必自己铺一层遮罩 View。
  *
- * 所有实际操作（开关、申请权限、跳系统设置、切主题）都交回 [Host] —— 那些逻辑本来就属于
+ * 所有实际操作（开关、申请权限、跳系统设置、切主题 / 语言）都交回 [Host] —— 那些逻辑本来就属于
  * MainActivity，面板只负责把它们摆出来并如实反映当前状态。
  */
 class SettingsSheet(
@@ -55,6 +55,8 @@ class SettingsSheet(
         fun onSheetGeometryChanged(visible: Boolean, rowTopPx: Int)
         fun themeMode(): ThemeMode
         fun applyTheme(mode: ThemeMode)
+        fun languageMode(): LanguageMode
+        fun applyLanguage(mode: LanguageMode)
 
         /** 打开「关于」弹窗（应用名、版本号、隐私政策入口）。 */
         fun openAbout()
@@ -207,6 +209,7 @@ class SettingsSheet(
             }
         )
         renderTheme(host.themeMode())
+        renderLanguage(host.languageMode())
     }
 
     /**
@@ -281,6 +284,14 @@ class SettingsSheet(
             }
         }
 
+        languageSegments(b).forEach { (view, mode) ->
+            view.setOnClickListener {
+                if (host.languageMode() == mode) return@setOnClickListener
+                view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                host.applyLanguage(mode)
+            }
+        }
+
     }
 
     private fun themeSegments(
@@ -289,6 +300,13 @@ class SettingsSheet(
         b.segSystem to ThemeMode.SYSTEM,
         b.segLight to ThemeMode.LIGHT,
         b.segDark to ThemeMode.DARK
+    )
+
+    private fun languageSegments(
+        b: DialogSettingsSheetBinding
+    ): List<Pair<TextView, LanguageMode>> = listOf(
+        b.segLanguageSystem to LanguageMode.SYSTEM,
+        b.segLanguageDefault to LanguageMode.DEFAULT
     )
 
     /**
@@ -312,6 +330,11 @@ class SettingsSheet(
     private fun renderTheme(current: ThemeMode) {
         val b = binding ?: return
         themeSegments(b).forEach { (view, mode) -> renderSegment(view, mode == current) }
+    }
+
+    private fun renderLanguage(current: LanguageMode) {
+        val b = binding ?: return
+        languageSegments(b).forEach { (view, mode) -> renderSegment(view, mode == current) }
     }
 
     // ---------------------------------------------------------------- 手势关闭

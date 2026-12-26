@@ -173,6 +173,37 @@
                     android:text="@string/theme_dark" />
             </LinearLayout>
 
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="18dp"
+                android:layout_marginBottom="8dp"
+                android:letterSpacing="0.08"
+                android:text="@string/section_language"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <!-- 语言：跟随系统 / 默认（English）。选默认时所有界面文案跳过 values-xx 译文，
+                 回落到 values/ 的英文原文，用于系统语言命中的译文质量不佳时一键回退 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_segment_track"
+                android:orientation="horizontal"
+                android:padding="4dp">
+
+                <TextView
+                    android:id="@+id/segLanguageSystem"
+                    style="@style/Widget.ScreenRotator.Segment"
+                    android:text="@string/language_system" />
+
+                <TextView
+                    android:id="@+id/segLanguageDefault"
+                    style="@style/Widget.ScreenRotator.Segment"
+                    android:text="@string/language_default" />
+            </LinearLayout>
+
             <!-- 「关于」纯文本按钮：不带图标、版本号、箭头与外框。
                  点开弹窗看应用名、版本号、「可能遇到的问题」与隐私政策入口。
                  主界面 → 菜单 → 关于 → 隐私政策 共 3 次点击，满足商店「≤4 次点击可达」要求。 -->

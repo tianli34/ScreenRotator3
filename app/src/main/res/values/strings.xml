@@ -12,10 +12,16 @@
 
     <string name="section_shortcuts">Shortcuts</string>
     <string name="section_appearance">Appearance</string>
+    <string name="section_language">Language</string>
 
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+
+    <!-- UI language: follow the system, or fall back to the default language (values/, English),
+         bypassing every values-xx translation. -->
+    <string name="language_system">Follow system</string>
+    <string name="language_default">Default (English)</string>
 
     <!-- This mode releases the lock and hands the decision back to the system -->
     <string name="mode_auto">Follow system</string>

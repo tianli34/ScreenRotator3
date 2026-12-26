@@ -189,6 +189,9 @@ kotlin {
 
 dependencies {
     implementation("androidx.core:core-ktx:1.17.0")
+    // 显式升级 fragment：Google Play 审核提示 play-services-basement 传递引入的
+    // androidx.fragment:fragment:1.1.0 已过时，要求 1.2.1+。
+    implementation("androidx.fragment:fragment:1.9.2")
     // Google Play 应用内评价（In-App Review）：仅 play 源集的 InAppReviewPrompt 使用，
     // 只在 play 渠道打进包；用于「使用 5 次后」的自动评价提示，不绑定「给我们评分」按钮。
     add("playImplementation", "com.google.android.play:review:2.0.2")

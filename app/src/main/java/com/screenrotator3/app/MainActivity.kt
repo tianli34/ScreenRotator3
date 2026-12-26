@@ -59,9 +59,6 @@ class MainActivity : Activity(), SettingsSheet.Host {
     /** 横屏缺权限提示浮窗；竖屏时用方向卡片下方的内联权限提示卡，不创建它。 */
     private var permissionNotice: PermissionNoticeDialog? = null
 
-    /** 用户关掉横屏权限浮窗后，本次前台期间不再反复弹出；每次回到前台（onStart）重置。 */
-    private var permissionNoticeDismissed = false
-
     /** 上一次看到的模式，用来识别「方向刚被改了」，见 [trackTransition]。 */
     private var lastSeenMode: RotationMode? = null
 
@@ -291,8 +288,6 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     override fun onStart() {
         super.onStart()
-        // 每次回到前台都允许再次提示：若从系统设置返回时仍缺权限，横屏浮窗会重新出现
-        permissionNoticeDismissed = false
         ContextCompat.registerReceiver(
             this,
             stateReceiver,
@@ -989,6 +984,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
      *
      * `binding.cardPermission` 只存在于竖屏布局，为 null 即横屏布局；
      * 横屏没有标题/胶囊/菜单，缺权限时改用居中浮窗提示，授权后或回到竖屏时收起。
+     * 浮窗在授权前不消失：点外部 / 返回键都关不掉，只能点「去授权」。
      * 隐私门禁未同意前不能弹在隐私弹窗之上。
      */
     private fun syncPermissionNotice(missing: Boolean) {
@@ -997,19 +993,9 @@ class MainActivity : Activity(), SettingsSheet.Host {
             permissionNotice?.dismiss()
             return
         }
-        if (permissionNoticeDismissed) return
         val notice = permissionNotice ?: PermissionNoticeDialog(this).also { permissionNotice = it }
         if (notice.isShowing) return
-        notice.show(
-            onGrant = { openOverlaySettings() },
-            onDismiss = {
-                // 只在用户主动关掉（仍缺权限且仍是横屏）时记下；因授权成功 / 转回竖屏 / 销毁
-                // 而收起不算，避免同一次前台期间权限变化后不再提示
-                if (!hasOverlayPermission() && binding.cardPermission == null) {
-                    permissionNoticeDismissed = true
-                }
-            }
-        )
+        notice.show(onGrant = { openOverlaySettings() })
     }
 
     /**

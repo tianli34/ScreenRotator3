@@ -2,6 +2,7 @@ package com.screenrotator3.app
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.provider.Settings
@@ -45,13 +46,19 @@ class OverlayController(context: Context) {
         get() = overlayView != null
 
     /**
-     * 应用方向模式：[RotationMode.AUTO] 表示移除窗口、交还系统决定。
+     * 应用方向模式：[RotationMode.AUTO] 在 [keepWhenAuto] 为 false 时移除窗口、交还系统决定；
+     * 为 true 时保留窗口但把方向请求改为 [ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED]（等于不提交方向）。
      *
-     * @return 是否成功持有方向请求（false 通常表示缺少悬浮窗权限）
+     * 保留窗口的原因（真机实测，Redmi / HyperOS）：厂商省电策略（Greezer）会在其它应用进入前台后
+     * 冻结本应用进程（cgroup.freeze=1），即使本应用正持有前台服务与常驻通知也不例外；
+     * 进程一旦被冻结，前台应用轮询就停了，规则永远无法触发。进程只要持有这个 1×1 透明窗口
+     * 就不会被冻结；方向设为 UNSPECIFIED 后系统仍按自己的规则旋转，与移除窗口等效。
+     *
+     * @return 是否成功持有窗口（false 通常表示缺少悬浮窗权限）
      */
-    fun apply(mode: RotationMode): Boolean {
+    fun apply(mode: RotationMode, keepWhenAuto: Boolean = false): Boolean {
         val orientation = mode.screenOrientation
-        if (orientation == null) {
+        if (orientation == null && !keepWhenAuto) {
             detach()
             return false
         }
@@ -60,7 +67,10 @@ class OverlayController(context: Context) {
             detach()
             return false
         }
+        return ensureWindow(orientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
+    }
 
+    private fun ensureWindow(orientation: Int): Boolean {
         val view = overlayView
         if (view == null) {
             return attach(orientation)

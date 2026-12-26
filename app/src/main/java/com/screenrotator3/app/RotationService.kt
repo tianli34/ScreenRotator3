@@ -394,7 +394,20 @@ class RotationService : Service() {
         FloatingBallPrefs.setEnabled(this, ballEnabled)
 
         if (mode.isAuto) {
-            overlay.detach()
+            // 开启「按应用自动旋转」时保留一个不提交方向请求的常驻窗口（UNSPECIFIED）：
+            // 厂商省电策略（实测 Redmi / HyperOS 的 Greezer）会在其它应用进入前台后冻结本应用进程，
+            // 即便有前台服务与常驻通知也不例外；进程被冻结后前台应用监听就停了，规则永远无法触发。
+            // 持有这个 1×1 透明窗口可避免被冻结，方向仍交还系统决定，效果与移除窗口一致。
+            if (appRulesEnabled) {
+                if (!overlay.apply(mode, keepWhenAuto = true)) {
+                    Log.w(TAG, "常驻方向控制窗口创建失败，停止服务")
+                    RotationRuntime.onReleased()
+                    release(startId, seq)
+                    return
+                }
+            } else {
+                overlay.detach()
+            }
             RotationRuntime.onReleased()
         } else if (overlay.apply(mode)) {
             // 只有窗口真的挂上去了，才承认“方向由我们持有”

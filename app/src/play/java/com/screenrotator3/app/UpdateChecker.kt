@@ -1,6 +1,8 @@
 package com.screenrotator3.app
 
 import android.app.Activity
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import com.google.android.play.core.appupdate.AppUpdateInfo
 import com.google.android.play.core.appupdate.AppUpdateManager
@@ -17,12 +19,17 @@ import com.google.android.play.core.install.model.UpdateAvailability
  * - 已是最新版本 → 通过 [onResult] 回传文案，在「检查更新」同一行显示，不弹 Toast；
  * - 更新服务不可用 / 查询失败 / 拉起失败 → 退到当前渠道商店详情页，打开前收起关于弹窗；
  *   连商店页也打不开时同样通过 [onResult] 在同行显示提示，不弹 Toast；
+ * - 查询超时（[QUERY_TIMEOUT_MS] 内无回调）→ 在同行显示超时原因（[R.string.update_check_timeout]），
+ *   不再等待/采用迟到回调；超时只限查询，拉起更新界面后的交互等待不加超时；
  * - 用户在更新界面主动取消 → 不做任何事。
  *
  * 只查询更新状态，应用本身仍不申请 INTERNET 权限（查询与下载都由 Play 商店 App 完成）。
  */
 object UpdateChecker {
     private const val TAG = "UpdateChecker"
+
+    /** appUpdateInfo 查询等待上限：只读本地 Play 商店状态，正常 1~2 秒内返回。 */
+    private const val QUERY_TIMEOUT_MS = 4_000L
 
     fun check(
         activity: Activity,
@@ -36,12 +43,30 @@ object UpdateChecker {
             openStoreListingForUpdate(activity, onResult, onBeforeExternal)
             return
         }
+        val mainHandler = Handler(Looper.getMainLooper())
+        // 超时与任务回调都在主线程执行：先到者生效，后到者丢弃
+        var settled = false
+        val timeout = Runnable {
+            if (settled) return@Runnable
+            settled = true
+            Log.w(TAG, "查询 Play 更新信息超时（${QUERY_TIMEOUT_MS}ms）")
+            if (!activity.isFinishing && !activity.isDestroyed) {
+                onResult(activity.getString(R.string.update_check_timeout))
+            }
+        }
+        mainHandler.postDelayed(timeout, QUERY_TIMEOUT_MS)
         manager.appUpdateInfo
             .addOnSuccessListener { info ->
+                if (settled) return@addOnSuccessListener
+                settled = true
+                mainHandler.removeCallbacks(timeout)
                 if (activity.isFinishing || activity.isDestroyed) return@addOnSuccessListener
                 onUpdateInfo(activity, manager, info, onResult, onBeforeExternal)
             }
             .addOnFailureListener { e ->
+                if (settled) return@addOnFailureListener
+                settled = true
+                mainHandler.removeCallbacks(timeout)
                 Log.w(TAG, "查询 Play 更新信息失败，改为打开应用商店页", e)
                 if (!activity.isFinishing && !activity.isDestroyed) {
                     openStoreListingForUpdate(activity, onResult, onBeforeExternal)

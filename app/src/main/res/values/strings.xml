@@ -179,6 +179,7 @@
     <string name="update_check_checking">Checking</string>
     <string name="update_check_up_to_date">You\'re on the latest version</string>
     <string name="update_store_not_found">No app store found. Search for %1$s in your app store to update.</string>
+    <string name="update_check_timeout">Update check timed out: the app store didn\'t respond in time. Please try again later.</string>
 
     <!-- "Rate us" entry in the About dialog: opens this channel's store listing -->
     <string name="rate_us_title">Rate us</string>

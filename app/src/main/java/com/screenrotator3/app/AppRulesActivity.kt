@@ -1,0 +1,502 @@
+package com.screenrotator3.app
+
+import android.app.Activity
+import android.app.Dialog
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import android.text.Editable
+import android.text.TextWatcher
+import android.util.LruCache
+import android.view.Gravity
+import android.view.HapticFeedbackConstants
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowInsets
+import android.view.WindowManager
+import android.widget.BaseAdapter
+import android.widget.ImageView
+import android.widget.TextView
+import android.widget.Toast
+import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import com.screenrotator3.app.databinding.ActivityAppRulesBinding
+import com.screenrotator3.app.databinding.DialogAppRulePickerBinding
+import java.text.Collator
+import java.util.Locale
+import java.util.concurrent.Executors
+
+/**
+ * 「按应用自动旋转」管理页：配置每个应用的专属屏幕方向规则。
+ *
+ * 交互流程：
+ * - 顶部开关控制总功能启停（需同时具备悬浮窗权限与使用情况访问权限）；
+ * - 列表展示所有可从桌面启动的应用（排除本应用自身），已配置规则的应用自动置顶；
+ * - 点按任意应用弹出方向选择窗：可设为竖屏 / 横屏 / 反向竖屏 / 反向横屏 / 跟随系统，或取消控制。
+ */
+class AppRulesActivity : Activity() {
+
+    private lateinit var binding: ActivityAppRulesBinding
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val loaderExecutor = Executors.newSingleThreadExecutor()
+    private val iconCache = LruCache<String, Drawable>(160)
+
+    private var allApps: List<AppEntry> = emptyList()
+    private var visibleApps: List<AppEntry> = emptyList()
+    private var rules: MutableMap<String, RotationMode> = LinkedHashMap()
+    private var filterConfiguredOnly = false
+    private var searchQuery = ""
+    private var pickerDialog: Dialog? = null
+    private var statusToast: Toast? = null
+    private var destroyed = false
+
+    private val adapter = AppListAdapter()
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(DisplayContext.wrap(newBase))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.isNavigationBarContrastEnforced = false
+
+        binding = ActivityAppRulesBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        rules = AppRulePrefs.loadRules(this).toMutableMap()
+        applyInsets()
+        bindHeader()
+        bindFilters()
+        bindList()
+        refreshControls()
+        loadInstalledApps()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        rules = AppRulePrefs.loadRules(this).toMutableMap()
+        // 从系统授权页返回后，若双权限已齐全且总开关开着，立刻唤醒服务开始监听
+        if (AppRulePrefs.isEnabled(this) && hasAllPermissions()) {
+            RotationService.setAppRulesEnabled(this, true)
+        }
+        refreshControls()
+        applyFilterAndSort()
+    }
+
+    override fun onDestroy() {
+        destroyed = true
+        pickerDialog?.dismiss()
+        pickerDialog = null
+        statusToast?.cancel()
+        statusToast = null
+        loaderExecutor.shutdownNow()
+        super.onDestroy()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        updateSystemBarAppearance()
+    }
+
+    override fun onPostResume() {
+        super.onPostResume()
+        if (window.decorView.isAttachedToWindow) updateSystemBarAppearance()
+    }
+
+    private fun bindHeader() {
+        binding.btnBack.setOnClickListener { closePage() }
+        binding.rowMasterSwitch.configure(
+            R.drawable.ic_app_rules,
+            getString(R.string.app_rules_title),
+            getString(R.string.app_rules_switch_sub_off)
+        )
+        binding.btnGrantOverlay.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            OverlayPermissionPage.open(this)
+        }
+        binding.btnGrantUsage.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            UsageAccessPermissionPage.open(this)
+        }
+    }
+
+    private fun bindFilters() {
+        binding.etSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                searchQuery = s?.toString()?.trim().orEmpty()
+                binding.btnClearSearch.visibility =
+                    if (searchQuery.isNotEmpty()) View.VISIBLE else View.GONE
+                applyFilterAndSort()
+            }
+        })
+        binding.btnClearSearch.setOnClickListener {
+            binding.etSearch.setText("")
+        }
+
+        binding.segAll.setOnClickListener {
+            if (!filterConfiguredOnly) return@setOnClickListener
+            it.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            filterConfiguredOnly = false
+            renderFilterSegments()
+            applyFilterAndSort()
+        }
+        binding.segConfigured.setOnClickListener {
+            if (filterConfiguredOnly) return@setOnClickListener
+            it.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            filterConfiguredOnly = true
+            renderFilterSegments()
+            applyFilterAndSort()
+        }
+        renderFilterSegments()
+    }
+
+    private fun bindList() {
+        binding.listApps.adapter = adapter
+        binding.listApps.setOnItemClickListener { _, view, position, _ ->
+            val entry = visibleApps.getOrNull(position) ?: return@setOnItemClickListener
+            view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            showRulePicker(entry)
+        }
+    }
+
+    private fun hasOverlayPermission(): Boolean = Settings.canDrawOverlays(this)
+
+    private fun hasUsagePermission(): Boolean = UsageAccessPermissionPage.hasPermission(this)
+
+    private fun hasAllPermissions(): Boolean = hasOverlayPermission() && hasUsagePermission()
+
+    private fun refreshControls() {
+        val overlayOk = hasOverlayPermission()
+        val usageOk = hasUsagePermission()
+        val enabled = AppRulePrefs.isEnabled(this) && overlayOk && usageOk
+
+        binding.cardOverlayPerm.visibility = if (overlayOk) View.GONE else View.VISIBLE
+        binding.cardUsagePerm.visibility = if (usageOk) View.GONE else View.VISIBLE
+
+        binding.rowMasterSwitch.useSwitch(enabled) { checked -> onMasterSwitchToggled(checked) }
+        binding.rowMasterSwitch.setSubtitle(
+            when {
+                !overlayOk -> getString(R.string.app_rules_sub_need_overlay)
+                !usageOk -> getString(R.string.app_rules_sub_need_usage)
+                enabled && rules.isEmpty() -> getString(R.string.app_rules_sub_on_empty)
+                enabled -> getString(R.string.app_rules_sub_on_count, rules.size)
+                else -> getString(R.string.app_rules_switch_sub_off)
+            }
+        )
+        renderFilterSegments()
+    }
+
+    private fun onMasterSwitchToggled(enable: Boolean) {
+        if (!enable) {
+            RotationService.setAppRulesEnabled(this, false)
+            refreshControls()
+            return
+        }
+        if (!hasOverlayPermission()) {
+            showToast(R.string.toast_permission_required)
+            refreshControls()
+            return
+        }
+        if (!hasUsagePermission()) {
+            showToast(R.string.app_rules_toast_need_usage)
+            refreshControls()
+            return
+        }
+        RotationService.setAppRulesEnabled(this, true)
+        refreshControls()
+    }
+
+    private fun renderFilterSegments() {
+        val count = rules.size
+        binding.segConfigured.text = if (count > 0) {
+            getString(R.string.app_rules_filter_configured_count, count)
+        } else {
+            getString(R.string.app_rules_filter_configured)
+        }
+        renderSegment(binding.segAll, !filterConfiguredOnly)
+        renderSegment(binding.segConfigured, filterConfiguredOnly)
+    }
+
+    private fun renderSegment(view: TextView, active: Boolean) {
+        view.isSelected = active
+        view.background = if (active) {
+            ContextCompat.getDrawable(this, R.drawable.bg_segment_active)
+        } else {
+            null
+        }
+        view.setTextColor(
+            ContextCompat.getColor(
+                this,
+                if (active) R.color.on_accent else R.color.text_secondary
+            )
+        )
+    }
+
+    private fun loadInstalledApps() {
+        binding.progressLoading.visibility = View.VISIBLE
+        binding.tvEmpty.visibility = View.GONE
+
+        loaderExecutor.execute {
+            val pm = packageManager
+            val queryIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.queryIntentActivities(
+                    queryIntent,
+                    PackageManager.ResolveInfoFlags.of(0)
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                pm.queryIntentActivities(queryIntent, 0)
+            }
+
+            val dedup = LinkedHashMap<String, AppEntry>()
+            val selfPkg = packageName
+            for (info in resolved) {
+                val pkg = info.activityInfo?.packageName ?: continue
+                if (pkg == selfPkg || dedup.containsKey(pkg)) continue
+                val label = runCatching { info.loadLabel(pm).toString() }.getOrDefault(pkg)
+                dedup[pkg] = AppEntry(packageName = pkg, label = label)
+            }
+
+            val collator = Collator.getInstance(Locale.getDefault())
+            val sorted = dedup.values.sortedWith { a, b ->
+                collator.compare(a.label, b.label)
+            }
+
+            mainHandler.post {
+                if (destroyed || isFinishing) return@post
+                allApps = sorted
+                binding.progressLoading.visibility = View.GONE
+                applyFilterAndSort()
+            }
+        }
+    }
+
+    private fun applyFilterAndSort() {
+        val query = searchQuery.lowercase(Locale.getDefault())
+        val collator = Collator.getInstance(Locale.getDefault())
+        visibleApps = allApps.asSequence()
+            .filter { entry ->
+                val matchesTab = !filterConfiguredOnly || rules.containsKey(entry.packageName)
+                val matchesQuery = query.isEmpty() ||
+                    entry.label.lowercase(Locale.getDefault()).contains(query) ||
+                    entry.packageName.lowercase(Locale.getDefault()).contains(query)
+                matchesTab && matchesQuery
+            }
+            .sortedWith { a, b ->
+                val aHasRule = rules.containsKey(a.packageName)
+                val bHasRule = rules.containsKey(b.packageName)
+                when {
+                    aHasRule && !bHasRule -> -1
+                    !aHasRule && bHasRule -> 1
+                    else -> collator.compare(a.label, b.label)
+                }
+            }
+            .toList()
+
+        adapter.notifyDataSetChanged()
+        val isLoading = binding.progressLoading.visibility == View.VISIBLE
+        binding.tvEmpty.visibility =
+            if (!isLoading && visibleApps.isEmpty()) View.VISIBLE else View.GONE
+        binding.tvEmpty.text = getString(
+            if (filterConfiguredOnly && searchQuery.isEmpty()) {
+                R.string.app_rules_empty_configured
+            } else {
+                R.string.app_rules_empty
+            }
+        )
+    }
+
+    private fun showRulePicker(entry: AppEntry) {
+        pickerDialog?.dismiss()
+        val b = DialogAppRulePickerBinding.inflate(layoutInflater)
+        val dialog = Dialog(this, R.style.Theme_ScreenRotator_Privacy).apply {
+            setContentView(b.root)
+            setCanceledOnTouchOutside(true)
+        }
+        pickerDialog = dialog
+
+        val currentRule = rules[entry.packageName]
+        val compact = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+        b.tvTitle.text = entry.label
+        b.ivNoneCheck.visibility = if (currentRule == null) View.VISIBLE else View.GONE
+        b.tvNoneTitle.setTextColor(
+            getColor(if (currentRule == null) R.color.accent else R.color.text_primary)
+        )
+        b.rowNone.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            saveRule(entry.packageName, null)
+            dialog.dismiss()
+        }
+
+        val rows = listOf(
+            b.rowPortrait to RotationMode.PORTRAIT,
+            b.rowLandscape to RotationMode.LANDSCAPE,
+            b.rowReversePortrait to RotationMode.REVERSE_PORTRAIT,
+            b.rowReverseLandscape to RotationMode.REVERSE_LANDSCAPE,
+            b.rowAuto to RotationMode.AUTO
+        )
+        rows.forEach { (row, mode) ->
+            row.useCompact(compact)
+            row.bind(mode, currentRule == mode)
+            row.setOnClickListener {
+                it.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                saveRule(entry.packageName, mode)
+                dialog.dismiss()
+            }
+        }
+
+        b.btnCancel.setOnClickListener { dialog.dismiss() }
+        dialog.setOnDismissListener { if (pickerDialog === dialog) pickerDialog = null }
+
+        dialog.show()
+        dialog.window?.let { w ->
+            w.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            w.setGravity(Gravity.CENTER)
+            w.setLayout(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.WRAP_CONTENT
+            )
+            val lp = w.attributes
+            val margin = dp(20)
+            lp.width = (resources.displayMetrics.widthPixels - margin * 2).coerceAtLeast(0)
+            w.attributes = lp
+
+            val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+            val controller = WindowCompat.getInsetsController(w, w.decorView)
+            controller.isAppearanceLightStatusBars = !night
+            controller.isAppearanceLightNavigationBars = !night
+        }
+    }
+
+    private fun saveRule(pkg: String, mode: RotationMode?) {
+        AppRulePrefs.setRule(this, pkg, mode)
+        if (mode == null) {
+            rules.remove(pkg)
+        } else {
+            rules[pkg] = mode
+        }
+        // 立刻通知服务同步正在接管的规则（如当前改的正好是正在使用的应用）
+        RotationService.notifyRulesChanged(this)
+        refreshControls()
+        applyFilterAndSort()
+    }
+
+    private fun showToast(messageRes: Int) {
+        val toast = statusToast ?: Toast.makeText(this, messageRes, Toast.LENGTH_LONG).also {
+            statusToast = it
+        }
+        toast.setText(messageRes)
+        toast.show()
+    }
+
+    private fun closePage() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
+        }
+        finish()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            @Suppress("DEPRECATION")
+            overridePendingTransition(0, 0)
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        closePage()
+    }
+
+    private fun applyInsets() {
+        binding.root.setOnApplyWindowInsetsListener { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+            )
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+    }
+
+    private fun updateSystemBarAppearance() {
+        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.isAppearanceLightStatusBars = !night
+        controller.isAppearanceLightNavigationBars = !night
+    }
+
+    private data class AppEntry(
+        val packageName: String,
+        val label: String
+    )
+
+    private class ViewHolder(view: View) {
+        val icon: ImageView = view.findViewById(R.id.ivIcon)
+        val label: TextView = view.findViewById(R.id.tvLabel)
+        val pkg: TextView = view.findViewById(R.id.tvPackage)
+        val badge: TextView = view.findViewById(R.id.tvRuleBadge)
+    }
+
+    private inner class AppListAdapter : BaseAdapter() {
+        override fun getCount(): Int = visibleApps.size
+        override fun getItem(position: Int): AppEntry = visibleApps[position]
+        override fun getItemId(position: Int): Long = visibleApps[position].packageName.hashCode().toLong()
+
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val view = convertView ?: LayoutInflater.from(this@AppRulesActivity)
+                .inflate(R.layout.item_app_rule, parent, false)
+            val holder = (view.tag as? ViewHolder) ?: ViewHolder(view).also { view.tag = it }
+            val entry = visibleApps[position]
+
+            holder.label.text = entry.label
+            holder.pkg.text = entry.packageName
+
+            val rule = rules[entry.packageName]
+            if (rule != null) {
+                holder.badge.text = getString(rule.labelRes)
+                holder.badge.setTextColor(getColor(R.color.accent))
+                holder.badge.background = getDrawable(R.drawable.bg_pill_soft_accent)
+            } else {
+                holder.badge.text = getString(R.string.app_rules_badge_none)
+                holder.badge.setTextColor(getColor(R.color.text_tertiary))
+                holder.badge.background = null
+            }
+
+            bindAppIcon(holder.icon, entry.packageName)
+            return view
+        }
+    }
+
+    private fun bindAppIcon(target: ImageView, pkg: String) {
+        target.tag = pkg
+        val cached = iconCache.get(pkg)
+        if (cached != null) {
+            target.setImageDrawable(cached)
+            return
+        }
+        target.setImageDrawable(null)
+        loaderExecutor.execute {
+            val drawable = runCatching { packageManager.getApplicationIcon(pkg) }.getOrNull()
+                ?: return@execute
+            iconCache.put(pkg, drawable)
+            mainHandler.post {
+                if (!destroyed && target.tag == pkg) {
+                    target.setImageDrawable(drawable)
+                }
+            }
+        }
+    }
+}

@@ -529,6 +529,10 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     override fun requestAddTile() = addQuickSettingTile()
 
+    override fun openAppRules() {
+        startActivity(Intent(this, AppRulesActivity::class.java))
+    }
+
     /** 「关于」弹窗里的「可能遇到的问题」入口：打开集中说明非本应用 Bug 异常的页面。 */
     private fun openAnomalyHelp() {
         startActivity(Intent(this, AnomalyHelpActivity::class.java))
@@ -837,10 +841,14 @@ class MainActivity : Activity(), SettingsSheet.Host {
             if (!RotationRuntime.isHolding(mode)) RotationService.setMode(this, mode)
             return
         }
-        // 只开了控制条、方向仍是「自动」：服务可能已被划掉，补拉一次让控制条回到通知栏。
-        // 这是用户显式打开过的功能，所以按「打开即恢复」处理；默认关闭时这里不会触发。
-        if (notificationBarOn() && !RotationService.isRunning()) {
-            RotationService.setNotificationBarEnabled(this, true)
+        // 只开了控制条或按应用自动旋转、方向仍是「自动」：服务可能已被划掉，补拉一次恢复监听/控制条。
+        val appRulesReady = AppRulePrefs.isEnabled(this) && UsageAccessPermissionPage.hasPermission(this)
+        if ((notificationBarOn() || appRulesReady) && !RotationService.isRunning()) {
+            if (notificationBarOn()) {
+                RotationService.setNotificationBarEnabled(this, true)
+            } else {
+                RotationService.setAppRulesEnabled(this, true)
+            }
         }
     }
 
@@ -888,7 +896,10 @@ class MainActivity : Activity(), SettingsSheet.Host {
         }
 
         // 菜单里「有事要处理」时，按钮上点一个小圆点，否则功能被收起来就等于被藏起来了
-        val attention = !granted || (NotificationBarPrefs.isEnabled(this) && !notificationBarOn())
+        val appRulesAttention = AppRulePrefs.isEnabled(this) && !UsageAccessPermissionPage.hasPermission(this)
+        val attention = !granted ||
+            (NotificationBarPrefs.isEnabled(this) && !notificationBarOn()) ||
+            appRulesAttention
         binding.menuBadge?.visibility = if (attention) View.VISIBLE else View.GONE
         binding.btnMenu?.contentDescription = getString(
             if (attention) R.string.menu_open_attention else R.string.menu_open

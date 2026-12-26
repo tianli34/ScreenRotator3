@@ -84,6 +84,29 @@
     <string name="row_tile_sub">控制中心添加磁贴，点按弹出五个方向</string>
     <string name="row_tile_action">添加</string>
 
+    <!-- 按应用自动旋转 -->
+    <string name="app_rules_title">按应用自动旋转</string>
+    <string name="app_rules_row_sub_off">为指定应用单独设置打开时的屏幕方向</string>
+    <string name="app_rules_switch_sub_off">打开目标应用时自动切换并锁定，退出后恢复原方向</string>
+    <string name="app_rules_sub_need_overlay">需要「显示在其它应用的上层」权限</string>
+    <string name="app_rules_sub_need_usage">需要「使用情况访问权限」</string>
+    <string name="app_rules_sub_on_empty">已开启 · 暂未配置应用</string>
+    <string name="app_rules_sub_on_count">已开启 · 已配置 %1$d 个应用</string>
+    <string name="app_rules_usage_perm_title">缺少「使用情况访问权限」</string>
+    <string name="app_rules_usage_perm_desc">仅在本地识别当前前台应用，用于匹配方向规则</string>
+    <string name="app_rules_toast_need_usage">请先授予「使用情况访问权限」</string>
+    <string name="app_rules_search_hint">搜索应用名称或包名</string>
+    <string name="app_rules_clear_search">清除搜索</string>
+    <string name="app_rules_filter_all">全部</string>
+    <string name="app_rules_filter_configured">已配置</string>
+    <string name="app_rules_filter_configured_count">已配置（%1$d）</string>
+    <string name="app_rules_tip">已配置规则的应用会排在最前；退出后自动恢复进入前的方向。实际覆盖效果因系统与厂商定制而异。</string>
+    <string name="app_rules_empty">未找到匹配的应用</string>
+    <string name="app_rules_empty_configured">还没有配置任何应用规则</string>
+    <string name="app_rules_badge_none">默认</string>
+    <string name="app_rules_picker_subtitle">选择打开该应用时要应用的屏幕方向</string>
+    <string name="app_rules_mode_none">不控制（保持当前）</string>
+
     <!-- 磁贴点击后弹出的悬浮选择窗 -->
     <string name="tile_menu_row_selected">%1$s，当前选中</string>
 
@@ -109,6 +132,7 @@
     <string name="notify_channel_desc">锁定时常驻，提供五个方向的快捷切换</string>
     <string name="notify_title_mode">屏幕方向 · %1$s</string>
     <string name="notify_title_auto">跟随系统 · 悬浮球已开启</string>
+    <string name="notify_title_auto_app_rules">跟随系统 · 按应用旋转已开启</string>
     <string name="notify_title_auto_plain">跟随系统</string>
     <string name="notify_text_bar_off">控制条已关闭 · 前台服务常驻中，可在应用内重新开启</string>
     <string name="notify_slot_desc_auto">自动</string>
@@ -164,5 +188,5 @@
     <string name="version_label">版本 %1$s</string>
 
     <!-- 用 \n 显式换行：XML 里的裸换行（含 CDATA）会被资源编译器折成空格，正文会挤成一段 -->
-    <string name="privacy_body"><![CDATA[「%1$s」（以下简称“本应用”）的全部功能均在您的设备本地完成，不收集任何个人信息。\n\n一、我们收集的信息\n本应用不收集、不存储、不传输任何个人信息。本应用不申请网络访问权限（INTERNET），完全离线运行，不需要账号或登录。本应用仅读取为完成屏幕方向控制所必需的设备方向与显示状态，这些信息只在您的设备本地处理，不会发送给开发者或任何第三方。\n\n二、权限与系统访问说明\n显示在其他应用上层（SYSTEM_ALERT_WINDOW）：附加一个 1×1 像素、完全透明、不可触摸的窗口，通过其方向属性请求系统旋转屏幕。\n前台服务（类型 specialUse）及常驻通知：在您使用其他应用期间保持上述窗口；通知始终可见，并可随时停止。\n通知（Android 13 及以上）：仅用于展示上述常驻通知。\n振动（VIBRATE）：仅用于在点按通知栏控制条或桌面快捷方式时给出一次轻触反馈，并跟随系统的触感反馈开关。\n本应用不录屏、不截图、不读取或注入输入、不使用无障碍服务，也不访问您的文件、通讯录、位置、相机或麦克风。\n\n三、广告与统计分析\n不含任何广告或广告 SDK；不使用任何识别您身份或跨应用追踪您的统计分析服务。\n\n四、数据共享\n本应用不收集任何用户数据，因此不会向任何第三方出售、共享或披露用户数据。\n\n五、未成年人保护\n本应用不面向 13 周岁以下儿童，也不会主动收集儿童的个人信息。\n\n六、安全\n本应用不收集、不传输任何个人数据，我们的服务器上不存在可被泄露的用户数据。\n\n七、本政策的变更\n本政策的任何更新都会在本页面发布并同步更新“更新日期”。\n\n八、联系我们\n如有疑问或建议，请通过邮箱联系我们：409854721@qq.com]]></string>
+    <string name="privacy_body"><![CDATA[「%1$s」（以下简称“本应用”）的全部功能均在您的设备本地完成，不收集任何个人信息。\n\n一、我们收集的信息\n本应用不收集、不存储、不传输任何个人信息。本应用不申请网络访问权限（INTERNET），完全离线运行，不需要账号或登录。本应用仅读取为完成屏幕方向控制所必需的设备方向与显示状态，这些信息只在您的设备本地处理，不会发送给开发者或任何第三方。\n\n二、权限与系统访问说明\n显示在其他应用上层（SYSTEM_ALERT_WINDOW）：附加一个 1×1 像素、完全透明、不可触摸的窗口，通过其方向属性请求系统旋转屏幕。\n使用情况访问权限（PACKAGE_USAGE_STATS，可选）：仅在您主动开启「按应用自动旋转」时使用，仅用于在本地识别当前前台应用包名以匹配您配置的方向规则，不保存或上传任何使用记录。\n前台服务（类型 specialUse）及常驻通知：在您使用其他应用期间保持上述窗口及可选的按应用规则监听；通知始终可见，并可随时停止。\n通知（Android 13 及以上）：仅用于展示上述常驻通知。\n振动（VIBRATE）：仅用于在点按通知栏控制条或桌面快捷方式时给出一次轻触反馈，并跟随系统的触感反馈开关。\n本应用不录屏、不截图、不读取或注入输入、不使用无障碍服务，也不访问您的文件、通讯录、位置、相机或麦克风。\n\n三、广告与统计分析\n不含任何广告或广告 SDK；不使用任何识别您身份或跨应用追踪您的统计分析服务。\n\n四、数据共享\n本应用不收集任何用户数据，因此不会向任何第三方出售、共享或披露用户数据。\n\n五、未成年人保护\n本应用不面向 13 周岁以下儿童，也不会主动收集儿童的个人信息。\n\n六、安全\n本应用不收集、不传输任何个人数据，我们的服务器上不存在可被泄露的用户数据。\n\n七、本政策的变更\n本政策的任何更新都会在本页面发布并同步更新“更新日期”。\n\n八、联系我们\n如有疑问或建议，请通过邮箱联系我们：409854721@qq.com]]></string>
 </resources>

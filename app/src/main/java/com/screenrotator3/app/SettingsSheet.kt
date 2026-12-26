@@ -47,6 +47,7 @@ class SettingsSheet(
         fun setNotificationBarEnabled(enabled: Boolean)
         fun setBallEnabled(enabled: Boolean)
         fun requestAddTile()
+        fun openAppRules()
         fun openNotificationSettings()
         fun openOverlaySettings()
 
@@ -186,6 +187,25 @@ class SettingsSheet(
         b.rowBall.useSwitch(FloatingBallPrefs.isEnabled(activity) && host.hasOverlayPermission()) {
             host.setBallEnabled(it)
         }
+
+        val rulesEnabled = AppRulePrefs.isEnabled(activity)
+        val rulesCount = AppRulePrefs.ruleCount(activity)
+        val usageGranted = UsageAccessPermissionPage.hasPermission(activity)
+        val overlayGranted = host.hasOverlayPermission()
+        b.rowAppRules.setSubtitle(
+            when {
+                rulesEnabled && !overlayGranted ->
+                    activity.getString(R.string.app_rules_sub_need_overlay)
+                rulesEnabled && !usageGranted ->
+                    activity.getString(R.string.app_rules_sub_need_usage)
+                rulesEnabled && rulesCount == 0 ->
+                    activity.getString(R.string.app_rules_sub_on_empty)
+                rulesEnabled ->
+                    activity.getString(R.string.app_rules_sub_on_count, rulesCount)
+                else ->
+                    activity.getString(R.string.app_rules_row_sub_off)
+            }
+        )
         renderTheme(host.themeMode())
     }
 
@@ -231,6 +251,15 @@ class SettingsSheet(
             activity.getString(R.string.row_tile_sub)
         )
         b.rowTile.useAction(activity.getString(R.string.row_tile_action)) { host.requestAddTile() }
+        b.rowAppRules.configure(
+            R.drawable.ic_app_rules,
+            activity.getString(R.string.app_rules_title),
+            activity.getString(R.string.app_rules_row_sub_off)
+        )
+        b.rowAppRules.useChevron {
+            dismiss()
+            host.openAppRules()
+        }
 
         // 纯文本按钮「关于」：灰色带下划线，打开弹窗后才给版本号、「可能遇到的问题」与隐私政策入口
         b.btnAbout.paintFlags = b.btnAbout.paintFlags or Paint.UNDERLINE_TEXT_FLAG

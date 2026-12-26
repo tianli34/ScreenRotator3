@@ -30,6 +30,7 @@ class RotationService : Service() {
 
     private lateinit var overlay: OverlayController
     private lateinit var ball: FloatingBallController
+    private lateinit var appMonitor: ForegroundAppMonitor
 
     /**
      * 用户可见文案统一走这个 Context。
@@ -45,6 +46,16 @@ class RotationService : Service() {
     private var currentMode = RotationMode.AUTO
     private var ballEnabled = false
     private var barEnabled = false
+    private var appRulesEnabled = false
+
+    /** 当前正由哪个应用的规则接管方向；null 表示当前处于全局/手动方向。 */
+    private var activeRulePackage: String? = null
+
+    /** 进入规则应用前保存的原始方向；退出规则应用后恢复到该方向。 */
+    private var baselineMode: RotationMode = RotationMode.AUTO
+
+    /** 用户在某个规则应用内手动改过方向后记录该包名，停留期间不抢回控制权。 */
+    private var manualOverridePackage: String? = null
 
     /** 最近一次进入 onStartCommand（服务启动命令回调）的启动编号，供异步停服时校验。 */
     private var latestStartId = -1
@@ -74,6 +85,10 @@ class RotationService : Service() {
             },
             onDismiss = { onBallDismissed() }
         )
+        appMonitor = ForegroundAppMonitor(this) { pkg -> onForegroundAppChanged(pkg) }
+        // 恢复可能因进程重建残留的规则接管上下文，确保退出规则应用后仍能回到原来的方向
+        activeRulePackage = AppRulePrefs.loadActiveRulePackage(this)
+        baselineMode = AppRulePrefs.loadBaselineMode(this)
         createChannel()
     }
 
@@ -106,6 +121,11 @@ class RotationService : Service() {
         // 用户此刻开启球：球是后来出现的一方，之前被面板藏起的判定作废
         if (intent?.getBooleanExtra(EXTRA_BALL, false) == true) ballHiddenBySheet = false
         barEnabled = NotificationBarPrefs.isEnabled(this)
+        val appRulesWanted = AppRulePrefs.isEnabled(this) && UsageAccessPermissionPage.hasPermission(this)
+        val isAppRulesToggle = intent?.getBooleanExtra(EXTRA_APP_RULES_TOGGLE, false) == true
+        val isRulesUpdated = intent?.getBooleanExtra(EXTRA_RULES_UPDATED, false) == true
+        val wasAppRulesEnabled = appRulesEnabled
+        appRulesEnabled = appRulesWanted
 
         // 方向命令先过顺序门：带序号（快捷方式/磁贴/悬浮球/面板/主界面）的沿用点击时领的号；
         // 通知栏 PendingIntent 无法携带点击时刻，按到达服务这一刻补号。
@@ -131,7 +151,7 @@ class RotationService : Service() {
             Log.d(TAG, "忽略过期方向请求 seq=$seq")
             updateNotification()
             // 若本条过期命令是唯一拉起服务的原因，没有任何状态可维持：履行完前台义务后退出
-            if (currentMode.isAuto && !overlay.isAttached && !ball.isAttached && !barEnabled) {
+            if (currentMode.isAuto && !overlay.isAttached && !ball.isAttached && !barEnabled && !appRulesEnabled) {
                 if (stopSelfResult(startId) && hasPromoted) {
                     stopForeground(STOP_FOREGROUND_REMOVE)
                 }
@@ -139,8 +159,32 @@ class RotationService : Service() {
             return START_NOT_STICKY
         }
 
-        // 既没锁方向、也没开悬浮球、也没要控制条 —— 没有理由常驻
-        if (requested.isAuto && !ballEnabled && !barEnabled) {
+        // 关闭「按应用自动旋转」时，若当前正处于规则接管状态，先恢复进入规则应用前的原始方向
+        var targetMode = requested
+        var fromRule = false
+        if ((isAppRulesToggle || (wasAppRulesEnabled && !appRulesEnabled)) &&
+            !appRulesEnabled && activeRulePackage != null
+        ) {
+            targetMode = baselineMode
+            clearRuleTakeover()
+            fromRule = true
+        } else if (isRulesUpdated) {
+            // 规则列表发生了增删改：如果当前正被某个应用接管，立刻按新规则同步或恢复原方向
+            val activePkg = activeRulePackage
+            if (activePkg != null) {
+                val updatedRule = AppRulePrefs.getRule(this, activePkg)
+                if (updatedRule != null) {
+                    targetMode = updatedRule
+                } else {
+                    targetMode = baselineMode
+                    clearRuleTakeover()
+                }
+                fromRule = true
+            }
+        }
+
+        // 既没锁方向、也没开悬浮球、也没要控制条、也没启用按应用自动旋转 —— 没有理由常驻
+        if (targetMode.isAuto && !ballEnabled && !barEnabled && !appRulesEnabled) {
             release(startId, seq)
             return START_NOT_STICKY
         }
@@ -155,7 +199,20 @@ class RotationService : Service() {
         val anchorTopPx = intent?.getIntExtra(EXTRA_BALL_ANCHOR, 0) ?: 0
         if (anchorTopPx > 0) ball.placeAbove(anchorTopPx)
 
-        applyState(requested, startId, seq)
+        // 若是用户主动通过主界面/磁贴/快捷方式/通知栏改方向（非规则开关/规则变更/悬浮球或控制条开关指令），记录为新基线
+        val isManualModeCommand = intent?.hasExtra(EXTRA_MODE) == true &&
+            !isAppRulesToggle && !isRulesUpdated &&
+            !intent.hasExtra(EXTRA_BALL) &&
+            intent.getBooleanExtra(EXTRA_BAR_TOGGLE, false) != true
+        applyState(
+            targetMode,
+            startId,
+            seq,
+            fromRule = fromRule || !isManualModeCommand
+        )
+        if (isRulesUpdated && appRulesEnabled) {
+            appMonitor.reevaluateNow()
+        }
         // 不用 START_STICKY（粘性重启策略）：进程若被系统回收，静默拉起会按旧偏好重新锁方向，
         // 与“从最近任务划掉即释放”的语义冲突。宁可等用户手动再选一次。
         return START_NOT_STICKY
@@ -181,6 +238,7 @@ class RotationService : Service() {
         hasPromoted = false
         latestStartId = -1
         if (instance === this) instance = null
+        appMonitor.stop()
         overlay.detach()
         ball.detach()
         RotationRuntime.onReleased()
@@ -230,7 +288,65 @@ class RotationService : Service() {
             Log.d(TAG, "忽略过期的悬浮球选择 seq=$seq")
             return
         }
-        applyState(mode, seq = seq)
+        applyState(mode, seq = seq, fromRule = false)
+    }
+
+    /** 监听到前台应用切换：匹配用户预设的规则，或退出规则应用后恢复进入前的原始方向。 */
+    private fun onForegroundAppChanged(pkg: String) {
+        if (!appRulesEnabled) return
+        if (!Settings.canDrawOverlays(this)) return
+
+        // 已经离开此前手动覆盖过方向的应用，清除临时覆盖标记
+        if (manualOverridePackage != null && pkg != manualOverridePackage) {
+            manualOverridePackage = null
+        }
+        // 仍停留在用户手动覆盖过方向的应用内，不强行抢回控制权
+        if (pkg == manualOverridePackage) return
+
+        val rule = AppRulePrefs.getRule(this, pkg)
+        if (rule != null) {
+            // 仅在首次进入规则应用组时保存进入前的原始方向；
+            // 从规则应用 A 直接切到规则应用 B 时保留进入 A 之前的基线。
+            if (activeRulePackage == null) {
+                baselineMode = currentMode
+            }
+            activeRulePackage = pkg
+            AppRulePrefs.saveTakeoverState(this, activeRulePackage, baselineMode)
+            if (currentMode != rule) {
+                val seq = ModeOrder.issue(this)
+                if (ModeOrder.accept(seq)) {
+                    applyState(rule, seq = seq, fromRule = true)
+                }
+            }
+        } else if (activeRulePackage != null) {
+            val restore = baselineMode
+            clearRuleTakeover()
+            if (currentMode != restore) {
+                val seq = ModeOrder.issue(this)
+                if (ModeOrder.accept(seq)) {
+                    applyState(restore, seq = seq, fromRule = true)
+                }
+            }
+        }
+    }
+
+    private fun clearRuleTakeover() {
+        activeRulePackage = null
+        baselineMode = RotationMode.AUTO
+        manualOverridePackage = null
+        AppRulePrefs.clearTakeoverState(this)
+    }
+
+    /** 同步前台应用监听器的启停状态。 */
+    private fun syncAppMonitor() {
+        val shouldRun = appRulesEnabled &&
+            UsageAccessPermissionPage.hasPermission(this) &&
+            Settings.canDrawOverlays(this)
+        if (shouldRun) {
+            appMonitor.start()
+        } else {
+            appMonitor.stop()
+        }
     }
 
     /**
@@ -246,15 +362,27 @@ class RotationService : Service() {
         if (!OverlayHint.show(this, getString(R.string.toast_ball_dismissed))) {
             Toast.makeText(this, R.string.toast_ball_dismissed, Toast.LENGTH_SHORT).show()
         }
-        applyState(currentMode, seq = seq)
+        applyState(currentMode, seq = seq, fromRule = true)
     }
 
     private fun applyState(
         mode: RotationMode,
         startId: Int = latestStartId,
-        seq: Long = ModeOrder.latestIssued()
+        seq: Long = ModeOrder.latestIssued(),
+        fromRule: Boolean = true
     ) {
-        if (mode.isAuto && !ballEnabled && !barEnabled) {
+        if (!fromRule) {
+            // 用户手动切换了方向：更新基线意图，并若正处于规则应用内则暂停对该应用本次停留的接管
+            baselineMode = mode
+            val activePkg = activeRulePackage
+            if (activePkg != null) {
+                manualOverridePackage = activePkg
+                activeRulePackage = null
+                AppRulePrefs.clearTakeoverState(this)
+            }
+        }
+
+        if (mode.isAuto && !ballEnabled && !barEnabled && !appRulesEnabled) {
             release(startId, seq)
             return
         }
@@ -278,6 +406,7 @@ class RotationService : Service() {
 
         ball.setMode(mode)
         syncBall()
+        syncAppMonitor()
 
         updateNotification()
         RotationTileService.requestRefresh(this)
@@ -324,6 +453,8 @@ class RotationService : Service() {
      */
     private fun release(startId: Int = latestStartId, seq: Long = ModeOrder.latestIssued()) {
         Log.i(TAG, "释放方向锁定：当前 ${currentMode.key}")
+        clearRuleTakeover()
+        appMonitor.stop()
         RotationPrefs.save(this, RotationMode.AUTO, seq)
         // 划卡即释放：悬浮球开关也一并复位为关，避免重开应用后开关仍显示「开」却没有球
         FloatingBallPrefs.setEnabled(this, false)
@@ -432,6 +563,7 @@ class RotationService : Service() {
             )
 
             ballEnabled -> uiContext.getString(R.string.notify_title_auto)
+            appRulesEnabled -> uiContext.getString(R.string.notify_title_auto_app_rules)
             else -> uiContext.getString(R.string.notify_title_auto_plain)
         }
 
@@ -522,6 +654,9 @@ class RotationService : Service() {
 
         /** 从设置面板开启悬浮球时带上：面板内「通知栏控制条」行的屏幕 y 坐标。 */
         private const val EXTRA_BALL_ANCHOR = "extra_ball_anchor"
+        private const val EXTRA_BAR_TOGGLE = "extra_bar_toggle"
+        private const val EXTRA_APP_RULES_TOGGLE = "extra_app_rules_toggle"
+        private const val EXTRA_RULES_UPDATED = "extra_rules_updated"
         private const val EXTRA_TRACKED_START = "extra_tracked_start"
 
         private val SLOT_IDS = linkedMapOf(
@@ -577,7 +712,8 @@ class RotationService : Service() {
                 .putExtra(EXTRA_SEQ, seq)
 
             if (mode.isAuto && !FloatingBallPrefs.isEnabled(context) &&
-                !NotificationBarPrefs.isEnabled(context)
+                !NotificationBarPrefs.isEnabled(context) &&
+                !(AppRulePrefs.isEnabled(context) && UsageAccessPermissionPage.hasPermission(context))
             ) {
                 return stopOrFinishInService(context, intent)
             }
@@ -588,7 +724,7 @@ class RotationService : Service() {
          * 打开/关闭通知栏控制条。
          *
          * 打开就是让服务活起来 —— 前台服务一挂，通知（含那排五个按钮）立刻可见；
-         * 关闭时若还有别的理由常驻（方向锁定、悬浮球），服务不退出，只是把通知降级成纯文本。
+         * 关闭时若还有别的理由常驻（方向锁定、悬浮球、按应用自动旋转），服务不退出，只是把通知降级成纯文本。
          */
         fun setNotificationBarEnabled(context: Context, enabled: Boolean): Boolean {
             NotificationBarPrefs.setEnabled(context, enabled)
@@ -597,16 +733,19 @@ class RotationService : Service() {
             val intent = Intent(context, RotationService::class.java)
                 .setAction(ACTION_SET_MODE)
                 .putExtra(EXTRA_MODE, mode.key)
+                .putExtra(EXTRA_BAR_TOGGLE, true)
                 .putExtra(EXTRA_SEQ, seq)
 
-            if (!enabled && mode.isAuto && !FloatingBallPrefs.isEnabled(context)) {
+            if (!enabled && mode.isAuto && !FloatingBallPrefs.isEnabled(context) &&
+                !(AppRulePrefs.isEnabled(context) && UsageAccessPermissionPage.hasPermission(context))
+            ) {
                 return stopOrFinishInService(context, intent)
             }
             return startSafely(context, intent)
         }
 
         /**
-         * 打开/关闭悬浮球；关闭后若没有锁定方向与控制条，服务随之退出。
+         * 打开/关闭悬浮球；关闭后若没有锁定方向、控制条或按应用自动旋转，服务随之退出。
          * [anchorTopPx] 是面板内「通知栏控制条」行的屏幕 y：开启时把球重置到它上方。
          */
         fun setBallEnabled(context: Context, enabled: Boolean, anchorTopPx: Int = 0): Boolean {
@@ -620,9 +759,56 @@ class RotationService : Service() {
                 .putExtra(EXTRA_BALL_ANCHOR, if (enabled) anchorTopPx else 0)
                 .putExtra(EXTRA_SEQ, seq)
 
-            if (!enabled && mode.isAuto && !NotificationBarPrefs.isEnabled(context)) {
+            if (!enabled && mode.isAuto && !NotificationBarPrefs.isEnabled(context) &&
+                !(AppRulePrefs.isEnabled(context) && UsageAccessPermissionPage.hasPermission(context))
+            ) {
                 return stopOrFinishInService(context, intent)
             }
+            return startSafely(context, intent)
+        }
+
+        /**
+         * 打开/关闭「按应用自动旋转」。
+         *
+         * 开启后只要已同时获得悬浮窗权限和使用情况访问权限，服务就会常驻监听前台应用切换；
+         * 关闭时若当前正处于规则接管状态，服务会先恢复进入规则应用之前的原始方向。
+         */
+        fun setAppRulesEnabled(context: Context, enabled: Boolean): Boolean {
+            AppRulePrefs.setEnabled(context, enabled)
+            val mode = RotationPrefs.load(context)
+            val seq = ModeOrder.issue(context)
+            val intent = Intent(context, RotationService::class.java)
+                .setAction(ACTION_SET_MODE)
+                .putExtra(EXTRA_MODE, mode.key)
+                .putExtra(EXTRA_APP_RULES_TOGGLE, true)
+                .putExtra(EXTRA_SEQ, seq)
+
+            val active = enabled && UsageAccessPermissionPage.hasPermission(context)
+            if (!active && !FloatingBallPrefs.isEnabled(context) &&
+                !NotificationBarPrefs.isEnabled(context)
+            ) {
+                val restore = if (AppRulePrefs.loadActiveRulePackage(context) != null) {
+                    AppRulePrefs.loadBaselineMode(context)
+                } else {
+                    mode
+                }
+                if (restore.isAuto) {
+                    return stopOrFinishInService(context, intent)
+                }
+            }
+            return startSafely(context, intent)
+        }
+
+        /** 通知服务应用规则已增删改，若当前正被某个应用接管则立即重新同步。 */
+        fun notifyRulesChanged(context: Context): Boolean {
+            if (!running) return false
+            val mode = RotationPrefs.load(context)
+            val seq = ModeOrder.issue(context)
+            val intent = Intent(context, RotationService::class.java)
+                .setAction(ACTION_SET_MODE)
+                .putExtra(EXTRA_MODE, mode.key)
+                .putExtra(EXTRA_RULES_UPDATED, true)
+                .putExtra(EXTRA_SEQ, seq)
             return startSafely(context, intent)
         }
 

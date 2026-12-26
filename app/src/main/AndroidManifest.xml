@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- 悬浮窗方向仲裁依赖的覆盖层权限，需要用户在系统设置中手动授予 -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- 按应用自动旋转依赖的使用情况访问权限，需要用户在系统设置中手动授予 -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
     <!-- 常驻前台服务 -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <!-- Android 14 (API 34) 起，specialUse 类型前台服务需要单独声明该权限 -->
@@ -11,6 +16,14 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- 通知栏控制条与桌面快捷方式没有本应用的 View 可做触感反馈，由服务 / 中转页显式振动一次（普通权限，安装即授予） -->
     <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- Android 11+ 包可见性声明：只查询可从桌面启动的应用，用于展示「按应用自动旋转」配置列表，避免申请受限权限 QUERY_ALL_PACKAGES -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="true"
@@ -66,13 +79,18 @@
             android:name=".AnomalyHelpActivity"
             android:exported="false" />
 
+        <!-- 「按应用自动旋转」管理页：配置每个应用的专属屏幕方向规则 -->
+        <activity
+            android:name=".AppRulesActivity"
+            android:exported="false" />
+
         <service
             android:name=".RotationService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Keeps a fully transparent, non-touchable overlay window used to request a user-selected screen orientation. No screen capture, no input interception." />
+                android:value="Keeps a fully transparent, non-touchable overlay window used to request a user-selected screen orientation, and optionally monitors foreground app switches locally via UsageStatsManager to apply per-app orientation rules. No screen capture, no input interception." />
         </service>
 
         <!--

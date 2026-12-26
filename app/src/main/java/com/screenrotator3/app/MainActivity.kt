@@ -489,7 +489,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
         // 选方向时不弹窗：方向锁定本身不需要通知，突如其来的授权框只会打断操作。
         // 先让图标做一个 200ms 的小旋转，再真正把方向交给系统
         card.kick()
-        RotationService.setMode(this, mode)
+        RotationService.setMode(this, mode, ModeOrder.issue(this), fromMainScreen = true)
         // 界面自己的方向请求同步跟上，避免界面与悬浮窗两个请求方互相顶回去
         syncRequestedOrientation()
         // 重按同一张卡片也要重开宽限：看到「未生效」后再点一次是最常见的重试动作，

@@ -201,6 +201,7 @@ class RotationService : Service() {
         if (anchorTopPx > 0) ball.placeAbove(anchorTopPx)
 
         // 若是用户主动通过主界面/磁贴/快捷方式/通知栏改方向（非规则开关/规则变更/悬浮球或控制条开关指令），记录为新基线
+        val isFromMainScreen = intent?.getBooleanExtra(EXTRA_FROM_MAIN, false) == true
         val isManualModeCommand = intent?.hasExtra(EXTRA_MODE) == true &&
             !isAppRulesToggle && !isRulesUpdated &&
             !intent.hasExtra(EXTRA_BALL) &&
@@ -209,7 +210,8 @@ class RotationService : Service() {
             targetMode,
             startId,
             seq,
-            fromRule = fromRule || !isManualModeCommand
+            fromRule = fromRule || !isManualModeCommand,
+            suppressCurrentRule = !isFromMainScreen
         )
         if (isRulesUpdated && appRulesEnabled) {
             appMonitor.reevaluateNow()
@@ -371,16 +373,21 @@ class RotationService : Service() {
         mode: RotationMode,
         startId: Int = latestStartId,
         seq: Long = ModeOrder.latestIssued(),
-        fromRule: Boolean = true
+        fromRule: Boolean = true,
+        suppressCurrentRule: Boolean = true
     ) {
         if (!fromRule) {
-            // 用户手动切换了方向：更新基线意图，并若正处于规则应用内则暂停对该应用本次停留的接管
+            // 用户手动切换了方向：更新全局基线意图。
+            // 若是从悬浮球/通知栏/磁贴等在规则应用内部手动切换，暂停该应用本次停留期间的规则接管；
+            // 若是从本应用主界面主动调整全局方向，则清空接管上下文，下次进入规则应用时仍正常生效。
             baselineMode = mode
             val activePkg = activeRulePackage
             if (activePkg != null) {
-                manualOverridePackage = activePkg
+                manualOverridePackage = if (suppressCurrentRule) activePkg else null
                 activeRulePackage = null
                 AppRulePrefs.clearTakeoverState(this)
+            } else if (!suppressCurrentRule) {
+                manualOverridePackage = null
             }
         }
 
@@ -670,6 +677,7 @@ class RotationService : Service() {
 
         /** 从设置面板开启悬浮球时带上：面板内「通知栏控制条」行的屏幕 y 坐标。 */
         private const val EXTRA_BALL_ANCHOR = "extra_ball_anchor"
+        private const val EXTRA_FROM_MAIN = "extra_from_main"
         private const val EXTRA_BAR_TOGGLE = "extra_bar_toggle"
         private const val EXTRA_APP_RULES_TOGGLE = "extra_app_rules_toggle"
         private const val EXTRA_RULES_UPDATED = "extra_rules_updated"
@@ -729,16 +737,22 @@ class RotationService : Service() {
 
         /** 切换到指定方向；[RotationMode.AUTO] 表示释放锁定。返回是否成功交给服务处理。 */
         fun setMode(context: Context, mode: RotationMode): Boolean =
-            setMode(context, mode, ModeOrder.issue(context))
+            setMode(context, mode, ModeOrder.issue(context), fromMainScreen = false)
 
         /** 用指定序号提交：延迟补做（等授权/等动画）沿用点击当下领的号，避免覆盖更新的选择。 */
-        fun setMode(context: Context, mode: RotationMode, seq: Long): Boolean {
+        fun setMode(
+            context: Context,
+            mode: RotationMode,
+            seq: Long,
+            fromMainScreen: Boolean = false
+        ): Boolean {
             // 先落盘（带序号保护，旧请求不会覆盖新选择）：界面/磁贴立刻读到的就是新状态，避免与进程退出竞态
             RotationPrefs.save(context, mode, seq)
             val intent = Intent(context, RotationService::class.java)
                 .setAction(ACTION_SET_MODE)
                 .putExtra(EXTRA_MODE, mode.key)
                 .putExtra(EXTRA_SEQ, seq)
+                .putExtra(EXTRA_FROM_MAIN, fromMainScreen)
 
             if (mode.isAuto && !FloatingBallPrefs.isEnabled(context) &&
                 !NotificationBarPrefs.isEnabled(context) &&

@@ -97,13 +97,17 @@ if (requestedChannels.isNotEmpty()) {
         val currentBuildNumber = buildNumbers.getValue(channel)
 
         if (formalRelease) {
+            // 正式版 versionName 以三个渠道中的最高版本为基准，避免任一渠道的版本号低于其它渠道已发布的版本。
+            val highestName = versions.values.maxWithOrNull { a, b -> compareVersionNames(a, b) }
+                ?.toList() ?: error("No channel versions available")
+            val highestCode = codes.values.max()
             val maxOtherCode = channelNames.filter { it != channel }.maxOf { codes.getValue(it) }
             if (currentCode >= maxOtherCode) {
-                // 本渠道 versionCode 不低于其它渠道：正式版 versionName 第 3 位 +1（逢 10 进 1：PATCH 到 10 时归零并向 MINOR 进一），
-                // versionCode +1，内部构建序号归零。
-                val nextMajor = currentName[0]
-                var nextMinor = currentName[1]
-                var nextPatch = currentName[2] + 1
+                // 本渠道 versionCode 不低于其它渠道：从三渠道最高 versionName 继续递增（PATCH +1，逢 10 进 1：PATCH 到 10 时归零并向 MINOR 进一），
+                // 本渠道 versionCode +1，内部构建序号归零。
+                val nextMajor = highestName[0]
+                var nextMinor = highestName[1]
+                var nextPatch = highestName[2] + 1
                 if (nextPatch >= 10) {
                     nextPatch = 0
                     nextMinor += 1
@@ -114,26 +118,19 @@ if (requestedChannels.isNotEmpty()) {
                 if (forcedVersionCode == null) {
                     val nextCode = currentCode + 1
                     codes[channel] = nextCode
-                    messages += "[version] $channel: bumped ${formatVersionName(currentName)} ($currentCode) -> ${formatVersionName(nextName)} ($nextCode)"
+                    messages += "[version] $channel: bumped from highest ${formatVersionName(highestName)} -> ${formatVersionName(nextName)} (versionCode $currentCode -> $nextCode)"
                 } else {
-                    messages += "[version] $channel: bumped ${formatVersionName(currentName)} -> ${formatVersionName(nextName)} (versionCode kept $currentCode in file; forced to $forcedVersionCode by -PversionCode)"
+                    messages += "[version] $channel: bumped from highest ${formatVersionName(highestName)} -> ${formatVersionName(nextName)} (versionCode kept $currentCode in file; forced to $forcedVersionCode by -PversionCode)"
                 }
             } else {
-                // 本渠道落后于最高版本：正式版 versionName 与 versionCode 均对齐到最高版本渠道，内部构建序号归零。
-                val highestChannel = channelNames.maxWithOrNull { a, b ->
-                    val byCode = codes.getValue(a).compareTo(codes.getValue(b))
-                    if (byCode != 0) byCode else compareVersionNames(versions.getValue(a), versions.getValue(b))
-                } ?: error("No channel versions available")
-                val highestName = versions.getValue(highestChannel)
-                val alignedName = listOf(highestName[0], highestName[1], highestName[2])
-                versions[channel] = alignedName.toMutableList()
+                // 本渠道 versionCode 落后于其它渠道：versionName 对齐三渠道最高 versionName，versionCode 对齐三渠道最高 versionCode，内部构建序号归零。
+                versions[channel] = highestName.toMutableList()
                 buildNumbers[channel] = 0
                 if (forcedVersionCode == null) {
-                    val alignedCode = codes.getValue(highestChannel)
-                    codes[channel] = alignedCode
-                    messages += "[version] $channel: aligned ${formatVersionName(currentName)} ($currentCode) -> highest $highestChannel ${formatVersionName(alignedName)} ($alignedCode)"
+                    codes[channel] = highestCode
+                    messages += "[version] $channel: aligned ${formatVersionName(currentName)} ($currentCode) -> highest ${formatVersionName(highestName)} ($highestCode)"
                 } else {
-                    messages += "[version] $channel: aligned versionName ${formatVersionName(currentName)} -> $highestChannel ${formatVersionName(alignedName)} (versionCode kept $currentCode in file; forced to $forcedVersionCode by -PversionCode)"
+                    messages += "[version] $channel: aligned versionName ${formatVersionName(currentName)} -> highest ${formatVersionName(highestName)} (versionCode kept $currentCode in file; forced to $forcedVersionCode by -PversionCode)"
                 }
             }
         } else {

@@ -203,7 +203,7 @@
     <string name="update_check_checking">检查中</string>
     <string name="update_check_up_to_date">已是最新版本</string>
     <string name="update_store_not_found">未找到应用商店，请在应用商店搜索「%1$s」更新</string>
-    <string name="update_check_timeout">检查更新超时：应用商店未及时响应，请稍后重试</string>
+    <string name="update_check_timeout">网络可能不通</string>
 
     <!-- 关于弹窗里的「给我们评分」入口：跳转到当前渠道应用商店的评分页 -->
     <string name="rate_us_title">给我们评分</string>

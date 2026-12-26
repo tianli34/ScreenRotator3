@@ -22,9 +22,9 @@ import com.screenrotator3.app.databinding.DialogTriggerTargetPickerBinding
 /**
  * 「自动触发」设置页：充电时 / 耳机时两个条件各自的开关与目标方向。
  *
- * 与 [AppRulesActivity] 保持同一套页面风格（返回栏、权限提示卡、卡片列表、方向选择弹窗）。
+ * 与 [AppRulesActivity] 保持同一套页面风格（返回栏、卡片列表、方向选择弹窗）。
  * 目标方向只允许四个固定方向（默认横屏），不提供「跟随系统」。
- * 缺悬浮窗权限时开关不显示为开着，并给出提示卡引导去系统授权页。
+ * 缺悬浮窗权限时开关不显示为开着，并弹提示、让开关回弹。
  */
 class AutoTriggersActivity : Activity() {
 
@@ -82,10 +82,6 @@ class AutoTriggersActivity : Activity() {
 
     private fun bindHeader() {
         binding.btnBack.setOnClickListener { closePage() }
-        binding.btnGrantOverlay.setOnClickListener {
-            it.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-            OverlayPermissionPage.open(this)
-        }
     }
 
     private fun bindCards() {
@@ -101,7 +97,6 @@ class AutoTriggersActivity : Activity() {
 
     private fun refreshControls() {
         val overlayOk = hasOverlayPermission()
-        binding.cardOverlayPerm.visibility = if (overlayOk) View.GONE else View.VISIBLE
 
         syncSwitch(
             binding.switchCharging,
@@ -152,7 +147,7 @@ class AutoTriggersActivity : Activity() {
 
     private fun onSwitchChanged(condition: TriggerCondition, checked: Boolean) {
         if (checked && !hasOverlayPermission()) {
-            // 缺权限不显示为开着，只提示并让开关回弹，由提示卡里的「去授权」引导
+            // 缺权限不显示为开着，只提示并让开关回弹
             showPermissionToast()
             refreshControls()
             return

@@ -166,9 +166,6 @@ class SettingsSheet(
     /** 由主界面在状态变化后调用：开关与副标题必须跟着真实能力走，不能出现「开着却没生效」。 */
     fun refresh() {
         val b = binding ?: return
-        b.cardPermission.visibility =
-            if (host.hasOverlayPermission()) View.GONE else View.VISIBLE
-
         val barOn = host.notificationBarOn()
         b.rowNotification.useSwitch(barOn) { host.setNotificationBarEnabled(it) }
         b.rowNotification.setSubtitle(
@@ -298,11 +295,6 @@ class SettingsSheet(
         b.btnAbout.setOnClickListener {
             dismiss()
             host.openAbout()
-        }
-
-        b.btnGrant.setOnClickListener {
-            host.openOverlaySettings()
-            dismiss()
         }
 
         themeSegments(b).forEach { (view, mode) ->

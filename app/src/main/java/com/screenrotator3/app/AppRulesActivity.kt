@@ -120,10 +120,6 @@ class AppRulesActivity : Activity() {
             getString(R.string.app_rules_title),
             getString(R.string.app_rules_switch_sub_off)
         )
-        binding.btnGrantOverlay.setOnClickListener {
-            it.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-            OverlayPermissionPage.open(this)
-        }
         binding.btnGrantUsage.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
             UsageAccessPermissionPage.open(this)
@@ -182,7 +178,6 @@ class AppRulesActivity : Activity() {
         val usageOk = hasUsagePermission()
         val enabled = AppRulePrefs.isEnabled(this) && overlayOk && usageOk
 
-        binding.cardOverlayPerm.visibility = if (overlayOk) View.GONE else View.VISIBLE
         binding.cardUsagePerm.visibility = if (usageOk) View.GONE else View.VISIBLE
 
         binding.rowMasterSwitch.useSwitch(enabled) { checked -> onMasterSwitchToggled(checked) }

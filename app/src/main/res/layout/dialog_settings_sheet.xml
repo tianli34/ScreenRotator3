@@ -46,65 +46,6 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- 权限：只在缺失时出现，替代原来主界面顶部那条横幅 -->
-            <LinearLayout
-                android:id="@+id/cardPermission"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:background="@drawable/bg_banner_warn"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="14dp"
-                android:visibility="gone">
-
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_alert"
-                    android:tint="@color/warn" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_marginEnd="10dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/permission_title"
-                        android:textColor="@color/warn"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/permission_desc"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/btnGrant"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_pill_soft_accent"
-                    android:fontFamily="sans-serif-medium"
-                    android:paddingStart="13dp"
-                    android:paddingTop="7dp"
-                    android:paddingEnd="13dp"
-                    android:paddingBottom="7dp"
-                    android:text="@string/action_grant"
-                    android:textColor="@color/accent"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

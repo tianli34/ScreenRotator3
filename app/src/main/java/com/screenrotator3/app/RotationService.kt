@@ -49,6 +49,15 @@ class RotationService : Service() {
     private var barEnabled = false
     private var appRulesEnabled = false
 
+    /**
+     * 全局暂停标记：暂停时保留 currentMode 与规则接管上下文，但不向系统提交方向、
+     * 暂停期间规则变化也不生效；恢复时按最新配置重新计算。
+     */
+    private var paused = false
+
+    /** 最近一次前台监听上报的其它应用包名；暂停期间只记录不生效，恢复时用于判断规则/基线。 */
+    private var lastForegroundPackage: String? = null
+
     /** 当前正由哪个应用的规则接管方向；null 表示当前处于全局/手动方向。 */
     private var activeRulePackage: String? = null
 
@@ -90,6 +99,9 @@ class RotationService : Service() {
         // 恢复可能因进程重建残留的规则接管上下文，确保退出规则应用后仍能回到原来的方向
         activeRulePackage = AppRulePrefs.loadActiveRulePackage(this)
         baselineMode = AppRulePrefs.loadBaselineMode(this)
+        // 暂停标记跨进程死亡保留：服务重建后先按落盘状态还原，等命令到达再按新状态流转
+        paused = RotationPrefs.loadPaused(this)
+        currentMode = RotationPrefs.load(this)
         createChannel()
     }
 
@@ -128,6 +140,24 @@ class RotationService : Service() {
         val wasAppRulesEnabled = appRulesEnabled
         appRulesEnabled = appRulesWanted
 
+        // 暂停/恢复命令：通知栏暂停键用 TOGGLE（到达这一刻再翻转，避免通知还旧着时传错目标），
+        // 主界面/API 明确指定目标状态。任何正常的「选定方向」命令都等同退出暂停并应用该方向。
+        val isPauseToggle = intent?.getBooleanExtra(EXTRA_PAUSE_TOGGLE, false) == true
+        val isPauseCommand = isPauseToggle || intent?.hasExtra(EXTRA_PAUSED) == true
+        val isManualModeCommand = intent?.hasExtra(EXTRA_MODE) == true &&
+            !isAppRulesToggle && !isRulesUpdated &&
+            !intent.hasExtra(EXTRA_BALL) &&
+            intent.getBooleanExtra(EXTRA_BAR_TOGGLE, false) != true &&
+            !isPauseCommand
+        val desiredPaused = when {
+            isPauseToggle -> !paused
+            isPauseCommand -> intent?.getBooleanExtra(EXTRA_PAUSED, false) == true
+            isManualModeCommand -> false
+            else -> paused
+        }
+        // 恢复命令即使暂停标记已被界面预先落盘为 false，也必须按「恢复」重新计算目标状态
+        val resumingPause = isPauseCommand && !desiredPaused
+
         // 方向命令先过顺序门：带序号（快捷方式/磁贴/悬浮球/面板/主界面）的沿用点击时领的号；
         // 通知栏 PendingIntent 无法携带点击时刻，按到达服务这一刻补号。
         val seq = intent?.getLongExtra(EXTRA_SEQ, 0L)?.takeIf { it > 0 } ?: ModeOrder.issue(this)
@@ -137,8 +167,9 @@ class RotationService : Service() {
         // 「过期命令」和「马上退出」）都躲不开。
         // 只有由 startSafely（安全启动前台服务）打标投递的请求才抵消 pendingStarts（待兑现启动计数），
         // 避免 PendingIntent（延迟意图）或普通 startService（普通启动服务）误扣计数。
-        // 标题取被接受的模式，过期命令不能把通知闪成旧方向。
-        promote(if (accepted) requested else RotationPrefs.load(this))
+        // 标题取被接受的模式与暂停状态，过期命令不能把通知闪成旧方向/旧暂停态。
+        val shownPaused = if (accepted) desiredPaused else RotationPrefs.loadPaused(this)
+        promote(if (accepted) requested else RotationPrefs.load(this), shownPaused)
         if (trackedStart) {
             pendingStarts.getAndUpdate { if (it > 0) it - 1 else 0 }
         }
@@ -151,8 +182,11 @@ class RotationService : Service() {
         if (!accepted) {
             Log.d(TAG, "忽略过期方向请求 seq=$seq")
             updateNotification()
-            // 若本条过期命令是唯一拉起服务的原因，没有任何状态可维持：履行完前台义务后退出
-            if (currentMode.isAuto && !overlay.isAttached && !ball.isAttached && !barEnabled && !appRulesEnabled) {
+            // 若本条过期命令是唯一拉起服务的原因，没有任何状态可维持：履行完前台义务后退出。
+            // 暂停本身算常驻理由，暂停期间绝不能这样退出。
+            if (currentMode.isAuto && !overlay.isAttached && !ball.isAttached && !barEnabled &&
+                !appRulesEnabled && !paused
+            ) {
                 if (stopSelfResult(startId) && hasPromoted) {
                     stopForeground(STOP_FOREGROUND_REMOVE)
                 }
@@ -160,10 +194,17 @@ class RotationService : Service() {
             return START_NOT_STICKY
         }
 
+        paused = desiredPaused
+
         // 关闭「按应用自动旋转」时，若当前正处于规则接管状态，先恢复进入规则应用前的原始方向
         var targetMode = requested
         var fromRule = false
-        if ((isAppRulesToggle || (wasAppRulesEnabled && !appRulesEnabled)) &&
+        if (isPauseCommand) {
+            // 暂停保留当前方向与接管上下文；恢复时按当前前台应用与最新规则配置重新计算目标：
+            // 命中规则 → 规则方向；否则回到暂停前的全局基线（不能退化成 AUTO，也不能丢掉 baseline）
+            targetMode = if (paused) currentMode else resolveResumeMode()
+            fromRule = true
+        } else if ((isAppRulesToggle || (wasAppRulesEnabled && !appRulesEnabled)) &&
             !appRulesEnabled && activeRulePackage != null
         ) {
             targetMode = baselineMode
@@ -184,13 +225,15 @@ class RotationService : Service() {
             }
         }
 
-        // 既没锁方向、也没开悬浮球、也没要控制条、也没启用按应用自动旋转 —— 没有理由常驻
-        if (targetMode.isAuto && !ballEnabled && !barEnabled && !appRulesEnabled) {
+        // 既没锁方向、也没开悬浮球、也没要控制条、也没启用按应用自动旋转 —— 没有理由常驻。
+        // 暂停自身就是一个常驻理由（供恢复使用），绝不能在这里 release。
+        if (!paused && targetMode.isAuto && !ballEnabled && !barEnabled && !appRulesEnabled) {
             release(startId, seq)
             return START_NOT_STICKY
         }
 
-        if (!Settings.canDrawOverlays(this)) {
+        // 暂停期间缺少悬浮窗权限只降级为不挂保活窗，不影响服务/通知供恢复使用
+        if (!paused && !Settings.canDrawOverlays(this)) {
             Log.w(TAG, "悬浮窗权限未授予，停止服务")
             release(startId, seq)
             return START_NOT_STICKY
@@ -202,10 +245,6 @@ class RotationService : Service() {
 
         // 若是用户主动通过主界面/磁贴/快捷方式/通知栏改方向（非规则开关/规则变更/悬浮球或控制条开关指令），记录为新基线
         val isFromMainScreen = intent?.getBooleanExtra(EXTRA_FROM_MAIN, false) == true
-        val isManualModeCommand = intent?.hasExtra(EXTRA_MODE) == true &&
-            !isAppRulesToggle && !isRulesUpdated &&
-            !intent.hasExtra(EXTRA_BALL) &&
-            intent.getBooleanExtra(EXTRA_BAR_TOGGLE, false) != true
         applyState(
             targetMode,
             startId,
@@ -213,7 +252,7 @@ class RotationService : Service() {
             fromRule = fromRule || !isManualModeCommand,
             suppressCurrentRule = !isFromMainScreen
         )
-        if (isRulesUpdated && appRulesEnabled) {
+        if ((isRulesUpdated || resumingPause) && appRulesEnabled) {
             appMonitor.reevaluateNow()
         }
         // 不用 START_STICKY（粘性重启策略）：进程若被系统回收，静默拉起会按旧偏好重新锁方向，
@@ -226,11 +265,11 @@ class RotationService : Service() {
      *
      * 只在 [onStartCommand] 入口或未提升前的兜底拆除路径调用 —— 哪怕这次启动最终会立刻退出。
      */
-    private fun promote(mode: RotationMode) {
+    private fun promote(mode: RotationMode, paused: Boolean = false) {
         ServiceCompat.startForeground(
             this,
             NOTIFICATION_ID,
-            buildNotification(mode),
+            buildNotification(mode, paused),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
         )
         hasPromoted = true
@@ -266,7 +305,7 @@ class RotationService : Service() {
         }
         // 极端时序下若服务刚创建尚未进入 onStartCommand（服务启动命令回调），先兑现前台义务再退出
         if (!hasPromoted) {
-            promote(RotationMode.AUTO)
+            promote(RotationMode.AUTO, RotationPrefs.loadPaused(this))
         }
         // 划卡是用户当下最新的动作：领新号并用它封住此前所有还在路上的旧请求
         val seq = ModeOrder.issue(this)
@@ -291,11 +330,14 @@ class RotationService : Service() {
             Log.d(TAG, "忽略过期的悬浮球选择 seq=$seq")
             return
         }
+        // 暂停期间从悬浮球选方向：等同退出暂停并应用该方向（applyState 会以非暂停态落盘）
+        paused = false
         applyState(mode, seq = seq, fromRule = false)
     }
 
     /** 监听到前台应用切换：匹配用户预设的规则，或退出规则应用后恢复进入前的原始方向。 */
     private fun onForegroundAppChanged(pkg: String) {
+        lastForegroundPackage = pkg
         if (!appRulesEnabled) return
         if (!Settings.canDrawOverlays(this)) return
 
@@ -303,6 +345,9 @@ class RotationService : Service() {
         if (manualOverridePackage != null && pkg != manualOverridePackage) {
             manualOverridePackage = null
         }
+        // 暂停期间只记录前台变化，不改接管上下文、不触发任何旋屏；
+        // 实际结果等恢复时由 resolveResumeMode 按当前前台与最新规则一次性算出
+        if (paused) return
         // 仍停留在用户手动覆盖过方向的应用内，不强行抢回控制权
         if (pkg == manualOverridePackage) return
 
@@ -331,6 +376,42 @@ class RotationService : Service() {
                 }
             }
         }
+    }
+
+    /**
+     * 从暂停恢复时决定目标方向。
+     *
+     * 规则与规则监听在暂停期间没有被清掉，但前台应用可能已经换过：以当前真实前台为准
+     * - 命中规则 → 回到该规则方向，首次进入规则组仍保留/建立全局基线；
+     * - 未命中规则但此前在规则接管中 → 回到进入规则应用前的基线并清掉接管上下文；
+     * - 否则 → 回到暂停前的全局方向（不会因暂停变成 AUTO）。
+     */
+    private fun resolveResumeMode(): RotationMode {
+        val foreground = if (appRulesEnabled) {
+            // 优先现查一次，避免暂停期间进程被杀、内存里没有最近前台记录
+            appMonitor.readCurrentPackage() ?: lastForegroundPackage
+        } else {
+            lastForegroundPackage
+        }
+        val rule = if (appRulesEnabled && foreground != null && foreground != manualOverridePackage) {
+            AppRulePrefs.getRule(this, foreground)
+        } else {
+            null
+        }
+        if (rule != null && foreground != null) {
+            if (activeRulePackage == null) {
+                baselineMode = currentMode
+            }
+            activeRulePackage = foreground
+            AppRulePrefs.saveTakeoverState(this, activeRulePackage, baselineMode)
+            return rule
+        }
+        if (activeRulePackage != null) {
+            val restore = baselineMode
+            clearRuleTakeover()
+            return restore
+        }
+        return currentMode
     }
 
     private fun clearRuleTakeover() {
@@ -391,13 +472,37 @@ class RotationService : Service() {
             }
         }
 
+        if (paused) {
+            // 全局暂停：保留 mode 与接管上下文（供恢复时计算），撤掉方向请求并挂 UNSPECIFIED 保活窗。
+            // 暂停期间前台应用监听/悬浮球/控制条仍要正常维护，只是不再把屏幕转走；
+            // 暂停本身是常驻理由，所以这里绝不走 release()。
+            currentMode = mode
+            RotationPrefs.save(this, mode, seq, paused = true)
+            FloatingBallPrefs.setEnabled(this, ballEnabled)
+            // 先摘掉锁定窗口，再按需挂一个不提交方向请求的 UNSPECIFIED 保活窗；
+            // 保活窗失败仅降级为不挂窗（例如权限被收回），不影响暂停状态与服务常驻。
+            overlay.detach()
+            if (!overlay.holdKeepAlive()) {
+                Log.w(TAG, "暂停保活窗口创建失败，退化为不挂窗")
+            }
+            RotationRuntime.onPaused()
+            ball.setMode(mode)
+            ball.setPaused(true)
+            syncBall()
+            syncAppMonitor()
+            updateNotification()
+            RotationTileService.requestRefresh(this)
+            sendBroadcast(Intent(ACTION_STATE_CHANGED).setPackage(packageName))
+            return
+        }
+
         if (mode.isAuto && !ballEnabled && !barEnabled && !appRulesEnabled) {
             release(startId, seq)
             return
         }
 
         currentMode = mode
-        RotationPrefs.save(this, mode, seq)
+        RotationPrefs.save(this, mode, seq, paused = false)
         FloatingBallPrefs.setEnabled(this, ballEnabled)
 
         if (mode.isAuto) {
@@ -425,6 +530,7 @@ class RotationService : Service() {
         }
 
         ball.setMode(mode)
+        ball.setPaused(false)
         syncBall()
         syncAppMonitor()
 
@@ -475,10 +581,14 @@ class RotationService : Service() {
         Log.i(TAG, "释放方向锁定：当前 ${currentMode.key}")
         clearRuleTakeover()
         appMonitor.stop()
-        RotationPrefs.save(this, RotationMode.AUTO, seq)
+        // 划卡/彻底释放要清掉暂停状态：保持既有「划卡 = 跟随系统并退出」的语义
+        paused = false
+        lastForegroundPackage = null
+        RotationPrefs.save(this, RotationMode.AUTO, seq, paused = false)
         // 划卡即释放：悬浮球开关也一并复位为关，避免重开应用后开关仍显示「开」却没有球
         FloatingBallPrefs.setEnabled(this, false)
         RotationRuntime.onReleased()
+        ball.setPaused(false)
         overlay.detach()
         ball.detach()
 
@@ -500,7 +610,7 @@ class RotationService : Service() {
     }
 
     private fun updateNotification() {
-        val notification = buildNotification(currentMode)
+        val notification = buildNotification(currentMode, paused)
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification)
     }
 
@@ -568,7 +678,7 @@ class RotationService : Service() {
         manager.createNotificationChannel(channel)
     }
 
-    private fun buildNotification(current: RotationMode): Notification {
+    private fun buildNotification(current: RotationMode, paused: Boolean): Notification {
         val contentIntent = PendingIntent.getActivity(
             this,
             0,
@@ -577,6 +687,9 @@ class RotationService : Service() {
         )
 
         val title = when {
+            // 暂停是独立状态：标题不显示某方向、也不显示「跟随系统」
+            paused -> uiContext.getString(R.string.notify_title_paused)
+
             // 不再用字符串拼接：语序、标点、空格都交给翻译
             !current.isAuto -> uiContext.getString(
                 R.string.notify_title_mode,
@@ -604,28 +717,44 @@ class RotationService : Service() {
 
         if (!barEnabled) {
             // 控制条被关掉，但前台服务仍然需要一条通知。退化成最朴素的一条文本，
-            // 不给它挂 RemoteViews，也不留任何可点的方向按钮。
+            // 不给它挂 RemoteViews，也不留任何可点的方向按钮；暂停时纯文本也要体现暂停态。
             return builder
-                .setContentText(uiContext.getString(R.string.notify_text_bar_off))
+                .setContentText(
+                    uiContext.getString(
+                        if (paused) R.string.notify_text_bar_off_paused else R.string.notify_text_bar_off
+                    )
+                )
                 .build()
         }
 
-        // 通知栏里只放图标、不放文字：下拉栏高度有限，五个带方向锚点的图标已经足够表达
+        // 通知栏里只放图标、不放文字：下拉栏高度有限，五个方向加一个暂停/恢复图标已足够表达
         val views = RemoteViews(packageName, R.layout.notification_controls)
         for ((viewId, mode) in SLOT_IDS) {
             views.setInt(
                 viewId,
                 "setBackgroundResource",
-                if (mode == current) R.drawable.bg_notif_slot_active else R.drawable.bg_notif_slot
+                if (!paused && mode == current) R.drawable.bg_notif_slot_active else R.drawable.bg_notif_slot
             )
             views.setOnClickPendingIntent(viewId, modePendingIntent(mode))
             // RemoteViews 布局里的 android:contentDescription 由宿主进程按当前系统语言解析；
             // 系统语言变化时这里也会随通知重建一起刷新。
             views.setContentDescription(viewId, uiContext.getString(mode.labelRes))
         }
+        // 第六个槽：暂停/恢复。暂停时按钮切为「恢复」并高亮，五个方向槽都不点亮
+        views.setInt(
+            R.id.slot_pause,
+            "setBackgroundResource",
+            if (paused) R.drawable.bg_notif_slot_active else R.drawable.bg_notif_slot
+        )
+        views.setImageViewResource(R.id.slot_pause, if (paused) R.drawable.ic_resume else R.drawable.ic_pause)
+        views.setContentDescription(
+            R.id.slot_pause,
+            uiContext.getString(if (paused) R.string.notify_slot_desc_resume else R.string.notify_slot_desc_pause)
+        )
+        views.setOnClickPendingIntent(R.id.slot_pause, pausePendingIntent())
 
         return builder
-            .setContentText(uiContext.getString(current.labelRes))
+            .setContentText(uiContext.getString(if (paused) R.string.status_paused else current.labelRes))
             .setCustomContentView(views)
             .setStyle(Notification.DecoratedCustomViewStyle())
             .build()
@@ -640,6 +769,19 @@ class RotationService : Service() {
             this,
             100 + mode.ordinal,
             intent.putExtra(EXTRA_FROM_BAR, true),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+    }
+
+    private fun pausePendingIntent(): PendingIntent {
+        val intent = Intent(this, RotationService::class.java)
+            .setAction(ACTION_SET_PAUSED)
+            .putExtra(EXTRA_PAUSE_TOGGLE, true)
+            .putExtra(EXTRA_FROM_BAR, true)
+        return PendingIntent.getForegroundService(
+            this,
+            200,
+            intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
     }
@@ -663,12 +805,17 @@ class RotationService : Service() {
         const val ACTION_STATE_CHANGED = "com.screenrotator3.app.action.STATE_CHANGED"
 
         private const val ACTION_SET_MODE = "com.screenrotator3.app.action.SET_MODE"
+        private const val ACTION_SET_PAUSED = "com.screenrotator3.app.action.SET_PAUSED"
 
         /** 方向请求的顺序号：调用方在用户点击那一刻领取，随 Intent 带进服务做新旧判定。 */
         const val EXTRA_SEQ = "extra_seq"
 
         private const val EXTRA_MODE = "extra_mode"
         private const val EXTRA_BALL = "extra_ball"
+
+        /** 暂停目标状态（true 暂停 / false 恢复）；通知栏用 TOGGLE 让服务到达时再翻转。 */
+        private const val EXTRA_PAUSED = "extra_paused"
+        private const val EXTRA_PAUSE_TOGGLE = "extra_pause_toggle"
 
         /** 由通知栏控制条上的按钮发起：RemoteViews 没有本应用的 View，收到后由服务补一次轻振动。 */
         private const val EXTRA_FROM_BAR = "extra_from_bar"
@@ -777,7 +924,8 @@ class RotationService : Service() {
                 .putExtra(EXTRA_BAR_TOGGLE, true)
                 .putExtra(EXTRA_SEQ, seq)
 
-            if (!enabled && mode.isAuto && !FloatingBallPrefs.isEnabled(context) &&
+            val paused = RotationPrefs.loadPaused(context)
+            if (!enabled && !paused && mode.isAuto && !FloatingBallPrefs.isEnabled(context) &&
                 !(AppRulePrefs.isEnabled(context) && UsageAccessPermissionPage.hasPermission(context))
             ) {
                 return stopOrFinishInService(context, intent)
@@ -800,7 +948,8 @@ class RotationService : Service() {
                 .putExtra(EXTRA_BALL_ANCHOR, if (enabled) anchorTopPx else 0)
                 .putExtra(EXTRA_SEQ, seq)
 
-            if (!enabled && mode.isAuto && !NotificationBarPrefs.isEnabled(context) &&
+            val paused = RotationPrefs.loadPaused(context)
+            if (!enabled && !paused && mode.isAuto && !NotificationBarPrefs.isEnabled(context) &&
                 !(AppRulePrefs.isEnabled(context) && UsageAccessPermissionPage.hasPermission(context))
             ) {
                 return stopOrFinishInService(context, intent)
@@ -825,7 +974,8 @@ class RotationService : Service() {
                 .putExtra(EXTRA_SEQ, seq)
 
             val active = enabled && UsageAccessPermissionPage.hasPermission(context)
-            if (!active && !FloatingBallPrefs.isEnabled(context) &&
+            val paused = RotationPrefs.loadPaused(context)
+            if (!active && !paused && !FloatingBallPrefs.isEnabled(context) &&
                 !NotificationBarPrefs.isEnabled(context)
             ) {
                 val restore = if (AppRulePrefs.loadActiveRulePackage(context) != null) {
@@ -834,6 +984,38 @@ class RotationService : Service() {
                     mode
                 }
                 if (restore.isAuto) {
+                    return stopOrFinishInService(context, intent)
+                }
+            }
+            return startSafely(context, intent)
+        }
+
+        /**
+         * 全局暂停 / 恢复。
+         *
+         * 先按序号落盘暂停标记（界面/通知/磁贴立刻读到新状态），再交由服务撤掉方向请求或按
+         * 当前前台应用与最新规则恢复。暂停/恢复与快速方向点击共用 [ModeOrder] 序号保护，
+         * 避免连点时晚到的旧命令覆盖新选择。
+         */
+        fun setPaused(
+            context: Context,
+            paused: Boolean,
+            seq: Long = ModeOrder.issue(context)
+        ): Boolean {
+            RotationPrefs.savePaused(context, paused, seq)
+            val intent = Intent(context, RotationService::class.java)
+                .setAction(ACTION_SET_PAUSED)
+                .putExtra(EXTRA_PAUSED, paused)
+                .putExtra(EXTRA_SEQ, seq)
+
+            if (!paused) {
+                // 恢复后若仍停在「跟随系统」且没有任何别的常驻理由，和选「自动」一样走服务内 release
+                val mode = RotationPrefs.load(context)
+                val rulesActive = AppRulePrefs.isEnabled(context) &&
+                    UsageAccessPermissionPage.hasPermission(context)
+                if (mode.isAuto && !FloatingBallPrefs.isEnabled(context) &&
+                    !NotificationBarPrefs.isEnabled(context) && !rulesActive
+                ) {
                     return stopOrFinishInService(context, intent)
                 }
             }

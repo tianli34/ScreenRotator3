@@ -33,6 +33,38 @@
         android:paddingEnd="24dp"
         android:paddingBottom="12dp">
 
+        <!-- 暂停时才出现的状态胶囊：横屏平时只留五张卡片，暂停时提供一键恢复入口 -->
+        <LinearLayout
+            android:id="@+id/chipMode"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/bg_pill_chip"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="10dp"
+            android:paddingTop="5dp"
+            android:paddingEnd="11dp"
+            android:paddingBottom="5dp"
+            android:visibility="gone">
+
+            <View
+                android:id="@+id/chipDot"
+                android:layout_width="7dp"
+                android:layout_height="7dp" />
+
+            <TextView
+                android:id="@+id/tvChip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
         <!-- 左：自动（大竖条，约 30%） + 右：四个固定方向（2×2，约 70%） -->
         <LinearLayout
             android:layout_width="match_parent"

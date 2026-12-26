@@ -117,6 +117,36 @@ class ForegroundAppMonitor(
         }
     }
 
+    /**
+     * 立即读取最近一个前台应用包名，不触发回调、也不改动轮询游标。
+     *
+     * 用于从暂停恢复时判断当前前台应用该套哪条规则：暂停期间进程可能被杀过，
+     * 内存里的 lastReportedPackage 不可靠；查询窗口放宽到数分钟，覆盖用户打开本应用前所在的界面。
+     * 没有可识别的其它应用（例如最近只在用本应用）时返回 null，由调用方按已有接管上下文兜底。
+     */
+    fun readCurrentPackage(): String? {
+        val manager = usageStatsManager ?: return null
+        if (!UsageAccessPermissionPage.hasPermission(appContext)) return null
+        val now = System.currentTimeMillis()
+        refreshIgnoredPackages(force = false)
+        val events = runCatching { manager.queryEvents(now - READ_LOOKBACK_MS, now) }.getOrNull()
+            ?: return null
+        val event = UsageEvents.Event()
+        var latestTime = 0L
+        var latestPkg: String? = null
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            if (event.eventType != UsageEvents.Event.ACTIVITY_RESUMED) continue
+            val pkg = event.packageName ?: continue
+            if (shouldIgnore(pkg, event.className)) continue
+            if (event.timeStamp >= latestTime) {
+                latestTime = event.timeStamp
+                latestPkg = pkg
+            }
+        }
+        return latestPkg
+    }
+
     private fun pollNow() {
         val manager = usageStatsManager ?: return
         if (!UsageAccessPermissionPage.hasPermission(appContext)) return
@@ -207,6 +237,9 @@ class ForegroundAppMonitor(
 
         /** 长时间无事件时限制回看窗口上限，减少 queryEvents 扫描开销。 */
         const val MAX_IDLE_WINDOW_MS = 300_000L
+
+        /** 从暂停恢复时现查前台应用的回看窗口：要跨过在本应用里停留的那几秒到几分钟。 */
+        const val READ_LOOKBACK_MS = 600_000L
 
         /** 定期刷新输入法列表的间隔。 */
         const val IME_REFRESH_INTERVAL_MS = 30_000L

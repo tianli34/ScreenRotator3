@@ -72,6 +72,9 @@ class FloatingBallController(
     private var dragging = false
     private var currentMode = RotationMode.AUTO
 
+    /** 全局暂停时球的视觉状态：不点亮任何方向，收起态中心显示暂停标记；选方向仍会退出暂停。 */
+    private var pausedState = false
+
     /** 球贴左边还是右边。转屏后靠它把球放回同一条边。 */
     private var onLeft = false
 
@@ -105,6 +108,13 @@ class FloatingBallController(
         currentMode = mode
         ballView?.mode = mode
         panelView?.mode = mode
+    }
+
+    /** 同步暂停视觉状态（服务进入/退出暂停时调用）。 */
+    fun setPaused(paused: Boolean) {
+        pausedState = paused
+        ballView?.paused = paused
+        panelView?.paused = paused
     }
 
     /**
@@ -161,6 +171,7 @@ class FloatingBallController(
         val bv = FloatingBallView(context).apply {
             val self = this
             mode = currentMode
+            paused = pausedState
             expanded = false
             setContent(0, 0, ball.size, 0f)
             callbacks = object : FloatingBallView.Callbacks {
@@ -190,6 +201,7 @@ class FloatingBallController(
 
         val pv = FloatingBallView(context).apply {
             mode = currentMode
+            paused = pausedState
             expanded = false
             inputEnabled = false
             setContent(0, 0, host.size, 1f)

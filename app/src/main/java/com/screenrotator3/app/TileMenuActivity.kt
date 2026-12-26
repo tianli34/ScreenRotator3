@@ -155,13 +155,15 @@ class TileMenuActivity : Activity() {
         rows.clear()
 
         val current = RotationPrefs.load(this)
+        // 暂停时没有哪一行是“当前生效”的：不能错误地把旧方向行点亮
+        val paused = RotationPrefs.loadPaused(this)
         // 横屏可用高度只有 393dp 左右，带副标题的五行放不下（见 ModeMenuRow.useCompact）
         val compact = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
         for (mode in ORDER) {
             val row = ModeMenuRow(this)
             row.useCompact(compact)
-            row.bind(mode, mode == current)
+            row.bind(mode, !paused && mode == current)
             row.setOnClickListener { view ->
                 view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
                 pick(mode)

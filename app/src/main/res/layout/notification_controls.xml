@@ -61,4 +61,16 @@
         android:padding="9dp"
         android:scaleType="fitCenter"
         android:src="@drawable/ic_phone_reverse_landscape" />
+
+    <!-- 第六个槽：全局暂停 / 恢复。暂停时切为恢复图标并高亮，五个方向槽都不点亮 -->
+    <ImageView
+        android:id="@+id/slot_pause"
+        android:layout_width="38dp"
+        android:layout_height="38dp"
+        android:layout_margin="3dp"
+        android:background="@drawable/bg_notif_slot"
+        android:contentDescription="@string/notify_slot_desc_pause"
+        android:padding="9dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_pause" />
 </LinearLayout>

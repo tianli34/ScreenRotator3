@@ -41,6 +41,9 @@
     <string name="status_pending">%1$s · Not applied</string>
     <!-- Same, but the cause is a missing overlay permission: the chip doubles as the entry -->
     <string name="status_pending_no_permission">%1$s · Not applied (missing permission)</string>
+    <!-- Global pause: orientation is handed back to the system but the previous choice is kept -->
+    <string name="status_paused">Paused</string>
+    <string name="status_paused_resume_desc">Paused, tap to resume</string>
 
     <string name="permission_title">Display over other apps permission missing</string>
     <string name="permission_desc">Grant this permission to lock the orientation</string>
@@ -140,12 +143,16 @@
     <string name="notify_title_auto">Following system · floating ball on</string>
     <string name="notify_title_auto_app_rules">Following system · per-app rotation on</string>
     <string name="notify_title_auto_plain">Following system</string>
+    <string name="notify_title_paused">Paused</string>
     <string name="notify_text_bar_off">Controls off · foreground service still running, re-enable in the app</string>
+    <string name="notify_text_bar_off_paused">Paused · controls off, re-enable in the app</string>
     <string name="notify_slot_desc_auto">Auto</string>
     <string name="notify_slot_desc_portrait">Portrait</string>
     <string name="notify_slot_desc_landscape">Landscape</string>
     <string name="notify_slot_desc_reverse_portrait">Reverse portrait</string>
     <string name="notify_slot_desc_reverse_landscape">Reverse landscape</string>
+    <string name="notify_slot_desc_pause">Pause</string>
+    <string name="notify_slot_desc_resume">Resume</string>
 
     <string name="tile_label">Rotation</string>
 

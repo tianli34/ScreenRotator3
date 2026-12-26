@@ -77,12 +77,13 @@ class MainActivity : Activity(), SettingsSheet.Host {
     private val transitionTimeout = Runnable { refresh(animate = true) }
 
     /**
-     * 顶部状态芯片表达的四种事实：跟随系统 / 正在切换 / 真的锁住了 / 选了但没生效。
+     * 顶部状态芯片表达的事实：跟随系统 / 正在切换 / 真的锁住了 / 选了但没生效 / 已暂停。
      *
      * [APPLYING] 与 [PENDING] 的区别只在一件事上是「还没到」还是「不会到」：
      * 提交方向后约 200ms 内屏幕必然还在转，此时说「未生效」是在给用户下错的结论。
+     * [PAUSED] 是独立状态，不覆盖用户之前选的方向，只是全局冻结。
      */
-    private enum class ChipState { AUTO, APPLYING, LOCKED, PENDING }
+    private enum class ChipState { AUTO, APPLYING, LOCKED, PENDING, PAUSED }
 
     private val stateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) = refresh(animate = true)
@@ -376,8 +377,14 @@ class MainActivity : Activity(), SettingsSheet.Host {
      * 这样两个请求方同向，系统不需要在它们之间做取舍，方向才稳定。
      */
     private fun syncRequestedOrientation() {
+        val paused = RotationPrefs.loadPaused(this)
         val mode = RotationPrefs.load(this)
-        val target = mode.screenOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        // 暂停时必须先请求 UNSPECIFIED：否则界面自己会继续把屏幕钉在旧方向，与「交还系统」冲突
+        val target = if (paused) {
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        } else {
+            mode.screenOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
         if (requestedOrientation != target) requestedOrientation = target
     }
 
@@ -446,12 +453,26 @@ class MainActivity : Activity(), SettingsSheet.Host {
     private fun bindHeader() {
         // 横屏只有卡片，标题行整个不存在：这里以及 refresh / pick 里一并对 null 免疫
         binding.btnMenu?.setOnClickListener { openSheet() }
+        // 状态胶囊在暂停时变成「点按恢复」入口；非暂停时在 refresh 里关闭 clickable，不拦截触摸
+        binding.chipMode?.setOnClickListener { view ->
+            if (!RotationPrefs.loadPaused(this)) return@setOnClickListener
+            view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            resumeFromPause()
+        }
         // 只有「去授权」按钮会跳系统授权页；状态胶囊与方向卡片都只提示、不跳转。
         // 方向卡片下方的权限提示卡（仅竖屏布局有）：「去授权」直接跳系统授权页
         binding.btnGrant?.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
             openOverlaySettings()
         }
+    }
+
+    /** 点状态胶囊从暂停恢复：按当前前台规则/暂停前基线重新生效。 */
+    private fun resumeFromPause() {
+        RotationService.setPaused(this, false, ModeOrder.issue(this))
+        syncRequestedOrientation()
+        beginTransition()
+        refresh(animate = true)
     }
 
     private fun openSheet() {
@@ -846,6 +867,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
      * 已经持有同一方向（服务还在跑）时不做任何事，避免重复拉起。
      */
     private fun ensureApplied() {
+        // 暂停后哪怕进程被杀、重开应用，也只显示「已暂停」，绝不自动按旧方向补锁；等用户点恢复
+        if (RotationPrefs.loadPaused(this)) return
         // 应用图标快捷方式即将应用它指定的方向，启动时不要先恢复上次模式造成闪切。
         if (intent?.action == ShortcutActionActivity.ACTION_SHORTCUT_MODE) return
         // 没有权限时不硬拉服务，菜单里的权限行会引导用户
@@ -868,22 +891,36 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     private fun refresh(animate: Boolean) {
         val granted = hasOverlayPermission()
+        val paused = RotationPrefs.loadPaused(this)
         val mode = RotationPrefs.load(this)
         // 方向也可能从悬浮球 / 通知条 / 磁贴改过来，那时界面不会被重建、onResume 不会再走一遍。
         // 界面若不跟着改请求，自己那条旧请求会把显示钉在原方向：真机实测「罗盘点自动」后
         // 模式已是跟随系统、屏却仍是横屏，要等下次 resume 才归位。这里补一次同步。
         syncRequestedOrientation()
-        trackTransition(mode)
-        val state = chipState(mode, granted)
-        // 只有真的锁住了，才把卡片点亮；否则宁可留白，也不做“已生效”的假象
-        val highlight = mode.isAuto || state == ChipState.LOCKED
+        if (paused) {
+            // 暂停期间不开启新的切换宽限；清空 lastSeenMode，恢复后即使回到同一个方向也能走一次「正在切换」
+            binding.root.removeCallbacks(transitionTimeout)
+            transitionUntil = 0L
+            lastSeenMode = null
+        } else {
+            trackTransition(mode)
+        }
+        val state = if (paused) ChipState.PAUSED else chipState(mode, granted)
+        // 只有真的锁住了，才把卡片点亮；暂停或未生效时宁可留白，也不做“已生效”的假象
+        val highlight = !paused && (mode.isAuto || state == ChipState.LOCKED)
         for ((cardMode, card) in cards) {
             card.setActive(cardMode == mode && highlight, animate)
         }
 
+        // 状态胶囊在横屏布局里只在暂停时出现（平时横屏只保留五张卡片），保证横屏也能一键恢复
+        val landscape = binding.cardPermission == null
+        binding.chipMode?.visibility = if (paused || !landscape) View.VISIBLE else View.GONE
+
         // 缺权限时状态胶囊只说明原因，不再可点：跳转授权页只由「去授权」按钮触发
         val needsPermission = state == ChipState.PENDING && !granted
         binding.tvChip?.text = when {
+            paused -> getString(R.string.status_paused)
+
             needsPermission ->
                 getString(R.string.status_pending_no_permission, getString(mode.labelRes))
 
@@ -901,12 +938,23 @@ class MainActivity : Activity(), SettingsSheet.Host {
                     ChipState.APPLYING -> R.color.text_secondary
                     ChipState.LOCKED -> R.color.accent
                     ChipState.PENDING -> R.color.warn
+                    ChipState.PAUSED -> R.color.warn
                 }
             )
         )
         if (lastState != state) {
             lastState = state
             updateChipDot(state)
+        }
+        // 暂停胶囊是可点的恢复入口（竖屏 / 横屏都生效）；其它状态恢复为纯展示，不拦截触摸
+        binding.chipMode?.let { chip ->
+            chip.isClickable = paused
+            chip.isFocusable = paused
+            chip.contentDescription =
+                if (paused) getString(R.string.status_paused_resume_desc) else null
+            chip.setBackgroundResource(
+                if (paused) R.drawable.bg_pill_soft_accent else R.drawable.bg_pill_chip
+            )
         }
 
         // 菜单里「有事要处理」时，按钮上点一个小圆点，否则功能被收起来就等于被藏起来了
@@ -1018,6 +1066,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
             when (state) {
                 ChipState.LOCKED -> R.color.accent
                 ChipState.PENDING -> R.color.warn
+                ChipState.PAUSED -> R.color.warn
                 ChipState.APPLYING -> R.color.text_tertiary
                 ChipState.AUTO -> R.color.text_tertiary
             }

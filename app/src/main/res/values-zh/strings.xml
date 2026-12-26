@@ -41,6 +41,9 @@
     <string name="status_applying">%1$s · 正在切换</string>
     <string name="status_pending">%1$s · 未生效</string>
     <string name="status_pending_no_permission">%1$s · 未生效（缺少权限）</string>
+    <!-- 全局暂停：方向交还系统，但保留之前的选择，不算「跟随系统」 -->
+    <string name="status_paused">已暂停</string>
+    <string name="status_paused_resume_desc">已暂停，点按恢复</string>
 
     <string name="permission_title">缺少「显示在其它应用的上层」权限</string>
     <string name="permission_desc">授予该权限后才能锁定方向</string>
@@ -140,12 +143,16 @@
     <string name="notify_title_auto">跟随系统 · 悬浮球已开启</string>
     <string name="notify_title_auto_app_rules">跟随系统 · 按应用旋转已开启</string>
     <string name="notify_title_auto_plain">跟随系统</string>
+    <string name="notify_title_paused">已暂停</string>
     <string name="notify_text_bar_off">控制条已关闭 · 前台服务常驻中，可在应用内重新开启</string>
+    <string name="notify_text_bar_off_paused">已暂停 · 控制条已关闭，可在应用内重新开启</string>
     <string name="notify_slot_desc_auto">自动</string>
     <string name="notify_slot_desc_portrait">竖屏</string>
     <string name="notify_slot_desc_landscape">横屏</string>
     <string name="notify_slot_desc_reverse_portrait">反向竖屏</string>
     <string name="notify_slot_desc_reverse_landscape">反向横屏</string>
+    <string name="notify_slot_desc_pause">暂停</string>
+    <string name="notify_slot_desc_resume">恢复</string>
 
     <string name="tile_label">屏幕方向</string>
 

@@ -44,6 +44,15 @@ class FloatingBallView(context: Context) : View(context) {
             }
         }
 
+    /** 全局暂停时收起态中心显示暂停标记，且不点亮任何方向。 */
+    var paused: Boolean = false
+        set(value) {
+            if (field != value) {
+                field = value
+                invalidate()
+            }
+        }
+
     /** 面板逻辑是否展开（决定触摸按小球还是按面板命中）。 */
     var expanded: Boolean = false
         set(value) {
@@ -159,10 +168,10 @@ class FloatingBallView(context: Context) : View(context) {
             }
         }
 
-        // 中心球：收起时显示当前方向，展开后变形为「自动」按钮
+        // 中心球：收起时显示当前方向（暂停时显示暂停标记），展开后变形为「自动」按钮
         val centerMode = if (f > 0.15f) RotationMode.AUTO else mode
         val radius = ballRadius + (buttonRadius - ballRadius) * f
-        val active = centerMode == this.mode
+        val active = !paused && centerMode == this.mode
         if (active && f > 0.3f) {
             bgPaint.color = Color.argb((0xFF * f).toInt(), Color.red(accent), Color.green(accent), Color.blue(accent))
         } else {
@@ -174,18 +183,36 @@ class FloatingBallView(context: Context) : View(context) {
         strokePaint.strokeWidth = strokeWidthPx
         canvas.drawCircle(cx, cy, radius, strokePaint)
 
-        painter.draw(
-            canvas, centerMode, cx, cy,
-            centerGlyphSizePx * (0.85f + 0.15f * f),
-            Color.WHITE,
-            if (active && f > 0.3f) Color.WHITE else accent
-        )
+        if (paused && f <= 0.15f) {
+            drawPausedGlyph(canvas, cx, cy, centerGlyphSizePx * 0.85f)
+        } else {
+            painter.draw(
+                canvas, centerMode, cx, cy,
+                centerGlyphSizePx * (0.85f + 0.15f * f),
+                Color.WHITE,
+                if (active && f > 0.3f) Color.WHITE else accent
+            )
+        }
 
         if (pressed == RotationMode.AUTO) drawRing(canvas, cx, cy, f)
     }
 
+    /** 暂停标记：与暂停/恢复矢量图标一致的「两条竖杠」。 */
+    private fun drawPausedGlyph(canvas: Canvas, cx: Float, cy: Float, size: Float) {
+        bgPaint.color = Color.WHITE
+        val barWidth = size * 0.22f
+        val barHeight = size * 0.78f
+        val gap = size * 0.20f
+        val radius = barWidth / 2f
+        val left = cx - gap / 2f - barWidth
+        val right = cx + gap / 2f
+        val top = cy - barHeight / 2f
+        canvas.drawRoundRect(left, top, left + barWidth, top + barHeight, radius, radius, bgPaint)
+        canvas.drawRoundRect(right, top, right + barWidth, top + barHeight, radius, radius, bgPaint)
+    }
+
     private fun drawButton(canvas: Canvas, mode: RotationMode, x: Float, y: Float, f: Float) {
-        val active = mode == this.mode
+        val active = !paused && mode == this.mode
         val radius = buttonRadius * (0.55f + 0.45f * f)
         bgPaint.color = if (active) {
             Color.argb((0xF2 * f).toInt(), Color.red(accent), Color.green(accent), Color.blue(accent))

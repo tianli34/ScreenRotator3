@@ -76,6 +76,9 @@ class ShortcutActionActivity : Activity() {
             forwardToMain(mode, seq)
             return
         }
+        // 快捷方式的点击发生在启动器进程里，这里没有收到触摸的 View：方向真正提交后主动补一次轻振动。
+        // 走 forwardToMain 的兜底分支不振动（此刻方向没生效，由主界面继续引导）。
+        hapticTick()
         finish()
     }
 

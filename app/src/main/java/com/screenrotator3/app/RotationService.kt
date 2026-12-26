@@ -122,6 +122,10 @@ class RotationService : Service() {
             pendingStarts.getAndUpdate { if (it > 0) it - 1 else 0 }
         }
 
+        // 通知栏控制条是系统通知栏里的 RemoteViews，点击不经过本应用的 View，无法 performHapticFeedback：
+        // 命令被接受后用轻振动补上点击反馈（系统的触感反馈总开关由 hapticTick 自己遵守）
+        if (accepted && intent?.getBooleanExtra(EXTRA_FROM_BAR, false) == true) hapticTick()
+
         // 晚到的旧命令：方向/开关已经由更新的请求决定，不再改动任何状态
         if (!accepted) {
             Log.d(TAG, "忽略过期方向请求 seq=$seq")
@@ -482,7 +486,7 @@ class RotationService : Service() {
         return PendingIntent.getForegroundService(
             this,
             100 + mode.ordinal,
-            intent,
+            intent.putExtra(EXTRA_FROM_BAR, true),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
     }
@@ -512,6 +516,9 @@ class RotationService : Service() {
 
         private const val EXTRA_MODE = "extra_mode"
         private const val EXTRA_BALL = "extra_ball"
+
+        /** 由通知栏控制条上的按钮发起：RemoteViews 没有本应用的 View，收到后由服务补一次轻振动。 */
+        private const val EXTRA_FROM_BAR = "extra_from_bar"
 
         /** 从设置面板开启悬浮球时带上：面板内「通知栏控制条」行的屏幕 y 坐标。 */
         private const val EXTRA_BALL_ANCHOR = "extra_ball_anchor"

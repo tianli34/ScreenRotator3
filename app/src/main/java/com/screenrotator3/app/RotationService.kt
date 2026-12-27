@@ -624,7 +624,7 @@ class RotationService : Service() {
     }
 
     /** 依据已启用条件与真实硬件状态，维护当前条件会话（基线、命中集合、手动覆盖标记）。 */
-    private fun syncTriggerContext() {
+    private fun syncTriggerContext(): Boolean {
         val realActive = buildSet {
             if (AutoTriggerPrefs.isEnabled(this@RotationService, TriggerCondition.CHARGING) &&
                 chargingConnected
@@ -643,8 +643,9 @@ class RotationService : Service() {
                 triggerManualOverride = false
                 triggerBaseline = RotationMode.AUTO
                 AutoTriggerPrefs.clearTakeover(this)
+                return true
             }
-            return
+            return false
         }
         if (activeTriggers.isEmpty()) {
             // 新条件会话：记录进入条件前的全局基线
@@ -652,19 +653,35 @@ class RotationService : Service() {
             triggerBaseline = globalBaseline
             triggerManualOverride = false
             AutoTriggerPrefs.saveTakeover(this, activeTriggers, triggerBaseline, triggerManualOverride)
-        } else if (activeTriggers != realActive) {
+            return true
+        }
+        if (activeTriggers != realActive) {
             // 连续会话内命中集合变化（两条件同开只退出一个、或会话中新增命中）：
             // 保留进入时的基线与手动覆盖状态，目标方向交由统一解析按优先级重算
             activeTriggers = realActive
             AutoTriggerPrefs.saveTakeover(this, activeTriggers, triggerBaseline, triggerManualOverride)
+            return true
         }
+        return false
     }
 
-    /** 播放某个条件广播后：更新会话上下文，非暂停且目标变化时按顺序号提交新方向。 */
+    /**
+     * 播放某个条件广播后：更新会话上下文，仅当条件成立情况真的发生变化、且不在本应用界面时
+     * 才提交新方向。
+     *
+     * 系统会周期性重发粘性的 ACTION_BATTERY_CHANGED（真机约每分钟一次），即使插拔状态毫无变化。
+     * 不能把这种广播当成重新评估一切的时机：本应用自己的界面不参与前台规则，但 activeRulePackage
+     * 仍停留在进入本应用前的那个应用（常见是桌面），一旦按旧上下文解析就会把桌面规则套到规则页上，
+     * 表现为改完桌面规则后静置一两分钟屏幕自己转了。
+     */
     private fun onTriggerStateChanged() {
-        syncTriggerContext()
+        val changed = syncTriggerContext()
+        val selfForeground = appMonitor.isSelfInForeground()
+        Log.d(TAG, "onTriggerStateChanged changed=$changed self=$selfForeground")
+        if (!changed) return
         if (paused) return
         if (!Settings.canDrawOverlays(this)) return
+        if (selfForeground) return
         val target = resolveTargetMode()
         if (target == currentMode) return
         val seq = ModeOrder.issue(this)

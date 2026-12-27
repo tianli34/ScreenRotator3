@@ -132,6 +132,8 @@
     <string name="app_rules_empty_configured">还没有配置任何应用规则</string>
     <string name="app_rules_badge_none">默认</string>
     <string name="app_rules_picker_subtitle">选择打开该应用时要应用的屏幕方向</string>
+    <string name="app_rules_desktop_label">桌面</string>
+    <string name="app_rules_picker_subtitle_desktop">选择回到桌面时要应用的屏幕方向</string>
     <string name="app_rules_mode_none">不控制（保持当前）</string>
 
     <!-- 磁贴点击后弹出的悬浮选择窗 -->

@@ -132,6 +132,8 @@
     <string name="app_rules_empty_configured">No app rules configured yet</string>
     <string name="app_rules_badge_none">Default</string>
     <string name="app_rules_picker_subtitle">Choose an orientation when this app opens</string>
+    <string name="app_rules_desktop_label">Home screen</string>
+    <string name="app_rules_picker_subtitle_desktop">Choose an orientation to apply on the home screen</string>
     <string name="app_rules_mode_none">No rule (keep current)</string>
 
     <!-- The floating picker opened by the tile -->

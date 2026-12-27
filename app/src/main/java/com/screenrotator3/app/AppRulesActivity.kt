@@ -42,6 +42,8 @@ import java.util.concurrent.Executors
  * 交互流程：
  * - 顶部开关控制总功能启停（需同时具备悬浮窗权限与使用情况访问权限）；
  * - 列表展示所有可从桌面启动的应用（排除本应用自身），已配置规则的应用自动置顶；
+ * - 列表顶部固定一条「桌面」规则对象：默认桌面的 HOME 包名通常不在 LAUNCHER 查询结果里，
+ *   单列出来才能给桌面单独指定方向（运行时按桌面包名命中规则，无需特殊处理）；
  * - 点按任意应用弹出方向选择窗：可设为竖屏 / 横屏 / 反向竖屏 / 反向横屏 / 跟随系统，或取消控制。
  */
 class AppRulesActivity : Activity() {
@@ -258,16 +260,34 @@ class AppRulesActivity : Activity() {
 
             val dedup = LinkedHashMap<String, AppEntry>()
             val selfPkg = packageName
+            // 当前默认桌面：单独置顶成一条规则对象，即使它声明了 LAUNCHER 类别也不重复收录
+            val homePkg = resolveHomePackage(pm)
             for (info in resolved) {
                 val pkg = info.activityInfo?.packageName ?: continue
-                if (pkg == selfPkg || dedup.containsKey(pkg)) continue
+                if (pkg == selfPkg || pkg == homePkg || dedup.containsKey(pkg)) continue
                 val label = runCatching { info.loadLabel(pm).toString() }.getOrDefault(pkg)
                 dedup[pkg] = AppEntry(packageName = pkg, label = label)
             }
 
+            val entries = ArrayList<AppEntry>(dedup.size + 1)
+            if (homePkg != null) {
+                entries.add(
+                    AppEntry(
+                        packageName = homePkg,
+                        label = getString(R.string.app_rules_desktop_label),
+                        isHome = true
+                    )
+                )
+            }
+            entries.addAll(dedup.values)
+
             val collator = Collator.getInstance(Locale.getDefault())
-            val sorted = dedup.values.sortedWith { a, b ->
-                collator.compare(a.label, b.label)
+            val sorted = entries.sortedWith { a, b ->
+                when {
+                    a.isHome && !b.isHome -> -1
+                    !a.isHome && b.isHome -> 1
+                    else -> collator.compare(a.label, b.label)
+                }
             }
 
             mainHandler.post {
@@ -279,21 +299,46 @@ class AppRulesActivity : Activity() {
         }
     }
 
+    /**
+     * 取当前默认桌面（HOME）的包名。
+     *
+     * 桌面通常只声明 `CATEGORY_HOME` 而不出现在 `CATEGORY_LAUNCHER` 查询结果里，
+     * 所以要单独解析。排除开机直启阶段的 `FallbackHome`（属于设置包）与系统解析器。
+     */
+    private fun resolveHomePackage(pm: PackageManager): String? = runCatching {
+        val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.resolveActivity(
+                homeIntent,
+                PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong())
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            pm.resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
+        }
+        val info = resolved?.activityInfo ?: return@runCatching null
+        val pkg = info.packageName
+        if (pkg.isNullOrBlank() || pkg == "android") return@runCatching null
+        if (info.name?.endsWith("FallbackHome") == true) return@runCatching null
+        pkg
+    }.getOrNull()
+
     private fun applyFilterAndSort() {
         val query = searchQuery.lowercase(Locale.getDefault())
         val collator = Collator.getInstance(Locale.getDefault())
         visibleApps = allApps.asSequence()
             .filter { entry ->
                 val matchesTab = !filterConfiguredOnly || rules.containsKey(entry.packageName)
-                val matchesQuery = query.isEmpty() ||
-                    entry.label.lowercase(Locale.getDefault()).contains(query) ||
-                    entry.packageName.lowercase(Locale.getDefault()).contains(query)
+                val matchesQuery = matchesQuery(entry, query)
                 matchesTab && matchesQuery
             }
             .sortedWith { a, b ->
                 val aHasRule = rules.containsKey(a.packageName)
                 val bHasRule = rules.containsKey(b.packageName)
                 when {
+                    // 桌面条目永远排最前，不随「已配置置顶」移动
+                    a.isHome && !b.isHome -> -1
+                    !a.isHome && b.isHome -> 1
                     aHasRule && !bHasRule -> -1
                     !aHasRule && bHasRule -> 1
                     else -> collator.compare(a.label, b.label)
@@ -327,6 +372,10 @@ class AppRulesActivity : Activity() {
         val compact = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
         b.tvTitle.text = entry.label
+        b.tvSubtitle.text = getString(
+            if (entry.isHome) R.string.app_rules_picker_subtitle_desktop
+            else R.string.app_rules_picker_subtitle
+        )
         b.ivNoneCheck.visibility = if (currentRule == null) View.VISIBLE else View.GONE
         b.tvNoneTitle.setTextColor(
             getColor(if (currentRule == null) R.color.accent else R.color.text_primary)
@@ -435,7 +484,8 @@ class AppRulesActivity : Activity() {
 
     private data class AppEntry(
         val packageName: String,
-        val label: String
+        val label: String,
+        val isHome: Boolean = false
     )
 
     private class ViewHolder(view: View) {
@@ -473,6 +523,18 @@ class AppRulesActivity : Activity() {
             bindAppIcon(holder.icon, entry.packageName)
             return view
         }
+    }
+
+    private fun matchesQuery(entry: AppEntry, query: String): Boolean {
+        if (query.isEmpty()) return true
+        if (entry.label.lowercase(Locale.getDefault()).contains(query)) return true
+        if (entry.packageName.lowercase(Locale.getDefault()).contains(query)) return true
+        // 桌面条目额外接受这些常见叫法，界面语言与用户输入不一致时也能搜到
+        return entry.isHome && HOME_SEARCH_ALIASES.any { it.contains(query) }
+    }
+
+    private companion object {
+        val HOME_SEARCH_ALIASES = listOf("home", "launcher", "desktop", "桌面", "主屏幕", "启动器")
     }
 
     private fun bindAppIcon(target: ImageView, pkg: String) {

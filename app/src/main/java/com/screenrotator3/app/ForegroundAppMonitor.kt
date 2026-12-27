@@ -39,6 +39,18 @@ class ForegroundAppMonitor(
     private var receiverRegistered = false
     private var lastQueryTime = 0L
     private var lastReportedPackage: String? = null
+    /**
+     * 本应用（主界面 / 规则页 / 磁贴选择窗 / 快捷方式中转页）刚出现在前台。
+     *
+     * 本应用自己的包名被忽略、不参与前台判定，但这会导致「从本应用回到进入前那个应用
+     * （包括桌面）」被去重逻辑吞掉：tracker 里的 activePackage 与 [lastReportedPackage]
+     * 都没变，于是不会回调 [onAppChanged]。若用户在本应用里改过全局方向 / 规则（会清空
+     * 规则接管上下文），回到原应用后规则就再也补不回来。
+     */
+    private var selfInForeground = false
+
+    /** 本应用之后首个回到前台的非忽略应用需要强制复评一次，即使它与上次上报的包名相同。 */
+    private var returnedFromSelf = false
     private var ignoredPackages: Set<String> = emptySet()
     private var homeComponents: Set<String> = emptySet()
     private var homePackages: Set<String> = emptySet()
@@ -80,6 +92,8 @@ class ForegroundAppMonitor(
         running = true
         lastQueryTime = System.currentTimeMillis() - INITIAL_LOOKBACK_MS
         lastReportedPackage = null
+        selfInForeground = false
+        returnedFromSelf = false
         tracker.reset()
         refreshEnvironment(force = true)
 
@@ -108,6 +122,8 @@ class ForegroundAppMonitor(
         running = false
         handler.removeCallbacks(pollTask)
         lastReportedPackage = null
+        selfInForeground = false
+        returnedFromSelf = false
         tracker.reset()
         if (receiverRegistered) {
             runCatching { appContext.unregisterReceiver(screenReceiver) }
@@ -119,6 +135,8 @@ class ForegroundAppMonitor(
     fun reevaluateNow() {
         if (!running) return
         lastReportedPackage = null
+        selfInForeground = false
+        returnedFromSelf = false
         tracker.reset()
         lastQueryTime = (System.currentTimeMillis() - INITIAL_LOOKBACK_MS).coerceAtLeast(0L)
         if (powerManager?.isInteractive == true) {
@@ -145,7 +163,7 @@ class ForegroundAppMonitor(
         val localTracker = ForegroundAppTracker()
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            processEvent(localTracker, event)
+            processEvent(localTracker, event, trackSelfReturn = false)
         }
         return localTracker.activePackage
     }
@@ -169,7 +187,7 @@ class ForegroundAppMonitor(
             if (event.timeStamp > latestEventTime) {
                 latestEventTime = event.timeStamp
             }
-            processEvent(tracker, event)
+            processEvent(tracker, event, trackSelfReturn = true)
         }
 
         // 仅在真正读到事件时推进游标，避免无新事件期间把查询窗口推空或漏掉临界事件
@@ -180,18 +198,39 @@ class ForegroundAppMonitor(
         }
 
         // 没有出现有效的新前台应用时保留上一次包名，绝不误判为退出规则应用
-        val candidate = tracker.activePackage ?: return
-        if (candidate == lastReportedPackage) return
+        val candidate = tracker.activePackage
+        if (candidate == null) {
+            returnedFromSelf = false
+            return
+        }
+        // 本应用之后首次回到的同一个应用（含桌面）也要复评：去重只针对「同一应用内重建」等噪音，
+        // 不能吞掉「去本应用转一圈又回来」——期间用户可能已在主界面改过全局方向或规则
+        val mustReevaluate = returnedFromSelf
+        returnedFromSelf = false
+        if (candidate == lastReportedPackage && !mustReevaluate) return
         lastReportedPackage = candidate
         onAppChanged(candidate)
     }
 
-    private fun processEvent(target: ForegroundAppTracker, event: UsageEvents.Event) {
+    private fun processEvent(
+        target: ForegroundAppTracker,
+        event: UsageEvents.Event,
+        trackSelfReturn: Boolean
+    ) {
         val pkg = event.packageName ?: return
         val cls = event.className
         when (event.eventType) {
             UsageEvents.Event.ACTIVITY_RESUMED -> {
+                // 本应用不参与前台判定，但要记住「用户正在本应用里」，供回到原应用时强制复评
+                if (pkg == appContext.packageName) {
+                    if (trackSelfReturn) selfInForeground = true
+                    return
+                }
                 if (shouldIgnore(pkg, cls)) return
+                if (trackSelfReturn && selfInForeground) {
+                    selfInForeground = false
+                    returnedFromSelf = true
+                }
                 target.onResumed(pkg, cls, isHomeActivity(pkg, cls))
             }
             UsageEvents.Event.ACTIVITY_PAUSED,

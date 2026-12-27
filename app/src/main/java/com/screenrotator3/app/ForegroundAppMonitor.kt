@@ -132,9 +132,18 @@ class ForegroundAppMonitor(
         }
     }
 
+    /** 当前真实前台是否为本应用自己的界面（主界面 / 规则页等）。 */
+    fun isSelfInForeground(): Boolean = running && selfInForeground
+
     /** 重置最近一次上报的包名，使下一次规则刷新能重新评估当前前台应用。 */
     fun reevaluateNow() {
         if (!running) return
+        if (selfInForeground) {
+            // 用户正在本应用内改规则/恢复暂停：不拿进入本应用前的旧接管上下文去旋屏，
+            // 保留 selfInForeground，离开本应用时由 returnedFromSelf 路径按最新规则重新接管
+            Log.d(TAG, "reevaluateNow skip: self in foreground")
+            return
+        }
         Log.d(TAG, "reevaluateNow reset tracker")
         lastReportedPackage = null
         selfInForeground = false

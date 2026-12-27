@@ -284,7 +284,8 @@ class RotationService : Service() {
                     clearRuleTakeover()
                 }
             }
-            targetMode = if (paused) currentMode else resolveTargetMode()
+            val selfRulesEditing = isRulesUpdated && appMonitor.isSelfInForeground()
+            targetMode = if (paused || selfRulesEditing) currentMode else resolveTargetMode()
             fromRule = true
         }
 

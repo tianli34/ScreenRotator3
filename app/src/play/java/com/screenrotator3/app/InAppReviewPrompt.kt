@@ -15,9 +15,10 @@ import com.google.android.play.core.review.ReviewManagerFactory
  * 与「关于 → 给我们评分」按钮互不干扰：按钮始终直接跳商店详情页（保证点击有反馈），
  * 这里只在第 [THRESHOLD_LAUNCHES] 次打开主界面之后、前台累计使用满
  * [REQUIRED_USE_MS]（5 分钟）时尝试一次评价流程，由 Play 商店决定是否弹卡片。
+ * 启动次数与前台使用时长按版本独立累计：发现当前 versionName 与计数所属版本不同
+ * （安装新版本）时清零重计，新版本必须重新满足「5 次打开 + 前台 5 分钟」。
  * 本地控制再加一层「每个版本只请求一次」：请求成功后记录 `requested_version`（versionName），
- * 同一版本内不管系统弹没弹、成功与否都不再重试；升级到新版本后该版本可再请求一次
- * （仍需满足累计 5 次打开 + 前台 5 分钟的门槛），避免反复请求消耗配额或打扰用户。
+ * 同一版本内不管系统弹没弹、成功与否都不再重试，避免反复请求消耗配额或打扰用户。
  * 华为、应用宝渠道没有该 API，对应源集里是空实现。
  */
 object InAppReviewPrompt {
@@ -28,6 +29,9 @@ object InAppReviewPrompt {
 
     /** 已请求过评价的版本（versionName）；等于当前版本则本版本不再请求。 */
     private const val KEY_REQUESTED_VERSION = "requested_version"
+
+    /** 当前 [KEY_LAUNCH_COUNT] / [KEY_USE_MS] 计数所属的版本（versionName）；与当前版本不同则清零重计。 */
+    private const val KEY_COUNTED_VERSION = "counted_version"
 
     /** 旧版的全局「已请求」布尔标记，仅用于升级迁移到 [KEY_REQUESTED_VERSION]。 */
     private const val KEY_REQUESTED_LEGACY = "requested"
@@ -58,8 +62,8 @@ object InAppReviewPrompt {
      * 当前版本是否已经请求过评价（本地控制：每个版本只请求一次）。
      *
      * 用 versionName 定位版本（正式版即三段版本号；个人测试包带内部序号与分支哈希，
-     * 每次安装视为该测试版本独立计数）。升级到新版本后，累计的打开次数与使用时长沿用，
-     * 只要早已满足门槛即可在新版本再请求一次；是否真正请求仍由调用方按当前门槛判断。
+     * 每次安装视为该测试版本独立计数）。计数按版本独立：安装新版本后打开次数与使用时长
+     * 清零重计，仍需重新满足门槛才能再请求一次。
      *
      * 旧版只写过布尔 `requested`：发现没有版本标记但旧标记为 true 时，迁移记成当前版本
      * 已请求，避免升级代码后在同一版本内再弹一次。
@@ -75,11 +79,26 @@ object InAppReviewPrompt {
     }
 
     /**
+     * 保证 [KEY_LAUNCH_COUNT] / [KEY_USE_MS] 只统计当前版本：版本变化（含旧版无计数版本记录）
+     * 时清零并记下当前 versionName，让新版本重新累计「5 次打开 + 前台 5 分钟」。
+     */
+    private fun resetCountersIfVersionChanged(prefs: SharedPreferences, activity: Activity) {
+        val currentVersion = AppInfo.versionName(activity)
+        if (prefs.getString(KEY_COUNTED_VERSION, null) == currentVersion) return
+        prefs.edit()
+            .putString(KEY_COUNTED_VERSION, currentVersion)
+            .putInt(KEY_LAUNCH_COUNT, 0)
+            .putLong(KEY_USE_MS, 0L)
+            .apply()
+    }
+
+    /**
      * 每次新打开主界面时调用（隐私门禁已通过、非重建的启动，旋转 / recreate 不计数）：
      * 累加启动次数，第 5 次起才允许开始累计使用时长。
      */
     fun onMainScreenShown(activity: Activity) {
         val prefs = activity.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        resetCountersIfVersionChanged(prefs, activity)
         if (isRequestedForCurrentVersion(prefs, activity)) return
         val count = prefs.getInt(KEY_LAUNCH_COUNT, 0) + 1
         prefs.edit().putInt(KEY_LAUNCH_COUNT, count).apply()
@@ -94,6 +113,7 @@ object InAppReviewPrompt {
      */
     fun onScreenVisible(activity: Activity, canPrompt: () -> Boolean) {
         val prefs = activity.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        resetCountersIfVersionChanged(prefs, activity)
         if (isRequestedForCurrentVersion(prefs, activity)) return
         if (prefs.getInt(KEY_LAUNCH_COUNT, 0) < THRESHOLD_LAUNCHES) return
 

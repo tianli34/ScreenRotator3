@@ -35,9 +35,11 @@ class ModeMenuRow @JvmOverloads constructor(
     private val glyph: RotationGlyphView
     private val followIcon: ImageView
     private val titleView: TextView
+    private val subtitleView: TextView
     private val infoButton: ImageView
     private val checkView: ImageView
     private val tileDrawable = GradientDrawable()
+    private var infoExpanded = false
 
     private val cAccent = context.getColor(R.color.accent)
     private val cOnAccent = context.getColor(R.color.on_accent)
@@ -62,8 +64,15 @@ class ModeMenuRow @JvmOverloads constructor(
         glyph = findViewById(R.id.glyph)
         followIcon = findViewById(R.id.ivFollowPrevious)
         titleView = findViewById(R.id.title)
+        subtitleView = findViewById(R.id.subtitle)
         infoButton = findViewById(R.id.btnInfo)
         checkView = findViewById(R.id.check)
+
+        // 点 ⓘ 只在名称下方原位展开/收起说明，不改变规则选中态
+        infoButton.setOnClickListener { view ->
+            view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            toggleInfo()
+        }
 
         tileDrawable.shape = GradientDrawable.RECTANGLE
         tileDrawable.cornerRadius = context.dp(13).toFloat()
@@ -94,6 +103,8 @@ class ModeMenuRow @JvmOverloads constructor(
         glyph.visibility = View.VISIBLE
         followIcon.visibility = View.GONE
         infoButton.visibility = View.GONE
+        infoExpanded = false
+        subtitleView.visibility = View.GONE
         glyph.mode = mode
 
         val label = context.getString(mode.labelRes)
@@ -102,29 +113,30 @@ class ModeMenuRow @JvmOverloads constructor(
         glyph.anchorColor = if (active) cOnAccent else cAccent
     }
 
-    /** 绑定桌面专属的「跟随上个应用」行：图标换成进入手机的箭头，行尾显示 ⓘ 说明按钮。 */
+    /** 绑定桌面专属的「跟随上个应用」行：图标换成进入手机的箭头，标题旁显示 ⓘ 说明按钮。 */
     fun bindFollowPrevious(active: Boolean, showCheck: Boolean = true) {
         glyph.visibility = View.GONE
         followIcon.visibility = View.VISIBLE
         infoButton.visibility = View.VISIBLE
+        infoExpanded = false
+        subtitleView.text = context.getString(R.string.app_rules_mode_follow_previous_desc)
+        subtitleView.visibility = View.GONE
 
         val label = context.getString(R.string.app_rules_mode_follow_previous)
         applySelection(active, label, showCheck)
         followIcon.imageTintList = ColorStateList.valueOf(if (active) cOnAccent else cTextSecondary)
-        infoButton.imageTintList = ColorStateList.valueOf(if (active) cAccent else cTextSecondary)
     }
 
-    /** 「跟随上个应用」行尾 ⓘ 按钮的点击回调；点整行才是选择规则，点 ⓘ 仅展示说明。 */
-    fun setOnInfoClickListener(listener: (() -> Unit)?) {
-        infoButton.setOnClickListener(
-            if (listener == null) {
-                null
-            } else {
-                View.OnClickListener { view ->
-                    view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-                    listener()
-                }
-            }
+    /** 点 ⓘ：在标题下方原副标题位置直接展开说明；再点一次收起。 */
+    private fun toggleInfo() {
+        infoExpanded = !infoExpanded
+        subtitleView.visibility = if (infoExpanded) View.VISIBLE else View.GONE
+        updateInfoTint()
+    }
+
+    private fun updateInfoTint() {
+        infoButton.imageTintList = ColorStateList.valueOf(
+            if (isSelected || infoExpanded) cAccent else cTextSecondary
         )
     }
 
@@ -140,6 +152,7 @@ class ModeMenuRow @JvmOverloads constructor(
         tileDrawable.setColor(if (active) cAccent else cAccentSoft)
         titleView.setTextColor(if (active) cAccent else cTextPrimary)
         checkView.visibility = if (active && showCheck) View.VISIBLE else View.GONE
+        updateInfoTint()
     }
 
     /**

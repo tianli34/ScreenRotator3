@@ -32,7 +32,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import com.screenrotator3.app.databinding.ActivityAppRulesBinding
 import com.screenrotator3.app.databinding.DialogAppRulePickerBinding
-import com.screenrotator3.app.databinding.DialogRuleHelpBinding
 import java.text.Collator
 import java.util.Locale
 import java.util.concurrent.Executors
@@ -47,7 +46,7 @@ import java.util.concurrent.Executors
  *   单列出来才能给桌面单独指定方向（运行时按桌面包名命中规则，无需特殊处理）；
  * - 点按任意应用弹出方向选择窗：可设为竖屏 / 横屏 / 反向竖屏 / 反向横屏 / 跟随系统；
  *   桌面条目额外多一个「跟随上个应用」：回到桌面或切到最近任务时保持离开前那个应用生效的方向，
- *   该行行尾有 ⓘ 说明按钮，点按弹出解释文案；
+ *   名称右侧紧贴 ⓘ 按钮，点按在该行原副标题位置展开/收起解释文案；
  *   窗口里只有方向选项——「跟随全局」等于未配置，不作为选项出现，
  *   已配置的应用在选项下方多一个「移除规则」动作（清掉即回到未配置）。
  */
@@ -64,7 +63,6 @@ class AppRulesActivity : Activity() {
     private var filterConfiguredOnly = false
     private var searchQuery = ""
     private var pickerDialog: Dialog? = null
-    private var helpDialog: Dialog? = null
     private var statusToast: Toast? = null
     private var destroyed = false
 
@@ -105,8 +103,6 @@ class AppRulesActivity : Activity() {
         destroyed = true
         pickerDialog?.dismiss()
         pickerDialog = null
-        helpDialog?.dismiss()
-        helpDialog = null
         statusToast?.cancel()
         statusToast = null
         loaderExecutor.shutdownNow()
@@ -417,8 +413,6 @@ class AppRulesActivity : Activity() {
                 currentRule == AppRule.FollowPrevious,
                 showCheck = false
             )
-            // ⓘ 只弹出说明，不选中规则、不关闭选择窗
-            b.rowFollowPrevious.setOnInfoClickListener { showFollowPreviousHelp() }
             b.rowFollowPrevious.setOnClickListener {
                 it.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
                 saveRule(entry.packageName, AppRule.FollowPrevious)
@@ -439,41 +433,6 @@ class AppRulesActivity : Activity() {
             )
             val lp = w.attributes
             val margin = dp(20)
-            lp.width = (resources.displayMetrics.widthPixels - margin * 2).coerceAtLeast(0)
-            w.attributes = lp
-
-            val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-                Configuration.UI_MODE_NIGHT_YES
-            val controller = WindowCompat.getInsetsController(w, w.decorView)
-            controller.isAppearanceLightStatusBars = !night
-            controller.isAppearanceLightNavigationBars = !night
-        }
-    }
-
-    /** 「跟随上个应用」的说明弹窗：叠在规则选择窗之上，关掉后仍可继续选规则。 */
-    private fun showFollowPreviousHelp() {
-        helpDialog?.dismiss()
-        val b = DialogRuleHelpBinding.inflate(layoutInflater)
-        b.tvHelpTitle.text = getString(R.string.app_rules_mode_follow_previous)
-        b.tvHelpBody.text = getString(R.string.app_rules_mode_follow_previous_desc)
-        val dialog = Dialog(this, R.style.Theme_ScreenRotator_Privacy).apply {
-            setContentView(b.root)
-            setCanceledOnTouchOutside(true)
-        }
-        helpDialog = dialog
-        b.btnHelpOk.setOnClickListener { dialog.dismiss() }
-        dialog.setOnDismissListener { if (helpDialog === dialog) helpDialog = null }
-
-        dialog.show()
-        dialog.window?.let { w ->
-            w.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            w.setGravity(Gravity.CENTER)
-            w.setLayout(
-                WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.WRAP_CONTENT
-            )
-            val lp = w.attributes
-            val margin = dp(32)
             lp.width = (resources.displayMetrics.widthPixels - margin * 2).coerceAtLeast(0)
             w.attributes = lp
 

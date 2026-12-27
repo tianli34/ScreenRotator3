@@ -491,7 +491,6 @@ class AppRulesActivity : Activity() {
     private class ViewHolder(view: View) {
         val icon: ImageView = view.findViewById(R.id.ivIcon)
         val label: TextView = view.findViewById(R.id.tvLabel)
-        val pkg: TextView = view.findViewById(R.id.tvPackage)
         val badge: TextView = view.findViewById(R.id.tvRuleBadge)
     }
 
@@ -507,7 +506,6 @@ class AppRulesActivity : Activity() {
             val entry = visibleApps[position]
 
             holder.label.text = entry.label
-            holder.pkg.text = entry.packageName
 
             val rule = rules[entry.packageName]
             if (rule != null) {

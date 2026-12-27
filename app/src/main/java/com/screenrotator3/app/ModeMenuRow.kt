@@ -7,6 +7,7 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.util.AttributeSet
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.FrameLayout
@@ -21,7 +22,8 @@ import android.widget.TextView
  * 只是从「卡片」收窄成「列表行」——弹出窗要在半屏内放下五个选项，卡片网格太高。
  *
  * 选中态不是换一张静态图，而是三处同时变：整行底色染成主题色淡层、图标块填充主题色、
- * 文字转成主题色，右侧再补一个勾。这样即使色觉不敏感，也能靠勾选标记确认当前方向。
+ * 文字转成主题色，默认右侧再补一个勾（可按调用方要求隐藏）。这样即使色觉不敏感，
+ * 也能靠勾选标记确认当前方向。
  */
 class ModeMenuRow @JvmOverloads constructor(
     context: Context,
@@ -33,7 +35,7 @@ class ModeMenuRow @JvmOverloads constructor(
     private val glyph: RotationGlyphView
     private val followIcon: ImageView
     private val titleView: TextView
-    private val subtitleView: TextView
+    private val infoButton: ImageView
     private val checkView: ImageView
     private val tileDrawable = GradientDrawable()
 
@@ -60,7 +62,7 @@ class ModeMenuRow @JvmOverloads constructor(
         glyph = findViewById(R.id.glyph)
         followIcon = findViewById(R.id.ivFollowPrevious)
         titleView = findViewById(R.id.title)
-        subtitleView = findViewById(R.id.subtitle)
+        infoButton = findViewById(R.id.btnInfo)
         checkView = findViewById(R.id.check)
 
         tileDrawable.shape = GradientDrawable.RECTANGLE
@@ -86,47 +88,49 @@ class ModeMenuRow @JvmOverloads constructor(
         iconTile.layoutParams = tileParams
     }
 
-    /** 绑定方向与选中态；[active] 表示这一行就是当前规则选中的目标。 */
-    fun bind(mode: RotationMode, active: Boolean) {
+    /** 绑定方向与选中态；[active] 表示这一行就是当前规则选中的目标，[showCheck] 控制是否显示选中勾。 */
+    fun bind(mode: RotationMode, active: Boolean, showCheck: Boolean = true) {
         this.mode = mode
         glyph.visibility = View.VISIBLE
         followIcon.visibility = View.GONE
+        infoButton.visibility = View.GONE
         glyph.mode = mode
 
         val label = context.getString(mode.labelRes)
-        applySelection(active, label)
+        applySelection(active, label, showCheck)
         glyph.outlineColor = if (active) cOnAccent else cTextSecondary
         glyph.anchorColor = if (active) cOnAccent else cAccent
     }
 
-    /** 绑定桌面专属的「跟随上个应用」行：图标换成进入手机的箭头，并附一行说明文案。 */
-    fun bindFollowPrevious(active: Boolean) {
+    /** 绑定桌面专属的「跟随上个应用」行：图标换成进入手机的箭头，行尾显示 ⓘ 说明按钮。 */
+    fun bindFollowPrevious(active: Boolean, showCheck: Boolean = true) {
         glyph.visibility = View.GONE
         followIcon.visibility = View.VISIBLE
+        infoButton.visibility = View.VISIBLE
 
         val label = context.getString(R.string.app_rules_mode_follow_previous)
-        applySelection(active, label)
+        applySelection(active, label, showCheck)
         followIcon.imageTintList = ColorStateList.valueOf(if (active) cOnAccent else cTextSecondary)
-
-        val desc = context.getString(R.string.app_rules_mode_follow_previous_desc)
-        subtitleView.text = desc
-        subtitleView.visibility = View.VISIBLE
-        val full = context.getString(
-            R.string.app_rules_mode_follow_previous_a11y,
-            label,
-            desc.replace("\n", "")
-        )
-        contentDescription = if (active) {
-            context.getString(R.string.tile_menu_row_selected, full)
-        } else {
-            full
-        }
+        infoButton.imageTintList = ColorStateList.valueOf(if (active) cAccent else cTextSecondary)
     }
 
-    private fun applySelection(active: Boolean, label: String) {
+    /** 「跟随上个应用」行尾 ⓘ 按钮的点击回调；点整行才是选择规则，点 ⓘ 仅展示说明。 */
+    fun setOnInfoClickListener(listener: (() -> Unit)?) {
+        infoButton.setOnClickListener(
+            if (listener == null) {
+                null
+            } else {
+                View.OnClickListener { view ->
+                    view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                    listener()
+                }
+            }
+        )
+    }
+
+    private fun applySelection(active: Boolean, label: String, showCheck: Boolean) {
         this.isSelected = active
         titleView.text = label
-        subtitleView.visibility = View.GONE
         contentDescription = if (active) {
             context.getString(R.string.tile_menu_row_selected, label)
         } else {
@@ -135,7 +139,7 @@ class ModeMenuRow @JvmOverloads constructor(
         background = rowBackground(active)
         tileDrawable.setColor(if (active) cAccent else cAccentSoft)
         titleView.setTextColor(if (active) cAccent else cTextPrimary)
-        checkView.visibility = if (active) View.VISIBLE else View.GONE
+        checkView.visibility = if (active && showCheck) View.VISIBLE else View.GONE
     }
 
     /**

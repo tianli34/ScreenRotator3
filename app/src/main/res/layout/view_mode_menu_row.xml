@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 悬浮选择窗里的一行：方向图标 + 名称 + 选中勾（朝向由图标本身表达，不再配说明文案） -->
+<!--
+    悬浮选择窗里的一行：方向图标 + 名称 + 选中勾（朝向由图标本身表达，不再配说明文案）。
+    桌面「跟随上个应用」行额外在行尾带一个 ⓘ 图标按钮，点按弹出说明，选项行保持单行高度。
+-->
 <merge xmlns:android="http://schemas.android.com/apk/res/android">
 
     <FrameLayout
@@ -42,18 +45,21 @@
             android:fontFamily="sans-serif-medium"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
-
-        <!-- 仅「跟随上个应用」行使用：解释这一项与普通方向选项的区别 -->
-        <TextView
-            android:id="@+id/subtitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:lineSpacingExtra="1sp"
-            android:textColor="@color/text_secondary"
-            android:textSize="11sp"
-            android:visibility="gone" />
     </LinearLayout>
+
+    <!-- 仅「跟随上个应用」行显示：点按弹出说明，不占行高；点整行仍是选择该规则 -->
+    <ImageView
+        android:id="@+id/btnInfo"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginEnd="2dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/app_rules_mode_follow_previous_info"
+        android:padding="9dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_info"
+        android:tint="@color/text_secondary"
+        android:visibility="gone" />
 
     <ImageView
         android:id="@+id/check"

@@ -159,8 +159,8 @@
     <string name="app_rules_picker_subtitle_desktop">Choose an orientation to apply on the home screen</string>
     <string name="app_rules_remove_rule">Remove rule</string>
     <string name="app_rules_mode_follow_previous">Follow previous app</string>
-    <string name="app_rules_mode_follow_previous_desc">Keeps the current orientation when switching recent tasks\nor returning to Home, avoiding rotation</string>
-    <string name="app_rules_mode_follow_previous_a11y">%1$s, %2$s</string>
+    <string name="app_rules_mode_follow_previous_desc">Keeps the current orientation when switching recent tasks or returning to Home, avoiding rotation</string>
+    <string name="app_rules_mode_follow_previous_info">View help for Follow previous app</string>
 
     <!-- The floating picker opened by the tile -->
     <string name="tile_menu_row_selected">%1$s, selected</string>

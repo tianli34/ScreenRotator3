@@ -33,6 +33,15 @@ val forcedVersionCode = versionCodeOverride?.let { raw ->
         ?: error("-PversionCode must be a positive integer, got '$raw'")
 }
 
+// 构建时可用 -PversionName=<name> 强制指定本次产物的 versionName，不改动 version.properties；
+// 仅影响本次产物（正式版与个人测试包均可用）。
+val forcedVersionName = providers.gradleProperty("versionName").orNull?.trim()?.takeIf { it.isNotEmpty() }
+    ?.also { name ->
+        require(name.length <= 100 && name.matches(Regex("[0-9A-Za-z][0-9A-Za-z._-]*"))) {
+            "-PversionName must contain only letters, digits, '.', '_' or '-' (max 100 chars), got '$name'"
+        }
+    }
+
 // 个人测试包：只有构建时显式传 -PpersonalBuild（或 -PpersonalBuild=true），才把分支短哈希拼到 versionName 末尾，
 // 方便在个人手机上区分各分支安装包；商店发布构建不要传这个参数。
 val personalBuildFlag = providers.gradleProperty("personalBuild").orNull
@@ -164,7 +173,7 @@ androidComponents {
         } else {
             nonFormalBaseVersionName
         }
-        val outputVersionName = if (formalRelease) channelVersionName else nonFormalVersionName
+        val outputVersionName = forcedVersionName ?: if (formalRelease) channelVersionName else nonFormalVersionName
         val outputVersionCode = if (formalRelease) {
             forcedVersionCode ?: channelVersionCode
         } else {
@@ -174,9 +183,10 @@ androidComponents {
             output.versionName.set(outputVersionName)
             output.versionCode.set(outputVersionCode)
         }
+        val versionNameNote = if (forcedVersionName != null) " (versionName forced: $forcedVersionName)" else ""
         val versionCodeNote = if (formalRelease && forcedVersionCode != null) " (versionCode forced: $forcedVersionCode)" else ""
         logger.lifecycle(
-            "Variant ${variant.name} [channel=$channel] versionName: $outputVersionName, versionCode: $outputVersionCode$versionCodeNote"
+            "Variant ${variant.name} [channel=$channel] versionName: $outputVersionName, versionCode: $outputVersionCode$versionNameNote$versionCodeNote"
         )
     }
 }

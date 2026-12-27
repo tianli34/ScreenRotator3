@@ -46,7 +46,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- 不控制（移除规则，退出或保持全局方向） -->
+            <!-- 跟随全局（不单独设规则，按全局方向与触发条件走） -->
             <LinearLayout
                 android:id="@+id/rowNone"
                 android:layout_width="match_parent"

@@ -15,8 +15,9 @@ import com.screenrotator3.app.databinding.ActivityAnomalyHelpBinding
 /**
  * 「可能遇到的问题」页：集中解释所有「看起来像应用故障、其实不是本应用 Bug」的系统性异常。
  *
- * 目前有两条：锁屏闲置后悬浮球点不动（系统省电策略冻结后台进程，HyperOS / MIUI 的
- * Greeze 实测）；关掉通知栏控制条后通知仍常驻（Android 前台服务必须挂通知）。
+ * 目前有三条：锁屏闲置后悬浮球点不动（系统省电策略冻结后台进程，HyperOS / MIUI 的
+ * Greeze 实测）；关掉通知栏控制条后通知仍常驻（Android 前台服务必须挂通知）；
+ * 「跟随全局」与「跟随系统」的区别（按应用规则里两个名字相近、效果不同的选项）。
  * 每条问题是一张可展开收起的卡片，默认收起，点标题区域展开/收起。
  * 以后遇到新的同类异常，在 [activity_anomaly_help] 的内容容器里按
  * 「标题区（标签 + 标题 + 箭头）→ 展开区（现象 + 原因 + 解决方法）」追加一张卡片，
@@ -58,6 +59,13 @@ class AnomalyHelpActivity : Activity() {
             R.string.anomaly_help_notification_title,
             savedInstanceState?.getBoolean(STATE_NOTIFICATION_EXPANDED, false) ?: false
         )
+        bindCard(
+            binding.cardRuleModesHeader,
+            binding.cardRuleModesBody,
+            binding.cardRuleModesChevron,
+            R.string.anomaly_help_rule_modes_title,
+            savedInstanceState?.getBoolean(STATE_RULE_MODES_EXPANDED, false) ?: false
+        )
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -69,6 +77,10 @@ class AnomalyHelpActivity : Activity() {
         outState.putBoolean(
             STATE_NOTIFICATION_EXPANDED,
             binding.cardNotificationBody.visibility == View.VISIBLE
+        )
+        outState.putBoolean(
+            STATE_RULE_MODES_EXPANDED,
+            binding.cardRuleModesBody.visibility == View.VISIBLE
         )
     }
 
@@ -167,5 +179,6 @@ class AnomalyHelpActivity : Activity() {
     private companion object {
         const val STATE_FREEZE_EXPANDED = "freeze_expanded"
         const val STATE_NOTIFICATION_EXPANDED = "notification_expanded"
+        const val STATE_RULE_MODES_EXPANDED = "rule_modes_expanded"
     }
 }

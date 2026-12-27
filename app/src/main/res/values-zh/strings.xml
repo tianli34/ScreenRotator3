@@ -89,6 +89,15 @@
     <string name="anomaly_help_notification_fix">把方向切回「自动」，并关掉悬浮球和通知栏控制条。三样都不需要时，前台服务会自动退出，通知随之消失。只关控制条时通知仍在，是系统的前台服务规则，不是没关干净。</string>
     <string name="anomaly_help_close">知道了</string>
 
+    <!-- 说明 3：按应用规则里「跟随全局」与「跟随系统」的区别 -->
+    <string name="anomaly_help_rule_modes_tag">用法说明</string>
+    <string name="anomaly_help_rule_modes_title">「跟随全局」与「跟随系统」的区别</string>
+    <string name="anomaly_help_rule_global_label">跟随全局</string>
+    <string name="anomaly_help_rule_global_desc">这个应用不单独设规则，跟着本应用的全局设置走：主界面选的方向，以及充电时、耳机时的自动触发条件。全局锁着竖屏，它也跟着竖屏；从配了规则的应用退回来，回到的也是全局方向。</string>
+    <string name="anomaly_help_rule_system_label">跟随系统</string>
+    <string name="anomaly_help_rule_system_desc">进入这个应用时撤掉本应用的所有方向请求，交给 Android 决定：系统自动旋转开关，以及应用自己声明的方向。即使全局锁着某个方向，或充电、耳机触发正在生效，在这个应用里都不生效；离开后恢复。</string>
+    <string name="anomaly_help_rule_modes_note">只有全局本身也是「跟随系统」、且没有触发条件生效时，两者看起来才一样。全局锁了固定方向或开了触发条件后，差别就会出现。</string>
+
     <string name="row_tile_title">快捷设置磁贴</string>
     <string name="row_tile_sub">控制中心添加磁贴，点按弹出五个方向</string>
     <string name="row_tile_action">添加</string>
@@ -130,11 +139,11 @@
     <string name="app_rules_tip">已配置规则的应用会排在最前；退出后自动恢复进入前的方向。实际覆盖效果因系统与厂商定制而异。</string>
     <string name="app_rules_empty">未找到匹配的应用</string>
     <string name="app_rules_empty_configured">还没有配置任何应用规则</string>
-    <string name="app_rules_badge_none">默认</string>
+    <string name="app_rules_badge_none">跟随全局</string>
     <string name="app_rules_picker_subtitle">选择打开该应用时要应用的屏幕方向</string>
     <string name="app_rules_desktop_label">桌面</string>
     <string name="app_rules_picker_subtitle_desktop">选择回到桌面时要应用的屏幕方向</string>
-    <string name="app_rules_mode_none">不控制（保持当前）</string>
+    <string name="app_rules_mode_none">跟随全局</string>
 
     <!-- 磁贴点击后弹出的悬浮选择窗 -->
     <string name="tile_menu_row_selected">%1$s，当前选中</string>

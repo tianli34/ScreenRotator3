@@ -89,6 +89,15 @@
     <string name="anomaly_help_notification_fix">Switch the orientation back to Auto, and turn off the floating ball and the notification bar controls. When none of the three is needed, the foreground service exits and the notification disappears. The notification staying while only the controls are off is Android\'s foreground service rule, not a leftover setting.</string>
     <string name="anomaly_help_close">Got it</string>
 
+    <!-- Note 3: difference between "Follow global" and "Follow system" in per-app rules -->
+    <string name="anomaly_help_rule_modes_tag">How it works</string>
+    <string name="anomaly_help_rule_modes_title">\"Follow global\" vs. \"Follow system\"</string>
+    <string name="anomaly_help_rule_global_label">Follow global</string>
+    <string name="anomaly_help_rule_global_desc">This app has no rule of its own and follows the global setting of this app: the direction chosen on the main screen, plus the charging and headset triggers. If the global direction is locked to portrait, this app follows portrait too; leaving a ruled app returns to the global direction as well.</string>
+    <string name="anomaly_help_rule_system_label">Follow system</string>
+    <string name="anomaly_help_rule_system_desc">Entering this app withdraws every orientation request from this app and leaves the decision to Android: the system auto-rotate switch and the orientation declared by the app itself. Even if a global direction is locked or a charging / headset trigger is active, neither applies inside this app; both come back when you leave.</string>
+    <string name="anomaly_help_rule_modes_note">The two look the same only when the global setting is also \"Follow system\" and no trigger is active. Once a fixed global direction is locked or a trigger is on, they behave differently.</string>
+
     <string name="row_tile_title">Quick Settings tile</string>
     <string name="row_tile_sub">Add the tile in Control Center to pick a direction</string>
     <string name="row_tile_action">Add</string>
@@ -130,11 +139,11 @@
     <string name="app_rules_tip">Configured apps are listed first. Orientation restores automatically when leaving a configured app. Effect varies by system ROM.</string>
     <string name="app_rules_empty">No matching apps</string>
     <string name="app_rules_empty_configured">No app rules configured yet</string>
-    <string name="app_rules_badge_none">Default</string>
+    <string name="app_rules_badge_none">Follow global</string>
     <string name="app_rules_picker_subtitle">Choose an orientation when this app opens</string>
     <string name="app_rules_desktop_label">Home screen</string>
     <string name="app_rules_picker_subtitle_desktop">Choose an orientation to apply on the home screen</string>
-    <string name="app_rules_mode_none">No rule (keep current)</string>
+    <string name="app_rules_mode_none">Follow global</string>
 
     <!-- The floating picker opened by the tile -->
     <string name="tile_menu_row_selected">%1$s, selected</string>

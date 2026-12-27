@@ -98,6 +98,20 @@
     <string name="anomaly_help_rule_system_desc">Entering this app withdraws every orientation request from this app and leaves the decision to Android: the system auto-rotate switch and the orientation declared by the app itself. Even if a global direction is locked or a charging / headset trigger is active, neither applies inside this app; both come back when you leave.</string>
     <string name="anomaly_help_rule_modes_note">The two look the same only when the global setting is also \"Follow system\" and no trigger is active. Once a fixed global direction is locked or a trigger is on, they behave differently.</string>
 
+    <!-- Note 4: precedence when several rules are active at once -->
+    <string name="anomaly_help_rule_priority_tag">Rule order</string>
+    <string name="anomaly_help_rule_priority_title">Rule precedence</string>
+    <string name="anomaly_help_rule_priority_intro">When several settings affect orientation at once, the final direction follows this order, highest first:</string>
+    <string name="anomaly_help_rule_priority_manual_label">1. Manual choice</string>
+    <string name="anomaly_help_rule_priority_manual_desc">A direction picked by hand from the main screen, floating ball, notification bar, tile, or shortcut; it also becomes the new global direction. If you pick one while a per-app rule or trigger is active, that choice wins for this stay in the app or this trigger session; after you leave the app or the trigger ends, the layers below take over again. Picking a direction on the main screen ends the current per-app rule takeover, and rules apply normally the next time you enter a ruled app.</string>
+    <string name="anomaly_help_rule_priority_app_label">2. Per-app rule</string>
+    <string name="anomaly_help_rule_priority_app_desc">If the current app has a rule, it beats auto triggers and the global direction: even while charging or headset triggers are active, entering a ruled app follows that app\'s rule. If the rule is \"Follow system\", entering the app withdraws all orientation requests from this app and leaves it to Android; leaving restores them. No rule configured (list badge \"Follow global\") is not this layer; check the next one.</string>
+    <string name="anomaly_help_rule_priority_trigger_label">3. Auto trigger</string>
+    <string name="anomaly_help_rule_priority_trigger_desc">When an enabled \"When charging\" or \"Headset plugged in\" condition is active, its target direction applies. If both are active, charging wins. A manual change during a trigger is kept for that session; once the condition ends, the next session takes over again.</string>
+    <string name="anomaly_help_rule_priority_global_label">4. Global direction</string>
+    <string name="anomaly_help_rule_priority_global_desc">When none of the above applies, the global direction is used: a direction picked by hand from any entry updates it and is shown on the main screen; if never picked, it is \"Follow system\" (left to Android).</string>
+    <string name="anomaly_help_rule_priority_note">While globally paused, none of these layers apply and orientation returns to the system; on resume or a new manual pick, the app recalculates from the current foreground app and the latest rules.</string>
+
     <string name="row_tile_title">Quick Settings tile</string>
     <string name="row_tile_sub">Add the tile in Control Center to pick a direction</string>
     <string name="row_tile_action">Add</string>

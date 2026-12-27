@@ -98,6 +98,20 @@
     <string name="anomaly_help_rule_system_desc">进入这个应用时撤掉本应用的所有方向请求，交给 Android 决定：系统自动旋转开关，以及应用自己声明的方向。即使全局锁着某个方向，或充电、耳机触发正在生效，在这个应用里都不生效；离开后恢复。</string>
     <string name="anomaly_help_rule_modes_note">只有全局本身也是「跟随系统」、且没有触发条件生效时，两者看起来才一样。全局锁了固定方向或开了触发条件后，差别就会出现。</string>
 
+    <!-- 说明 4：多个规则同时生效时的优先级 -->
+    <string name="anomaly_help_rule_priority_tag">规则说明</string>
+    <string name="anomaly_help_rule_priority_title">规则优先级</string>
+    <string name="anomaly_help_rule_priority_intro">多个设置同时影响方向时，按下面的顺序决定最终方向，越靠前越优先。</string>
+    <string name="anomaly_help_rule_priority_manual_label">1. 手动选择</string>
+    <string name="anomaly_help_rule_priority_manual_desc">在主界面、悬浮球、通知栏控制条、磁贴或快捷方式手动选的方向，同时会成为新的全局方向。规则或触发条件生效期间手动选择，本次停留（该应用内）或本次触发期间以手动为准；离开该应用或条件解除后，重新由下面的规则接管。在主界面选方向会退出当前的应用规则接管，下次进入规则应用时规则照常生效。</string>
+    <string name="anomaly_help_rule_priority_app_label">2. 按应用规则</string>
+    <string name="anomaly_help_rule_priority_app_desc">当前应用配置了规则时，优先于自动触发与全局方向：即使充电或耳机触发正在生效，进入规则应用仍按该应用的规则；规则为「跟随系统」时，进入即撤掉本应用的所有方向请求交给 Android，离开后恢复。未配置规则（列表徽标为「跟随全局」）不算这一层，继续看下一层。</string>
+    <string name="anomaly_help_rule_priority_trigger_label">3. 自动触发</string>
+    <string name="anomaly_help_rule_priority_trigger_desc">已开启的「充电时」或「耳机时」条件成立时，采用对应目标方向。两个条件同时成立时「充电时」优先。条件成立期间手动改过方向，本次条件不再抢回，解除后下次成立重新接管。</string>
+    <string name="anomaly_help_rule_priority_global_label">4. 全局方向</string>
+    <string name="anomaly_help_rule_priority_global_desc">以上都没有生效时，采用全局方向：任何入口手动选方向都会更新全局方向并在主界面显示；从没手动选过时为「跟随系统」，交给 Android 决定。</string>
+    <string name="anomaly_help_rule_priority_note">全局暂停期间以上各层都不生效，方向交还系统；恢复或重新选择方向时，按当时的前台应用与最新规则重新计算。</string>
+
     <string name="row_tile_title">快捷设置磁贴</string>
     <string name="row_tile_sub">控制中心添加磁贴，点按弹出五个方向</string>
     <string name="row_tile_action">添加</string>

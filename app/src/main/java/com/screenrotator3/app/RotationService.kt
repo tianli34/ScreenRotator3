@@ -143,7 +143,7 @@ class RotationService : Service() {
             },
             onDismiss = { onBallDismissed() }
         )
-        appMonitor = ForegroundAppMonitor(this) { pkg -> onForegroundAppChanged(pkg) }
+        appMonitor = ForegroundAppMonitor(this) { pkg, fromSelf -> onForegroundAppChanged(pkg, fromSelf) }
         // 恢复可能因进程重建残留的规则接管上下文，确保退出规则应用后仍能回到原来的方向
         activeRulePackage = AppRulePrefs.loadActiveRulePackage(this)
         baselineMode = AppRulePrefs.loadBaselineMode(this)
@@ -402,9 +402,23 @@ class RotationService : Service() {
         applyState(mode, seq = seq, fromRule = false)
     }
 
-    /** 监听到前台应用切换：匹配用户预设的规则，或退出规则应用后按统一解析结果恢复。 */
-    private fun onForegroundAppChanged(pkg: String) {
+    /**
+     * 监听到前台应用切换：匹配用户预设的规则，或退出规则应用后按统一解析结果恢复。
+     *
+     * [fromSelf] 表示这次切换是「刚离开本应用回到该应用」（见 [ForegroundAppMonitor]）。
+     * 此时清掉上一次停留的手动覆盖标记：给规则应用（含桌面）手选过方向后进入本应用再返回，
+     * 视为新的一次停留，规则应重新接管；否则手选过方向的那一整个停留期（且跨本应用中转）
+     * 都会跳过规则，表现为「从本应用回桌面时桌面规则时灵时不灵」。
+     */
+    private fun onForegroundAppChanged(pkg: String, fromSelf: Boolean) {
         lastForegroundPackage = pkg
+        if (fromSelf) manualOverridePackage = null
+        Log.d(
+            TAG,
+            "onForeground pkg=$pkg fromSelf=$fromSelf rulesEnabled=$appRulesEnabled paused=$paused " +
+                "manual=$manualOverridePackage activeRule=$activeRulePackage current=$currentMode " +
+                "target=${resolveTargetMode()}"
+        )
         if (!appRulesEnabled) return
         if (!Settings.canDrawOverlays(this)) return
 
@@ -423,6 +437,7 @@ class RotationService : Service() {
         if (target != currentMode) {
             val seq = ModeOrder.issue(this)
             if (ModeOrder.accept(seq)) {
+                Log.d(TAG, "onForeground apply $target (from $currentMode) for $pkg")
                 applyState(target, seq = seq, fromRule = true)
             }
         }

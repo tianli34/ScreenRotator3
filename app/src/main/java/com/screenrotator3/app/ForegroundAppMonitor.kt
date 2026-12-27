@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
+import android.util.Log
 import android.view.inputmethod.InputMethodManager
 import androidx.core.content.ContextCompat
 
@@ -27,7 +28,7 @@ import androidx.core.content.ContextCompat
  */
 class ForegroundAppMonitor(
     context: Context,
-    private val onAppChanged: (String) -> Unit
+    private val onAppChanged: (String, Boolean) -> Unit
 ) {
     private val appContext = context.applicationContext
     private val usageStatsManager = appContext.getSystemService(UsageStatsManager::class.java)
@@ -134,6 +135,7 @@ class ForegroundAppMonitor(
     /** 重置最近一次上报的包名，使下一次规则刷新能重新评估当前前台应用。 */
     fun reevaluateNow() {
         if (!running) return
+        Log.d(TAG, "reevaluateNow reset tracker")
         lastReportedPackage = null
         selfInForeground = false
         returnedFromSelf = false
@@ -200,6 +202,9 @@ class ForegroundAppMonitor(
         // 没有出现有效的新前台应用时保留上一次包名，绝不误判为退出规则应用
         val candidate = tracker.activePackage
         if (candidate == null) {
+            if (returnedFromSelf) {
+                Log.d(TAG, "poll drop returnedFromSelf: candidate=null")
+            }
             returnedFromSelf = false
             return
         }
@@ -208,8 +213,16 @@ class ForegroundAppMonitor(
         val mustReevaluate = returnedFromSelf
         returnedFromSelf = false
         if (candidate == lastReportedPackage && !mustReevaluate) return
+        Log.d(
+            TAG,
+            "poll report candidate=$candidate last=$lastReportedPackage mustReevaluate=$mustReevaluate " +
+                "self=$selfInForeground pending=${tracker.pendingDebug()}"
+        )
         lastReportedPackage = candidate
-        onAppChanged(candidate)
+        // mustReevaluate 即「刚离开本应用回到该应用」：带出去供服务清掉上一次停留的手动覆盖，
+        // 否则在那个应用（含桌面）里用通知栏/悬浮球/磁贴手选过方向后，经本应用中转再回来
+        // 桌面规则会被当成「仍在手动覆盖停留期」而被跳过
+        onAppChanged(candidate, mustReevaluate)
     }
 
     private fun processEvent(
@@ -223,19 +236,38 @@ class ForegroundAppMonitor(
             UsageEvents.Event.ACTIVITY_RESUMED -> {
                 // 本应用不参与前台判定，但要记住「用户正在本应用里」，供回到原应用时强制复评
                 if (pkg == appContext.packageName) {
-                    if (trackSelfReturn) selfInForeground = true
+                    if (trackSelfReturn && !selfInForeground) {
+                        selfInForeground = true
+                        Log.d(TAG, "SELF RESUMED $cls -> selfInForeground=true")
+                    }
                     return
                 }
                 if (shouldIgnore(pkg, cls)) return
-                if (trackSelfReturn && selfInForeground) {
+                val fromSelf = trackSelfReturn && selfInForeground
+                if (fromSelf) {
                     selfInForeground = false
                     returnedFromSelf = true
                 }
+                Log.d(
+                    TAG,
+                    "RESUMED $pkg/$cls home=${isHomeActivity(pkg, cls)} self=$selfInForeground " +
+                        "fromSelf=$fromSelf active=${target.activePackage} left=${target.activeLeftDebug()} " +
+                        "pending=${target.pendingDebug()}"
+                )
                 target.onResumed(pkg, cls, isHomeActivity(pkg, cls))
             }
             UsageEvents.Event.ACTIVITY_PAUSED,
             UsageEvents.Event.ACTIVITY_STOPPED -> {
+                val pendingBefore = target.pendingDebug()
+                val activeBefore = target.activePackage
                 target.onPausedOrStopped(pkg, cls)
+                if (pendingBefore != target.pendingDebug() || activeBefore != target.activePackage) {
+                    Log.d(
+                        TAG,
+                        "PAUSED/STOPPED $pkg/$cls active=${target.activePackage} " +
+                            "left=${target.activeLeftDebug()} pending=${target.pendingDebug()}"
+                    )
+                }
             }
         }
     }
@@ -335,6 +367,10 @@ class ForegroundAppMonitor(
             pendingHomeClassName = null
         }
 
+        fun activeLeftDebug(): Boolean = activeLeft
+
+        fun pendingDebug(): String? = pendingHomePackage
+
         fun onResumed(pkg: String, cls: String?, isHome: Boolean) {
             if (pkg == activePackage) {
                 activeClassName = cls
@@ -381,6 +417,8 @@ class ForegroundAppMonitor(
     }
 
     private companion object {
+        const val TAG = "FgMonitor"
+
         /** 轮询间隔（毫秒）。 */
         const val POLL_INTERVAL_MS = 650L
 

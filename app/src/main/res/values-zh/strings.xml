@@ -159,6 +159,8 @@
     <string name="app_rules_picker_subtitle_desktop">选择回到桌面时要应用的屏幕方向</string>
     <string name="app_rules_remove_rule">移除规则</string>
     <string name="app_rules_mode_follow_previous">跟随上个应用</string>
+    <string name="app_rules_mode_follow_previous_desc">切换最近任务或回到桌面可保持方向，\n避免旋转</string>
+    <string name="app_rules_mode_follow_previous_a11y">%1$s，%2$s</string>
 
     <!-- 磁贴点击后弹出的悬浮选择窗 -->
     <string name="tile_menu_row_selected">%1$s，当前选中</string>

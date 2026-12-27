@@ -33,6 +33,7 @@ class ModeMenuRow @JvmOverloads constructor(
     private val glyph: RotationGlyphView
     private val followIcon: ImageView
     private val titleView: TextView
+    private val subtitleView: TextView
     private val checkView: ImageView
     private val tileDrawable = GradientDrawable()
 
@@ -59,6 +60,7 @@ class ModeMenuRow @JvmOverloads constructor(
         glyph = findViewById(R.id.glyph)
         followIcon = findViewById(R.id.ivFollowPrevious)
         titleView = findViewById(R.id.title)
+        subtitleView = findViewById(R.id.subtitle)
         checkView = findViewById(R.id.check)
 
         tileDrawable.shape = GradientDrawable.RECTANGLE
@@ -97,7 +99,7 @@ class ModeMenuRow @JvmOverloads constructor(
         glyph.anchorColor = if (active) cOnAccent else cAccent
     }
 
-    /** 绑定桌面专属的「跟随上个应用」行：图标换成进入手机的箭头，其余选中态与方向行一致。 */
+    /** 绑定桌面专属的「跟随上个应用」行：图标换成进入手机的箭头，并附一行说明文案。 */
     fun bindFollowPrevious(active: Boolean) {
         glyph.visibility = View.GONE
         followIcon.visibility = View.VISIBLE
@@ -105,11 +107,26 @@ class ModeMenuRow @JvmOverloads constructor(
         val label = context.getString(R.string.app_rules_mode_follow_previous)
         applySelection(active, label)
         followIcon.imageTintList = ColorStateList.valueOf(if (active) cOnAccent else cTextSecondary)
+
+        val desc = context.getString(R.string.app_rules_mode_follow_previous_desc)
+        subtitleView.text = desc
+        subtitleView.visibility = View.VISIBLE
+        val full = context.getString(
+            R.string.app_rules_mode_follow_previous_a11y,
+            label,
+            desc.replace("\n", "")
+        )
+        contentDescription = if (active) {
+            context.getString(R.string.tile_menu_row_selected, full)
+        } else {
+            full
+        }
     }
 
     private fun applySelection(active: Boolean, label: String) {
         this.isSelected = active
         titleView.text = label
+        subtitleView.visibility = View.GONE
         contentDescription = if (active) {
             context.getString(R.string.tile_menu_row_selected, label)
         } else {

@@ -143,7 +143,7 @@
     <string name="app_rules_picker_subtitle">Choose an orientation when this app opens</string>
     <string name="app_rules_desktop_label">Home screen</string>
     <string name="app_rules_picker_subtitle_desktop">Choose an orientation to apply on the home screen</string>
-    <string name="app_rules_mode_none">Follow global</string>
+    <string name="app_rules_remove_rule">Remove rule</string>
 
     <!-- The floating picker opened by the tile -->
     <string name="tile_menu_row_selected">%1$s, selected</string>

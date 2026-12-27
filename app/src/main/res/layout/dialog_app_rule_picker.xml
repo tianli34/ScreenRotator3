@@ -46,40 +46,8 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- 跟随全局（不单独设规则，按全局方向与触发条件走） -->
-            <LinearLayout
-                android:id="@+id/rowNone"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="?android:attr/selectableItemBackground"
-                android:gravity="center_vertical"
-                android:minHeight="48dp"
-                android:orientation="horizontal"
-                android:paddingStart="10dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="10dp"
-                android:paddingBottom="8dp">
-
-                <TextView
-                    android:id="@+id/tvNoneTitle"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:fontFamily="sans-serif-medium"
-                    android:text="@string/app_rules_mode_none"
-                    android:textColor="@color/text_primary"
-                    android:textSize="14sp" />
-
-                <ImageView
-                    android:id="@+id/ivNoneCheck"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_check_circle"
-                    android:tint="@color/accent"
-                    android:visibility="gone" />
-            </LinearLayout>
-
+            <!-- 方向选项只有五种；「没有单独规则」不作为一个方向选项出现（等价于未配置），
+                 已有规则时改由下方「移除规则」动作撤销 -->
             <com.screenrotator3.app.ModeMenuRow
                 android:id="@+id/rowPortrait"
                 android:layout_width="match_parent"
@@ -109,6 +77,15 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp" />
+
+            <!-- 仅当前应用已有规则时显示：移除后即回到未配置（跟随全局），不是第六个方向 -->
+            <TextView
+                android:id="@+id/btnRemoveRule"
+                style="@style/Widget.ScreenRotator.TextButton"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:text="@string/app_rules_remove_rule"
+                android:visibility="gone" />
         </LinearLayout>
     </ScrollView>
 

@@ -44,7 +44,9 @@ import java.util.concurrent.Executors
  * - 列表展示所有可从桌面启动的应用（排除本应用自身），已配置规则的应用自动置顶；
  * - 列表顶部固定一条「桌面」规则对象：默认桌面的 HOME 包名通常不在 LAUNCHER 查询结果里，
  *   单列出来才能给桌面单独指定方向（运行时按桌面包名命中规则，无需特殊处理）；
- * - 点按任意应用弹出方向选择窗：可设为竖屏 / 横屏 / 反向竖屏 / 反向横屏 / 跟随系统，或取消控制。
+ * - 点按任意应用弹出方向选择窗：可设为竖屏 / 横屏 / 反向竖屏 / 反向横屏 / 跟随系统；
+ *   窗口里只有这五个方向选项——「跟随全局」等于未配置，不作为选项出现，
+ *   已配置的应用在选项下方多一个「移除规则」动作（清掉即回到未配置）。
  */
 class AppRulesActivity : Activity() {
 
@@ -376,11 +378,9 @@ class AppRulesActivity : Activity() {
             if (entry.isHome) R.string.app_rules_picker_subtitle_desktop
             else R.string.app_rules_picker_subtitle
         )
-        b.ivNoneCheck.visibility = if (currentRule == null) View.VISIBLE else View.GONE
-        b.tvNoneTitle.setTextColor(
-            getColor(if (currentRule == null) R.color.accent else R.color.text_primary)
-        )
-        b.rowNone.setOnClickListener {
+        // 「未配置」本来就没有规则，不出现在方向选项里；已有规则时单独给一个移除动作
+        b.btnRemoveRule.visibility = if (currentRule == null) View.GONE else View.VISIBLE
+        b.btnRemoveRule.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
             saveRule(entry.packageName, null)
             dialog.dismiss()

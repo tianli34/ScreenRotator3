@@ -143,7 +143,7 @@
     <string name="app_rules_picker_subtitle">选择打开该应用时要应用的屏幕方向</string>
     <string name="app_rules_desktop_label">桌面</string>
     <string name="app_rules_picker_subtitle_desktop">选择回到桌面时要应用的屏幕方向</string>
-    <string name="app_rules_mode_none">跟随全局</string>
+    <string name="app_rules_remove_rule">移除规则</string>
 
     <!-- 磁贴点击后弹出的悬浮选择窗 -->
     <string name="tile_menu_row_selected">%1$s，当前选中</string>

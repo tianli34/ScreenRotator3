@@ -31,6 +31,7 @@ class ModeMenuRow @JvmOverloads constructor(
 
     private val iconTile: FrameLayout
     private val glyph: RotationGlyphView
+    private val followIcon: ImageView
     private val titleView: TextView
     private val checkView: ImageView
     private val tileDrawable = GradientDrawable()
@@ -56,6 +57,7 @@ class ModeMenuRow @JvmOverloads constructor(
 
         iconTile = findViewById(R.id.iconTile)
         glyph = findViewById(R.id.glyph)
+        followIcon = findViewById(R.id.ivFollowPrevious)
         titleView = findViewById(R.id.title)
         checkView = findViewById(R.id.check)
 
@@ -82,25 +84,39 @@ class ModeMenuRow @JvmOverloads constructor(
         iconTile.layoutParams = tileParams
     }
 
-    /** 绑定方向与选中态；[active] 表示这一行就是 [RotationPrefs] 里记着的那一次选择。 */
+    /** 绑定方向与选中态；[active] 表示这一行就是当前规则选中的目标。 */
     fun bind(mode: RotationMode, active: Boolean) {
         this.mode = mode
-        this.isSelected = active
-
+        glyph.visibility = View.VISIBLE
+        followIcon.visibility = View.GONE
         glyph.mode = mode
-        titleView.text = context.getString(mode.labelRes)
 
         val label = context.getString(mode.labelRes)
+        applySelection(active, label)
+        glyph.outlineColor = if (active) cOnAccent else cTextSecondary
+        glyph.anchorColor = if (active) cOnAccent else cAccent
+    }
+
+    /** 绑定桌面专属的「跟随上个应用」行：图标换成进入手机的箭头，其余选中态与方向行一致。 */
+    fun bindFollowPrevious(active: Boolean) {
+        glyph.visibility = View.GONE
+        followIcon.visibility = View.VISIBLE
+
+        val label = context.getString(R.string.app_rules_mode_follow_previous)
+        applySelection(active, label)
+        followIcon.imageTintList = ColorStateList.valueOf(if (active) cOnAccent else cTextSecondary)
+    }
+
+    private fun applySelection(active: Boolean, label: String) {
+        this.isSelected = active
+        titleView.text = label
         contentDescription = if (active) {
             context.getString(R.string.tile_menu_row_selected, label)
         } else {
             label
         }
-
         background = rowBackground(active)
         tileDrawable.setColor(if (active) cAccent else cAccentSoft)
-        glyph.outlineColor = if (active) cOnAccent else cTextSecondary
-        glyph.anchorColor = if (active) cOnAccent else cAccent
         titleView.setTextColor(if (active) cAccent else cTextPrimary)
         checkView.visibility = if (active) View.VISIBLE else View.GONE
     }

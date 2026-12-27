@@ -68,6 +68,12 @@ class RotationService : Service() {
     /** 进入规则应用前保存的原始方向；退出规则应用后恢复到该方向。 */
     private var baselineMode: RotationMode = RotationMode.AUTO
 
+    /**
+     * 桌面规则为「跟随上个应用」时定下的方向：进入桌面那一刻上一个应用生效的方向。
+     * 停留桌面期间固定沿用；没有记录时退回全局基线。
+     */
+    private var followPreviousMode: RotationMode? = null
+
     /** 用户在某个规则应用内手动改过方向后记录该包名，停留期间不抢回控制权。 */
     private var manualOverridePackage: String? = null
 
@@ -147,6 +153,7 @@ class RotationService : Service() {
         // 恢复可能因进程重建残留的规则接管上下文，确保退出规则应用后仍能回到原来的方向
         activeRulePackage = AppRulePrefs.loadActiveRulePackage(this)
         baselineMode = AppRulePrefs.loadBaselineMode(this)
+        followPreviousMode = AppRulePrefs.loadFollowPreviousMode(this)
         // 恢复条件接管上下文：基线、仍生效的条件与手动覆盖标记，避免条件方向被误当成全局方向
         activeTriggers = AutoTriggerPrefs.loadActiveConditions(this)
         triggerBaseline = AutoTriggerPrefs.loadBaseline(this)
@@ -479,7 +486,15 @@ class RotationService : Service() {
                 baselineMode = globalBaseline
             }
             activeRulePackage = pkg
-            AppRulePrefs.saveTakeoverState(this, activeRulePackage, baselineMode)
+            // 「跟随上个应用」在进入那一刻取当前生效方向（上一个应用把屏幕锁到哪就停在哪），
+            // 停留期间固定沿用；普通规则不保留该值。
+            followPreviousMode = if (rule == AppRule.FollowPrevious) currentMode else null
+            AppRulePrefs.saveTakeoverState(
+                this,
+                activeRulePackage,
+                baselineMode,
+                followPreviousMode
+            )
         } else if (activeRulePackage != null) {
             clearRuleTakeover()
         }
@@ -508,8 +523,12 @@ class RotationService : Service() {
         if (appRulesEnabled && manualOverridePackage != null) return globalBaseline
         val activePkg = activeRulePackage
         if (activePkg != null && activePkg != manualOverridePackage) {
-            val rule = AppRulePrefs.getRule(this, activePkg)
-            if (rule != null) return rule
+            when (val rule = AppRulePrefs.getRule(this, activePkg)) {
+                is AppRule.Fixed -> return rule.mode
+                // 桌面跟随上个应用：沿用进入桌面时定下的方向；没有记录（如冷启动找不到上一个应用）退回全局基线
+                AppRule.FollowPrevious -> return followPreviousMode ?: globalBaseline
+                null -> Unit
+            }
         }
         if (activeTriggers.isNotEmpty() && !triggerManualOverride) {
             return triggerTargetMode()
@@ -530,6 +549,7 @@ class RotationService : Service() {
     private fun clearRuleTakeover() {
         activeRulePackage = null
         baselineMode = RotationMode.AUTO
+        followPreviousMode = null
         manualOverridePackage = null
         AppRulePrefs.clearTakeoverState(this)
     }
@@ -718,6 +738,7 @@ class RotationService : Service() {
                 if (activePkg != null) {
                     manualOverridePackage = if (suppressCurrentRule) activePkg else null
                     activeRulePackage = null
+                    followPreviousMode = null
                     AppRulePrefs.clearTakeoverState(this)
                 } else if (!suppressCurrentRule) {
                     manualOverridePackage = null

@@ -14,6 +14,17 @@
             android:layout_height="26dp"
             android:layout_gravity="center"
             android:importantForAccessibility="no" />
+
+        <!-- 仅「跟随上个应用」行使用（桌面规则独有），与方向图标二选一显示 -->
+        <ImageView
+            android:id="@+id/ivFollowPrevious"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_follow_previous"
+            android:visibility="gone" />
     </FrameLayout>
 
     <LinearLayout

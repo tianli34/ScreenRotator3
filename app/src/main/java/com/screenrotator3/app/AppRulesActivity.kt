@@ -45,7 +45,8 @@ import java.util.concurrent.Executors
  * - 列表顶部固定一条「桌面」规则对象：默认桌面的 HOME 包名通常不在 LAUNCHER 查询结果里，
  *   单列出来才能给桌面单独指定方向（运行时按桌面包名命中规则，无需特殊处理）；
  * - 点按任意应用弹出方向选择窗：可设为竖屏 / 横屏 / 反向竖屏 / 反向横屏 / 跟随系统；
- *   窗口里只有这五个方向选项——「跟随全局」等于未配置，不作为选项出现，
+ *   桌面条目额外多一个「跟随上个应用」：回到桌面时保持离开前那个应用生效的方向；
+ *   窗口里只有方向选项——「跟随全局」等于未配置，不作为选项出现，
  *   已配置的应用在选项下方多一个「移除规则」动作（清掉即回到未配置）。
  */
 class AppRulesActivity : Activity() {
@@ -57,7 +58,7 @@ class AppRulesActivity : Activity() {
 
     private var allApps: List<AppEntry> = emptyList()
     private var visibleApps: List<AppEntry> = emptyList()
-    private var rules: MutableMap<String, RotationMode> = LinkedHashMap()
+    private var rules: MutableMap<String, AppRule> = LinkedHashMap()
     private var filterConfiguredOnly = false
     private var searchQuery = ""
     private var pickerDialog: Dialog? = null
@@ -395,10 +396,22 @@ class AppRulesActivity : Activity() {
         )
         rows.forEach { (row, mode) ->
             row.useCompact(compact)
-            row.bind(mode, currentRule == mode)
+            row.bind(mode, currentRule == AppRule.Fixed(mode))
             row.setOnClickListener {
                 it.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-                saveRule(entry.packageName, mode)
+                saveRule(entry.packageName, AppRule.Fixed(mode))
+                dialog.dismiss()
+            }
+        }
+
+        // 只有桌面条目提供「跟随上个应用」：回到桌面时沿用离开前那个应用生效的方向
+        b.rowFollowPrevious.visibility = if (entry.isHome) View.VISIBLE else View.GONE
+        if (entry.isHome) {
+            b.rowFollowPrevious.useCompact(compact)
+            b.rowFollowPrevious.bindFollowPrevious(currentRule == AppRule.FollowPrevious)
+            b.rowFollowPrevious.setOnClickListener {
+                it.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                saveRule(entry.packageName, AppRule.FollowPrevious)
                 dialog.dismiss()
             }
         }
@@ -427,12 +440,12 @@ class AppRulesActivity : Activity() {
         }
     }
 
-    private fun saveRule(pkg: String, mode: RotationMode?) {
-        AppRulePrefs.setRule(this, pkg, mode)
-        if (mode == null) {
+    private fun saveRule(pkg: String, rule: AppRule?) {
+        AppRulePrefs.setRule(this, pkg, rule)
+        if (rule == null) {
             rules.remove(pkg)
         } else {
-            rules[pkg] = mode
+            rules[pkg] = rule
         }
         // 立刻通知服务同步正在接管的规则（如当前改的正好是正在使用的应用）
         RotationService.notifyRulesChanged(this)
@@ -509,7 +522,12 @@ class AppRulesActivity : Activity() {
 
             val rule = rules[entry.packageName]
             if (rule != null) {
-                holder.badge.text = getString(rule.labelRes)
+                holder.badge.text = getString(
+                    when (rule) {
+                        is AppRule.Fixed -> rule.mode.labelRes
+                        AppRule.FollowPrevious -> R.string.app_rules_mode_follow_previous
+                    }
+                )
                 holder.badge.setTextColor(getColor(R.color.accent))
                 holder.badge.background = getDrawable(R.drawable.bg_pill_soft_accent)
             } else {

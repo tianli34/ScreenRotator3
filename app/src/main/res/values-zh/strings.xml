@@ -145,7 +145,7 @@
     <string name="app_rules_usage_perm_title">缺少「使用情况访问权限」</string>
     <string name="app_rules_usage_perm_desc">仅在本地识别当前前台应用，用于匹配方向规则</string>
     <string name="app_rules_toast_need_usage">请先授予「使用情况访问权限」</string>
-    <string name="app_rules_search_hint">搜索应用名称或包名</string>
+    <string name="app_rules_search_hint">搜索应用名称</string>
     <string name="app_rules_clear_search">清除搜索</string>
     <string name="app_rules_filter_all">全部</string>
     <string name="app_rules_filter_configured">已配置</string>

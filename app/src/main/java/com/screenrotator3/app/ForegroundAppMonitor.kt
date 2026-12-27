@@ -20,6 +20,9 @@ import androidx.core.content.ContextCompat
  * - 轮询间隔 650ms，只在亮屏期间运行，息屏时自动暂停以节省电量；
  * - 使用 `ACTIVITY_RESUMED` 增量查询（本项目 minSdk=31），没有新事件时保持上次包名，不误恢复方向；
  * - 过滤输入法、系统界面（通知栏/音量条/锁屏）、权限弹窗以及本应用的透明中转页，减少误判；
+ * - 对桌面（HOME）应用的 `ACTIVITY_RESUMED` 做二次确认：全面屏手势上滑悬停或取消时，
+ *   系统（如 HyperOS / Quickstep）会在当前应用未暂停、未停止的情况下提前发送桌面 RESUMED；
+ *   只有当前应用真正发出 `ACTIVITY_PAUSED` / `ACTIVITY_STOPPED` 后，才确认已离开当前应用；
  * - 同一包名重复触发（如屏幕旋转导致 Activity 重建）自动去重，避免反复翻转。
  */
 class ForegroundAppMonitor(
@@ -30,13 +33,16 @@ class ForegroundAppMonitor(
     private val usageStatsManager = appContext.getSystemService(UsageStatsManager::class.java)
     private val powerManager = appContext.getSystemService(PowerManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
+    private val tracker = ForegroundAppTracker()
 
     private var running = false
     private var receiverRegistered = false
     private var lastQueryTime = 0L
     private var lastReportedPackage: String? = null
     private var ignoredPackages: Set<String> = emptySet()
-    private var lastImeRefreshAt = 0L
+    private var homeComponents: Set<String> = emptySet()
+    private var homePackages: Set<String> = emptySet()
+    private var lastEnvRefreshAt = 0L
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -74,7 +80,8 @@ class ForegroundAppMonitor(
         running = true
         lastQueryTime = System.currentTimeMillis() - INITIAL_LOOKBACK_MS
         lastReportedPackage = null
-        refreshIgnoredPackages(force = true)
+        tracker.reset()
+        refreshEnvironment(force = true)
 
         if (!receiverRegistered) {
             val filter = IntentFilter().apply {
@@ -101,6 +108,7 @@ class ForegroundAppMonitor(
         running = false
         handler.removeCallbacks(pollTask)
         lastReportedPackage = null
+        tracker.reset()
         if (receiverRegistered) {
             runCatching { appContext.unregisterReceiver(screenReceiver) }
             receiverRegistered = false
@@ -111,6 +119,7 @@ class ForegroundAppMonitor(
     fun reevaluateNow() {
         if (!running) return
         lastReportedPackage = null
+        tracker.reset()
         lastQueryTime = (System.currentTimeMillis() - INITIAL_LOOKBACK_MS).coerceAtLeast(0L)
         if (powerManager?.isInteractive == true) {
             pollNow()
@@ -122,29 +131,23 @@ class ForegroundAppMonitor(
      *
      * 用于从暂停恢复时判断当前前台应用该套哪条规则：暂停期间进程可能被杀过，
      * 内存里的 lastReportedPackage 不可靠；查询窗口放宽到数分钟，覆盖用户打开本应用前所在的界面。
+     * 同样使用 [ForegroundAppTracker] 过滤上滑手势触发的临时桌面 RESUMED。
      * 没有可识别的其它应用（例如最近只在用本应用）时返回 null，由调用方按已有接管上下文兜底。
      */
     fun readCurrentPackage(): String? {
         val manager = usageStatsManager ?: return null
         if (!UsageAccessPermissionPage.hasPermission(appContext)) return null
         val now = System.currentTimeMillis()
-        refreshIgnoredPackages(force = false)
+        refreshEnvironment(force = false)
         val events = runCatching { manager.queryEvents(now - READ_LOOKBACK_MS, now) }.getOrNull()
             ?: return null
         val event = UsageEvents.Event()
-        var latestTime = 0L
-        var latestPkg: String? = null
+        val localTracker = ForegroundAppTracker()
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            if (event.eventType != UsageEvents.Event.ACTIVITY_RESUMED) continue
-            val pkg = event.packageName ?: continue
-            if (shouldIgnore(pkg, event.className)) continue
-            if (event.timeStamp >= latestTime) {
-                latestTime = event.timeStamp
-                latestPkg = pkg
-            }
+            processEvent(localTracker, event)
         }
-        return latestPkg
+        return localTracker.activePackage
     }
 
     private fun pollNow() {
@@ -155,23 +158,18 @@ class ForegroundAppMonitor(
         val start = if (lastQueryTime <= 0L) now - INITIAL_LOOKBACK_MS else lastQueryTime
         if (now <= start) return
 
-        refreshIgnoredPackages(force = false)
+        refreshEnvironment(force = false)
 
         val events = runCatching { manager.queryEvents(start, now) }.getOrNull() ?: return
         val event = UsageEvents.Event()
         var latestEventTime = 0L
-        var latestPkg: String? = null
 
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
             if (event.timeStamp > latestEventTime) {
                 latestEventTime = event.timeStamp
             }
-            if (event.eventType != UsageEvents.Event.ACTIVITY_RESUMED) continue
-            val pkg = event.packageName ?: continue
-            val cls = event.className
-            if (shouldIgnore(pkg, cls)) continue
-            latestPkg = pkg
+            processEvent(tracker, event)
         }
 
         // 仅在真正读到事件时推进游标，避免无新事件期间把查询窗口推空或漏掉临界事件
@@ -182,10 +180,30 @@ class ForegroundAppMonitor(
         }
 
         // 没有出现有效的新前台应用时保留上一次包名，绝不误判为退出规则应用
-        val candidate = latestPkg ?: return
+        val candidate = tracker.activePackage ?: return
         if (candidate == lastReportedPackage) return
         lastReportedPackage = candidate
         onAppChanged(candidate)
+    }
+
+    private fun processEvent(target: ForegroundAppTracker, event: UsageEvents.Event) {
+        val pkg = event.packageName ?: return
+        val cls = event.className
+        when (event.eventType) {
+            UsageEvents.Event.ACTIVITY_RESUMED -> {
+                if (shouldIgnore(pkg, cls)) return
+                target.onResumed(pkg, cls, isHomeActivity(pkg, cls))
+            }
+            UsageEvents.Event.ACTIVITY_PAUSED,
+            UsageEvents.Event.ACTIVITY_STOPPED -> {
+                target.onPausedOrStopped(pkg, cls)
+            }
+        }
+    }
+
+    private fun isHomeActivity(packageName: String, className: String?): Boolean {
+        if (className != null && "$packageName/$className" in homeComponents) return true
+        return packageName in homePackages
     }
 
     private fun shouldIgnore(packageName: String, className: String?): Boolean {
@@ -206,10 +224,10 @@ class ForegroundAppMonitor(
         return false
     }
 
-    private fun refreshIgnoredPackages(force: Boolean) {
+    private fun refreshEnvironment(force: Boolean) {
         val now = System.currentTimeMillis()
-        if (!force && now - lastImeRefreshAt < IME_REFRESH_INTERVAL_MS) return
-        lastImeRefreshAt = now
+        if (!force && now - lastEnvRefreshAt < ENV_REFRESH_INTERVAL_MS) return
+        lastEnvRefreshAt = now
 
         val set = HashSet<String>(BASE_IGNORED_PACKAGES)
         // 读取当前默认输入法包名
@@ -226,6 +244,101 @@ class ForegroundAppMonitor(
             }
         }
         ignoredPackages = set
+
+        // 读取所有桌面（HOME）组件与包名，识别全面屏上滑手势期间提前触发的桌面 RESUMED
+        val components = HashSet<String>()
+        val packages = HashSet<String>()
+        runCatching {
+            val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+            val matches = appContext.packageManager.queryIntentActivities(homeIntent, 0)
+            for (info in matches) {
+                val pkg = info.activityInfo?.packageName ?: continue
+                val cls = info.activityInfo?.name ?: continue
+                if (pkg in BASE_IGNORED_PACKAGES) continue
+                components.add("$pkg/$cls")
+                // 排除 FallbackHome（如 com.android.settings/.FallbackHome），避免把系统设置误判为桌面
+                if (!cls.endsWith("FallbackHome")) {
+                    packages.add(pkg)
+                }
+            }
+        }
+        homeComponents = components
+        homePackages = packages
+    }
+
+    /**
+     * 前台应用切换状态机。
+     *
+     * 全面屏手势导航从屏幕底部上滑（悬停预览或滑回取消）时，桌面会在当前应用尚未发出
+     * `ACTIVITY_PAUSED` / `ACTIVITY_STOPPED` 的情况下提前收到 `ACTIVITY_RESUMED`；
+     * 若直接按桌面切换处理，会导致应用方向立刻回弹，且取消手势后应用不再补发 RESUMED，
+     * 方向会一直卡在默认方向。
+     *
+     * 因此当当前应用仍处于活跃态（未收到对应 Activity 的 PAUSED / STOPPED）时，
+     * 桌面 RESUMED 仅记为待确认（[pendingHomePackage]）：
+     * - 若桌面先 PAUSED / STOPPED，视为手势取消，保留当前应用不变；
+     * - 若当前应用真正 PAUSED / STOPPED，再提交切换至桌面；
+     * - 若期间出现其它非桌面应用的 RESUMED，则直接切换到新应用。
+     */
+    private class ForegroundAppTracker {
+        var activePackage: String? = null
+            private set
+        private var activeClassName: String? = null
+        private var activeLeft: Boolean = false
+        private var pendingHomePackage: String? = null
+        private var pendingHomeClassName: String? = null
+
+        fun reset() {
+            activePackage = null
+            activeClassName = null
+            activeLeft = false
+            pendingHomePackage = null
+            pendingHomeClassName = null
+        }
+
+        fun onResumed(pkg: String, cls: String?, isHome: Boolean) {
+            if (pkg == activePackage) {
+                activeClassName = cls
+                activeLeft = false
+                clearPendingHome()
+                return
+            }
+            if (isHome && activePackage != null && !activeLeft) {
+                pendingHomePackage = pkg
+                pendingHomeClassName = cls
+                return
+            }
+            activePackage = pkg
+            activeClassName = cls
+            activeLeft = false
+            clearPendingHome()
+        }
+
+        fun onPausedOrStopped(pkg: String, cls: String?) {
+            val pendingPkg = pendingHomePackage
+            if (pkg == pendingPkg && matchesActivity(cls, pendingHomeClassName)) {
+                clearPendingHome()
+                return
+            }
+            if (pkg == activePackage && matchesActivity(cls, activeClassName)) {
+                if (pendingPkg != null) {
+                    activePackage = pendingPkg
+                    activeClassName = pendingHomeClassName
+                    activeLeft = false
+                    clearPendingHome()
+                } else {
+                    activeLeft = true
+                }
+            }
+        }
+
+        private fun clearPendingHome() {
+            pendingHomePackage = null
+            pendingHomeClassName = null
+        }
+
+        private fun matchesActivity(eventClass: String?, trackedClass: String?): Boolean =
+            trackedClass == null || eventClass == null || eventClass == trackedClass
     }
 
     private companion object {
@@ -241,8 +354,8 @@ class ForegroundAppMonitor(
         /** 从暂停恢复时现查前台应用的回看窗口：要跨过在本应用里停留的那几秒到几分钟。 */
         const val READ_LOOKBACK_MS = 600_000L
 
-        /** 定期刷新输入法列表的间隔。 */
-        const val IME_REFRESH_INTERVAL_MS = 30_000L
+        /** 定期刷新输入法与桌面列表的间隔。 */
+        const val ENV_REFRESH_INTERVAL_MS = 30_000L
 
         /** 常见的系统临时界面与权限弹窗包名。 */
         val BASE_IGNORED_PACKAGES = setOf(

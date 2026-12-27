@@ -8,6 +8,7 @@ object RotationPrefs {
     private const val KEY_MODE = "mode"
     private const val KEY_PAUSED = "paused"
     private const val KEY_SEQ = "seq"
+    private const val KEY_GLOBAL_BASELINE = "global_baseline"
 
     /**
      * 保存方向及写入它的请求序号。
@@ -58,6 +59,27 @@ object RotationPrefs {
      */
     fun loadPaused(context: Context): Boolean =
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(KEY_PAUSED, false)
+
+    /**
+     * 用户主动选择的全局基线方向（不含规则/条件接管）。
+     *
+     * 不能拿 [load] 当基线：规则或条件生效期间，[load] 存的是当时显示的方向
+     * （例如桌面规则的横屏）。进程被杀后重开界面时若把那个方向当作用户基线恢复，
+     * 会把临时方向永久写进全局默认。没有记录（旧版本升级）返回 null，由调用方按旧逻辑推导。
+     */
+    fun loadGlobalBaseline(context: Context): RotationMode? {
+        val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        if (!prefs.contains(KEY_GLOBAL_BASELINE)) return null
+        return RotationMode.fromKey(prefs.getString(KEY_GLOBAL_BASELINE, null))
+    }
+
+    /** 记录用户全局基线；只应在用户手选方向或释放锁定时调用，规则/条件接管不得改写。 */
+    fun saveGlobalBaseline(context: Context, mode: RotationMode) {
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_GLOBAL_BASELINE, mode.key)
+            .apply()
+    }
 
     /** 最近一次落盘请求的序号，新进程给 [ModeOrder] 续号用。 */
     fun loadSeq(context: Context): Long =

@@ -154,12 +154,12 @@ class RotationService : Service() {
         // 暂停标记跨进程死亡保留：服务重建后先按落盘状态还原，等命令到达再按新状态流转
         paused = RotationPrefs.loadPaused(this)
         currentMode = RotationPrefs.load(this)
-        // 全局基线推导：条件会话 > 规则接管 > 当前落盘方向
-        globalBaseline = when {
+        // 全局基线：优先取单独持久化的值（不含规则/条件方向）；旧版本没有该记录时按接管上下文推导一次并落盘
+        globalBaseline = RotationPrefs.loadGlobalBaseline(this) ?: when {
             activeTriggers.isNotEmpty() -> triggerBaseline
             activeRulePackage != null -> baselineMode
             else -> currentMode
-        }
+        }.also { RotationPrefs.saveGlobalBaseline(this, it) }
         createChannel()
     }
 
@@ -196,6 +196,7 @@ class RotationService : Service() {
         val isAppRulesToggle = intent?.getBooleanExtra(EXTRA_APP_RULES_TOGGLE, false) == true
         val isRulesUpdated = intent?.getBooleanExtra(EXTRA_RULES_UPDATED, false) == true
         val isTriggersUpdated = intent?.getBooleanExtra(EXTRA_TRIGGERS_UPDATED, false) == true
+        val isRestoreCommand = intent?.getBooleanExtra(EXTRA_RESTORE, false) == true
         appRulesEnabled = appRulesWanted
 
         // 条件监听：按需动态注册并读取当前真实插电/耳机状态，维护条件会话上下文（暂停时只记录不转屏）
@@ -207,6 +208,7 @@ class RotationService : Service() {
         val isPauseCommand = isPauseToggle || intent?.hasExtra(EXTRA_PAUSED) == true
         val isManualModeCommand = intent?.hasExtra(EXTRA_MODE) == true &&
             !isAppRulesToggle && !isRulesUpdated && !isTriggersUpdated &&
+            !isRestoreCommand &&
             !intent.hasExtra(EXTRA_BALL) &&
             intent.getBooleanExtra(EXTRA_BAR_TOGGLE, false) != true &&
             !isPauseCommand
@@ -312,6 +314,13 @@ class RotationService : Service() {
         // 若是用户主动通过主界面/磁贴/快捷方式/通知栏改方向（非规则开关/规则变更/条件更新/悬浮球或控制条开关指令），
         // 记录为新全局基线；主界面手动选择还会清空规则接管上下文
         val isFromMainScreen = intent?.getBooleanExtra(EXTRA_FROM_MAIN, false) == true
+        if (isRestoreCommand) {
+            Log.d(
+                TAG,
+                "restore applied=${requested.key} target=${targetMode.key} baseline=${globalBaseline.key} " +
+                    "activeRule=$activeRulePackage manual=$manualOverridePackage"
+            )
+        }
         applyState(
             targetMode,
             startId,
@@ -691,6 +700,7 @@ class RotationService : Service() {
             // 条件会话期间同时记下手动覆盖标记并同步条件基线，保证本次条件会话不再抢回；
             // 条件解除后下次重新进入条件时才会再次接管。
             globalBaseline = mode
+            RotationPrefs.saveGlobalBaseline(this, mode)
             if (activeTriggers.isNotEmpty()) {
                 triggerBaseline = mode
                 triggerManualOverride = true
@@ -832,6 +842,7 @@ class RotationService : Service() {
         paused = false
         lastForegroundPackage = null
         globalBaseline = RotationMode.AUTO
+        RotationPrefs.saveGlobalBaseline(this, RotationMode.AUTO)
         RotationPrefs.save(this, RotationMode.AUTO, seq, paused = false)
         // 划卡即释放：悬浮球开关也一并复位为关，避免重开应用后开关仍显示「开」却没有球
         FloatingBallPrefs.setEnabled(this, false)
@@ -1072,6 +1083,9 @@ class RotationService : Service() {
         /** 从设置面板开启悬浮球时带上：面板内「通知栏控制条」行的屏幕 y 坐标。 */
         private const val EXTRA_BALL_ANCHOR = "extra_ball_anchor"
         private const val EXTRA_FROM_MAIN = "extra_from_main"
+
+        /** 进程被杀后由界面恢复上次方向：不是用户重新手选，不得改写全局基线或规则接管状态。 */
+        private const val EXTRA_RESTORE = "extra_restore"
         private const val EXTRA_BAR_TOGGLE = "extra_bar_toggle"
         private const val EXTRA_APP_RULES_TOGGLE = "extra_app_rules_toggle"
         private const val EXTRA_RULES_UPDATED = "extra_rules_updated"
@@ -1159,6 +1173,25 @@ class RotationService : Service() {
             ) {
                 return stopOrFinishInService(context, intent)
             }
+            return startSafely(context, intent)
+        }
+
+        /**
+         * 界面重新打开时恢复上次仍应生效的方向（服务/进程可能刚被杀过）。
+         *
+         * 与 [setMode] 的区别：这不是用户重新手选了「当前显示的方向」，所以不写全局基线、
+         * 也不清规则接管/手动覆盖状态；服务按持久化的规则/条件上下文重新解析目标。
+         * 例如进程死在桌面规则（反向横屏）里时，恢复后仍按桌面规则横屏，全局基线保持竖屏，
+         * 离开桌面到无规则应用会回到竖屏，而不是把横屏永久写成全局默认。
+         */
+        fun restoreApplied(context: Context): Boolean {
+            val mode = RotationPrefs.load(context)
+            val seq = ModeOrder.issue(context)
+            val intent = Intent(context, RotationService::class.java)
+                .setAction(ACTION_SET_MODE)
+                .putExtra(EXTRA_MODE, mode.key)
+                .putExtra(EXTRA_RESTORE, true)
+                .putExtra(EXTRA_SEQ, seq)
             return startSafely(context, intent)
         }
 

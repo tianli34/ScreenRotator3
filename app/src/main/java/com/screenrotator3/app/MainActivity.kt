@@ -880,7 +880,9 @@ class MainActivity : Activity(), SettingsSheet.Host {
         }
         val mode = RotationPrefs.load(this)
         if (!mode.isAuto) {
-            if (!RotationRuntime.isHolding(mode)) RotationService.setMode(this, mode)
+            // 恢复上次方向走专用命令：不能当成用户重新手选方向，否则会把规则应用当前
+            // 生效的方向（如桌面规则的横屏）写进全局基线并清掉规则接管状态
+            if (!RotationRuntime.isHolding(mode)) RotationService.restoreApplied(this)
             return
         }
         // 只开了控制条或按应用自动旋转、方向仍是「自动」：服务可能已被划掉，补拉一次恢复监听/控制条。

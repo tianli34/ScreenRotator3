@@ -17,6 +17,9 @@
     <string name="swipe_guide_subtitle">底部高亮区域均可上滑，更多设置都在这里</string>
     <string name="swipe_guide_got_it">知道了</string>
     <string name="swipe_guide_bubble_desc">提示：从底部高亮区域向上滑可打开设置面板，点按此处关闭提示</string>
+    <!-- 设置面板入口：随时重播上述引导，不消耗首次展示次数 -->
+    <string name="row_guide_title">操作提示</string>
+    <string name="row_guide_sub">再看一次从底部上滑呼出设置面板的引导</string>
 
     <string name="section_shortcuts">快捷入口</string>
     <string name="section_appearance">外观</string>

@@ -539,7 +539,16 @@ class MainActivity : Activity(), SettingsSheet.Host {
         val host = binding.root.parent as? ViewGroup ?: return
         pendingSwipeUpGuide = false
         // 真正挂到屏幕上才计一次展示，保证「前两次进入主界面」看到的是完整引导
-        SwipeUpGuidePrefs.markShown(this)
+        attachSwipeUpGuide(host, markShown = true)
+    }
+
+    /**
+     * 把引导浮层挂到主界面窗口上。[markShown] 为 true 时计一次「前两次进入主界面」的展示次数；
+     * 从菜单「操作提示」主动重看时传 false，不消耗首次展示配额。
+     */
+    private fun attachSwipeUpGuide(host: ViewGroup, markShown: Boolean) {
+        if (swipeUpGuide != null) return
+        if (markShown) SwipeUpGuidePrefs.markShown(this)
         lateinit var overlay: SwipeUpGuideOverlay
         overlay = SwipeUpGuideOverlay(this, binding.root) {
             if (swipeUpGuide === overlay) swipeUpGuide = null
@@ -553,6 +562,18 @@ class MainActivity : Activity(), SettingsSheet.Host {
             )
         )
         overlay.show()
+    }
+
+    /** 设置面板「操作提示」：随时重播一遍底部上滑引导动画，不改变首次展示计数。 */
+    override fun replaySwipeUpGuide() {
+        // 等面板窗口真正关闭（dismiss 回调经 Handler 派发）后再挂引导层，避免被面板遮住
+        binding.root.post {
+            if (isFinishing || isDestroyed || isPrivacyGatePending()) return@post
+            pendingSwipeUpGuide = false
+            mainHandler.removeCallbacks(showSwipeUpGuideRunnable)
+            val host = binding.root.parent as? ViewGroup ?: return@post
+            attachSwipeUpGuide(host, markShown = false)
+        }
     }
 
     private fun dismissSwipeUpGuide() {

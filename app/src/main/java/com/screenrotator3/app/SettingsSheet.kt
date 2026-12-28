@@ -61,6 +61,9 @@ class SettingsSheet(
 
         /** 打开「关于」弹窗（应用名、版本号、隐私政策入口）。 */
         fun openAbout()
+
+        /** 关闭面板后在主界面重播底部上滑引导动画（不消耗首次展示次数）。 */
+        fun replaySwipeUpGuide()
     }
 
     private var dialog: Dialog? = null
@@ -288,6 +291,15 @@ class SettingsSheet(
         b.rowAutoTriggers.useChevron {
             dismiss()
             host.openAutoTriggers()
+        }
+        b.rowGuide.configure(
+            R.drawable.ic_guide,
+            activity.getString(R.string.row_guide_title),
+            activity.getString(R.string.row_guide_sub)
+        )
+        b.rowGuide.useChevron {
+            dismiss()
+            host.replaySwipeUpGuide()
         }
 
         // 纯文本按钮「关于」：灰色带下划线，打开弹窗后才给版本号、「可能遇到的问题」与隐私政策入口

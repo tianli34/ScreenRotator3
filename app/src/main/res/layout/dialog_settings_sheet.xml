@@ -86,6 +86,13 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp" />
 
+            <!-- 操作提示：关闭面板后在主界面重播底部上滑引导动画，可随时回看 -->
+            <com.screenrotator3.app.EntryRowView
+                android:id="@+id/rowGuide"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp" />
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

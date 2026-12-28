@@ -31,8 +31,8 @@ class SwipeUpScrollView @JvmOverloads constructor(
 
     private val density = resources.displayMetrics.density
 
-    /** 底部热区高度：从内容区下沿（不含系统栏内边距）往上算这么多 dp 都算「底部区域」。 */
-    private val bottomZonePx = BOTTOM_ZONE_DP * density
+    /** 底部热区的最小高度（dp）：矮屏（尤其横屏）上按比例算出来的区域不够时用它兜底。 */
+    private val minBottomZonePx = MIN_BOTTOM_ZONE_DP * density
 
     /** 手指上移超过这个距离才判定为上滑，避免轻点或手抖被误判。 */
     private val triggerDistancePx = TRIGGER_DISTANCE_DP * density
@@ -112,16 +112,20 @@ class SwipeUpScrollView @JvmOverloads constructor(
     }
 
     /**
-     * 按下点是否在底部区域：从内容区下沿往上 [bottomZonePx] 以内，连同系统栏内边距一起算。
-     * 横屏时 ScrollView 的左右内边距来自挖孔/导航栏，只按纵向位置判断即可。
+     * 底部上滑热区顶边的本地 y 坐标：从屏幕下沿往上是视图高度的 [BOTTOM_ZONE_FRACTION]，
+     * 矮屏（尤其横屏）按比例算出来不够高时用 [MIN_BOTTOM_ZONE_DP] 兜底。
+     * 供热区判定与新手引导高亮框共用，保证二者始终对齐。
      */
-    private fun isInBottomZone(localY: Float): Boolean {
-        val contentBottom = height - paddingBottom
-        return localY >= contentBottom - bottomZonePx
+    fun bottomZoneTopY(): Float {
+        val zonePx = maxOf(height * BOTTOM_ZONE_FRACTION, minBottomZonePx)
+        return (height - zonePx).coerceAtLeast(0f)
     }
 
-    /** 底部上滑热区顶边的本地 y 坐标：供新手引导高亮框精确对齐真实可上滑区域。 */
-    fun bottomZoneTopY(): Float = (height - paddingBottom - bottomZonePx).coerceAtLeast(0f)
+    /**
+     * 按下点是否在底部区域。按屏幕高度比例而不是固定 dp：竖屏底部留白高、横屏整屏都是卡片，
+     * 两种方向下都要给拇指留出足够宽松的起手范围。
+     */
+    private fun isInBottomZone(localY: Float): Boolean = localY >= bottomZoneTopY()
 
     /**
      * 上滑判定：纵向位移超过阈值且明显大于横向位移。
@@ -150,12 +154,11 @@ class SwipeUpScrollView @JvmOverloads constructor(
     }
 
     private companion object {
-        /**
-         * 底部热区高度（dp）：从内容区下沿往上算。
-         * 留足 96dp 是为了让系统手势导航区（屏幕最底下一段被系统拿去当 Home/返回）之上的
-         * 那部分仍然有足够高度起手，拇指不用刻意避开屏幕下沿。
-         */
-        const val BOTTOM_ZONE_DP = 96f
+        /** 底部热区占视图高度的比例：底部约四成屏幕都算「底部区域」，拇指不用刻意往下够。 */
+        const val BOTTOM_ZONE_FRACTION = 0.4f
+
+        /** 底部热区最小高度（dp）：矮屏（尤其横屏）上按比例算出来太小时兜底。 */
+        const val MIN_BOTTOM_ZONE_DP = 160f
 
         /** 上滑触发距离（dp）：超过它才算一次有意的上滑。 */
         const val TRIGGER_DISTANCE_DP = 24f

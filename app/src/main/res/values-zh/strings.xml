@@ -18,7 +18,7 @@
     <string name="swipe_guide_got_it">知道了</string>
     <string name="swipe_guide_bubble_desc">提示：从底部高亮区域向上滑可打开设置面板，点按此处关闭提示</string>
     <!-- 关于弹窗入口：随时重播上述引导，不消耗首次展示次数 -->
-    <string name="row_guide_title">操作提示</string>
+    <string name="about_guide_title">上滑呼出设置面板</string>
 
     <string name="section_shortcuts">快捷入口</string>
     <string name="section_appearance">外观</string>
@@ -74,27 +74,29 @@
     <string name="anomaly_help_cause_label">原因</string>
     <string name="anomaly_help_expand_desc">展开：%1$s</string>
     <string name="anomaly_help_collapse_desc">收起：%1$s</string>
+    <string name="anomaly_help_state_expanded">已展开</string>
+    <string name="anomaly_help_state_collapsed">已收起</string>
 
     <!-- 异常 1：锁屏闲置后悬浮球点不动（系统省电策略冻结后台进程） -->
     <string name="anomaly_help_freeze_tag">系统冻结，非本应用 Bug</string>
     <string name="anomaly_help_freeze_title">悬浮球闲置后点不动</string>
-    <string name="anomaly_help_freeze_symptom">锁屏闲置一段时间后，点桌面上的悬浮球没有反应；点开应用界面后，悬浮球又恢复。</string>
+    <string name="anomaly_help_freeze_symptom">锁屏闲置一段时间后，点悬浮球没有反应；点开应用界面后，悬浮球又恢复。</string>
     <string name="anomaly_help_freeze_cause">为了省电，部分系统（如小米 HyperOS / MIUI）会在锁屏、长时间不用后冻结后台应用。悬浮球窗口虽然还留在屏幕上，但它所在的进程已经暂停，无法接收点击；点开应用界面时系统会解冻进程，所以悬浮球跟着恢复。</string>
     <string name="anomaly_help_fix_label">解决方法：把省电策略设为「无限制」</string>
     <string name="anomaly_help_fix_intro">改成「无限制」后，锁屏闲置时系统就不会再冻结本应用：</string>
     <string name="anomaly_help_xiaomi_title">小米 / Redmi（HyperOS、MIUI）</string>
-    <string name="anomaly_help_xiaomi_path">系统设置 → 应用设置 → 应用管理 → 屏幕旋转 → 省电策略 → 无限制</string>
-    <string name="anomaly_help_xiaomi_alt">也可以长按桌面上的「屏幕旋转」图标 → 应用信息 → 省电策略 → 无限制。</string>
+    <string name="anomaly_help_xiaomi_path">系统设置 → 应用设置 → 应用管理 → %1$s → 省电策略 → 无限制</string>
+    <string name="anomaly_help_xiaomi_alt">也可以长按桌面上的「%1$s」图标 → 应用信息 → 省电策略 → 无限制。</string>
     <string name="anomaly_help_other_title">原生 Android / 其他品牌</string>
-    <string name="anomaly_help_other_path">系统设置 → 应用 → 屏幕旋转 → 电池 → 无限制。不同品牌的菜单名称略有差异，找「电池」或「省电」相关的选项即可。</string>
+    <string name="anomaly_help_other_path">系统设置 → 应用 → %1$s → 电池 → 无限制。不同品牌的菜单名称略有差异，找「电池」或「省电」相关的选项即可。</string>
     <string name="anomaly_help_battery_reset_note">更新应用、卸载重装或清除应用数据后，系统可能把省电策略重置回默认值，需要重新设为「无限制」。设置完成后直接返回应用即可，不用重启手机。</string>
     <!-- 异常 2：关掉通知栏控制条后通知仍常驻（Android 前台服务必须挂通知） -->
     <string name="anomaly_help_notification_tag">系统限制，非本应用 Bug</string>
     <string name="anomaly_help_notification_title">关掉通知栏控制条后通知还在</string>
     <string name="anomaly_help_notification_symptom">关闭「通知栏控制条」后，通知栏里仍留着一条不带方向按钮的通知，不能划掉。</string>
-    <string name="anomaly_help_notification_cause">只要还锁着方向或开着悬浮球，应用就需要前台服务常驻。Android 规定前台服务必须显示一条常驻通知，应用无法把它移除；关闭控制条只是去掉通知上的五个方向按钮，通知退化成一条纯文本提示。</string>
+    <string name="anomaly_help_notification_cause">只要还锁着方向、开着悬浮球或开着通知栏控制条，应用就需要前台服务常驻。Android 规定前台服务必须显示一条常驻通知，应用无法把它移除；关闭控制条只是去掉通知上的五个方向按钮，通知退化成一条纯文本提示。</string>
     <string name="anomaly_help_notification_fix_label">如何让通知完全消失</string>
-    <string name="anomaly_help_notification_fix">把方向切回「自动」，并关掉悬浮球和通知栏控制条。三样都不需要时，前台服务会自动退出，通知随之消失。只关控制条时通知仍在，是系统的前台服务规则，不是没关干净。</string>
+    <string name="anomaly_help_notification_fix">把方向切回「跟随系统」，并关掉悬浮球和通知栏控制条。三样都不需要时，前台服务会自动退出，通知随之消失。只关控制条时通知仍在，是系统的前台服务规则，不是没关干净。</string>
     <string name="anomaly_help_close">知道了</string>
 
     <!-- 说明 3：按应用规则里「跟随全局」与「跟随系统」的区别 -->
@@ -185,7 +187,7 @@
     <string name="tile_help_manual_title">2. 在控制中心手动添加</string>
     <string name="tile_help_manual_body">下拉打开控制中心 → 点编辑（铅笔图标）→ 找到「屏幕方向」→ 拖到快捷开关区域。</string>
     <string name="tile_help_clear_title">3. 清除应用数据（清空存储空间）</string>
-    <string name="tile_help_clear_body">系统设置 → 应用 → 屏幕旋转 → 存储 → 清除数据，再回到 App 点「添加」。注意：会清空 App 内已保存的设置。</string>
+    <string name="tile_help_clear_body">系统设置 → 应用 → %1$s → 存储 → 清除数据，再回到 App 点「添加」。注意：会清空 App 内已保存的设置。</string>
     <string name="tile_help_close">知道了</string>
     <string name="toast_ball_needs_permission">悬浮球同样需要「显示在其它应用的上层」权限</string>
     <string name="toast_ball_dismissed">悬浮球已关闭，可在应用菜单里重新开启</string>

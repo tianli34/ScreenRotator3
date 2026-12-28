@@ -36,6 +36,9 @@ class TileHelpDialog(private val activity: Activity) {
         }
         dialog = d
 
+        // 路径里的应用名按当前渠道的 app_name 填入，避免各渠道/语言应用名不同时写死出错
+        b.tvTileHelpClearBody.text =
+            activity.getString(R.string.tile_help_clear_body, activity.getString(R.string.app_name))
         b.btnTileHelpClose.setOnClickListener { d.dismiss() }
 
         d.setOnDismissListener {

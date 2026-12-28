@@ -16,7 +16,7 @@
     <string name="swipe_guide_got_it">Got it</string>
     <string name="swipe_guide_bubble_desc">Tip: swipe up from the highlighted bottom area to open settings, or tap to dismiss</string>
     <!-- About dialog entry: replay the guide any time without using up the first-run quota -->
-    <string name="row_guide_title">How to use</string>
+    <string name="about_guide_title">Swipe up for settings</string>
 
     <string name="section_shortcuts">Shortcuts</string>
     <string name="section_appearance">Appearance</string>
@@ -74,6 +74,8 @@
     <string name="anomaly_help_cause_label">Cause</string>
     <string name="anomaly_help_expand_desc">Expand: %1$s</string>
     <string name="anomaly_help_collapse_desc">Collapse: %1$s</string>
+    <string name="anomaly_help_state_expanded">Expanded</string>
+    <string name="anomaly_help_state_collapsed">Collapsed</string>
 
     <!-- Exception 1: floating ball stops responding after idle (system battery policy freezes background apps) -->
     <string name="anomaly_help_freeze_tag">System freeze, not an app bug</string>
@@ -83,18 +85,18 @@
     <string name="anomaly_help_fix_label">Fix: set battery saver to "No restrictions"</string>
     <string name="anomaly_help_fix_intro">With No restrictions, the system will not freeze the app while the screen is idle:</string>
     <string name="anomaly_help_xiaomi_title">Xiaomi / Redmi (HyperOS, MIUI)</string>
-    <string name="anomaly_help_xiaomi_path">Settings → Apps → Manage apps → Screen Rotator → Battery saver → No restrictions</string>
-    <string name="anomaly_help_xiaomi_alt">You can also long-press the Screen Rotator icon on the home screen → App info → Battery saver → No restrictions.</string>
+    <string name="anomaly_help_xiaomi_path">Settings → Apps → Manage apps → %1$s → Battery saver → No restrictions</string>
+    <string name="anomaly_help_xiaomi_alt">You can also long-press the %1$s icon on the home screen → App info → Battery saver → No restrictions.</string>
     <string name="anomaly_help_other_title">Stock Android / other brands</string>
-    <string name="anomaly_help_other_path">Settings → Apps → Screen Rotator → Battery → Unrestricted. Menu names vary by brand; look for Battery or Power saving options.</string>
+    <string name="anomaly_help_other_path">Settings → Apps → %1$s → Battery → Unrestricted. Menu names vary by brand; look for Battery or Power saving options.</string>
     <string name="anomaly_help_battery_reset_note">After an update, reinstall, or clearing app data, the system may reset the battery policy to default — set it to No restrictions again. No restart is needed after changing it; just return to the app.</string>
     <!-- Exception 2: notification stays after the control bar is turned off (Android requires a foreground service notification) -->
     <string name="anomaly_help_notification_tag">System limit, not an app bug</string>
     <string name="anomaly_help_notification_title">Notification stays after the control bar is turned off</string>
     <string name="anomaly_help_notification_symptom">After turning off "Notification bar", a notification without the direction buttons still stays in the shade and cannot be dismissed.</string>
-    <string name="anomaly_help_notification_cause">As long as an orientation is locked or the floating ball is on, the app needs a foreground service. Android requires every foreground service to show an ongoing notification, and the app cannot remove it. Turning off the controls only removes the five direction buttons; the notification falls back to a plain text notice.</string>
+    <string name="anomaly_help_notification_cause">As long as an orientation is locked, or the floating ball or notification bar controls are on, the app needs a foreground service. Android requires every foreground service to show an ongoing notification, and the app cannot remove it. Turning off the controls only removes the five direction buttons; the notification falls back to a plain text notice.</string>
     <string name="anomaly_help_notification_fix_label">How to remove the notification completely</string>
-    <string name="anomaly_help_notification_fix">Switch the orientation back to Auto, and turn off the floating ball and the notification bar controls. When none of the three is needed, the foreground service exits and the notification disappears. The notification staying while only the controls are off is Android\'s foreground service rule, not a leftover setting.</string>
+    <string name="anomaly_help_notification_fix">Switch the orientation back to \"Follow system\", and turn off the floating ball and the notification bar controls. When none of the three is needed, the foreground service exits and the notification disappears. The notification staying while only the controls are off is Android\'s foreground service rule, not a leftover setting.</string>
     <string name="anomaly_help_close">Got it</string>
 
     <!-- Note 3: difference between "Follow global" and "Follow system" in per-app rules -->
@@ -185,7 +187,7 @@
     <string name="tile_help_manual_title">2. Add the tile manually</string>
     <string name="tile_help_manual_body">Open Control Center → tap Edit (pencil icon) → find "Screen rotation" → drag it into the quick tiles.</string>
     <string name="tile_help_clear_title">3. Clear app data</string>
-    <string name="tile_help_clear_body">System Settings → Apps → Screen Rotator → Storage → Clear data, then return to the app and tap Add. Note: this erases settings saved in the app.</string>
+    <string name="tile_help_clear_body">System Settings → Apps → %1$s → Storage → Clear data, then return to the app and tap Add. Note: this erases settings saved in the app.</string>
     <string name="tile_help_close">Got it</string>
     <string name="toast_ball_needs_permission">The floating ball needs display over other apps too</string>
     <string name="toast_ball_dismissed">Floating ball turned off, turn it back on from the app menu</string>

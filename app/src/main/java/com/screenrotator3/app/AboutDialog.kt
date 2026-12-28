@@ -21,7 +21,7 @@ import com.screenrotator3.app.databinding.DialogAboutBinding
 import java.util.Locale
 
 /**
- * 菜单「关于」弹窗：应用名、「给我们评分」、「给我们发邮件」、「可能遇到的问题」、「操作提示」、「隐私政策」入口、「检查更新」、版本号，最后是关闭按钮。
+ * 菜单「关于」弹窗：应用名、「给我们评分」、「给我们发邮件」、「可能遇到的问题」、「上滑呼出设置面板」、「隐私政策」入口、「检查更新」、版本号，最后是关闭按钮。
  *
  * 面板上只留一个纯文本按钮「关于」，点开后才看到这些入口；
  * 「检查更新」Play 渠道走 Play 应用内更新（[UpdateChecker]），其它渠道打开当前渠道商店详情页；
@@ -39,6 +39,7 @@ class AboutDialog(private val activity: Activity) {
         private set
     private var dialog: Dialog? = null
     private var checkingUpdate = false
+    private var replayGuideOnDismiss = false
 
     fun show(
         onOpenPrivacyPolicy: () -> Unit,
@@ -50,6 +51,9 @@ class AboutDialog(private val activity: Activity) {
         val b = DialogAboutBinding.inflate(activity.layoutInflater)
         binding = b
         checkingUpdate = false
+        replayGuideOnDismiss = false
+        // 顶部应用名与底部关闭按钮占位较多，横屏时入口区只取半屏多一点，保证整张卡片留在屏幕内
+        b.scrollAboutActions.maxHeightFraction = 0.55f
 
         val d = Dialog(activity, R.style.Theme_ScreenRotator_Privacy).apply {
             setContentView(b.root)
@@ -73,8 +77,9 @@ class AboutDialog(private val activity: Activity) {
             onOpenIssues()
         }
         b.btnAboutGuide.setOnClickListener {
+            // 等弹窗窗口真正移除后（onDismiss）再重播引导，避免引导被弹窗窗口遮住
+            replayGuideOnDismiss = true
             d.dismiss()
-            onReplayGuide()
         }
         b.btnAboutEmail.setOnClickListener { sendEmail() }
         b.btnAboutRate.setOnClickListener {
@@ -88,6 +93,10 @@ class AboutDialog(private val activity: Activity) {
             checkingUpdate = false
             dialog = null
             binding = null
+            if (replayGuideOnDismiss) {
+                replayGuideOnDismiss = false
+                onReplayGuide()
+            }
         }
 
         d.show()

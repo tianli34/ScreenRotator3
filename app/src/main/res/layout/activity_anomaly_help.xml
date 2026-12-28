@@ -4,9 +4,11 @@
     页面本身是通用容器，当前有「悬浮球闲置后点不动」「关掉控制条后通知还在」两条异常、
     一条「跟随全局 / 跟随系统」的概念说明，以及一条「生效优先级」规则说明。
     每张卡片默认为收起态，点标题区域展开/收起（chevron 在 AnomalyHelpActivity 里旋转）。
-    以后新增同类异常时，在 scrollContent 里按同样结构追加一张卡片：
-      标题区（标签 + 标题 + 箭头）→ 展开区（现象 → 原因 → 解决方法，如有）；
-    并在 strings 里补对应文案、在 AnomalyHelpActivity 里绑定点击即可，页面标题、引导语和底部按钮不需要改。
+    标题区统一复用 view_anomaly_card_header.xml（标签 + 标题 + 箭头，<include> 带 id），
+    不设点击波纹背景；标题/标签文案、点击与箭头旋转由 AnomalyHelpActivity.bindCard 统一处理。
+    以后新增同类异常时，在 scrollContent 里追加一张卡片（<include> 标题区 + 展开区正文），
+    在 strings 里补对应文案，并在 AnomalyHelpActivity 的 helpCards 列表里追加一条即可；
+    页面标题、引导语和底部按钮不需要改。
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
@@ -87,55 +89,11 @@
                 android:orientation="vertical"
                 android:padding="18dp">
 
-                <LinearLayout
+                <include
                     android:id="@+id/cardFreezeHeader"
+                    layout="@layout/view_anomaly_card_header"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="?android:attr/selectableItemBackground"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="start"
-                            android:background="@drawable/bg_pill_soft_accent"
-                            android:fontFamily="sans-serif-medium"
-                            android:paddingStart="9dp"
-                            android:paddingTop="4dp"
-                            android:paddingEnd="9dp"
-                            android:paddingBottom="4dp"
-                            android:text="@string/anomaly_help_freeze_tag"
-                            android:textColor="@color/accent"
-                            android:textSize="11sp" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:fontFamily="sans-serif-medium"
-                            android:text="@string/anomaly_help_freeze_title"
-                            android:textColor="@color/text_primary"
-                            android:textSize="15sp" />
-                    </LinearLayout>
-
-                    <ImageView
-                        android:id="@+id/cardFreezeChevron"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:layout_marginStart="12dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_chevron"
-                        android:tint="@color/text_tertiary" />
-                </LinearLayout>
+                    android:layout_height="wrap_content" />
 
                 <LinearLayout
                     android:id="@+id/cardFreezeBody"
@@ -216,22 +174,22 @@
                             android:textSize="12sp" />
 
                         <TextView
+                            android:id="@+id/tvXiaomiPath"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
                             android:background="@drawable/bg_note_box"
                             android:lineSpacingExtra="3dp"
                             android:padding="10dp"
-                            android:text="@string/anomaly_help_xiaomi_path"
                             android:textColor="@color/text_primary"
                             android:textSize="12sp" />
 
                         <TextView
+                            android:id="@+id/tvXiaomiAlt"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
                             android:lineSpacingExtra="3dp"
-                            android:text="@string/anomaly_help_xiaomi_alt"
                             android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
 
@@ -245,13 +203,13 @@
                             android:textSize="12sp" />
 
                         <TextView
+                            android:id="@+id/tvOtherPath"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
                             android:background="@drawable/bg_note_box"
                             android:lineSpacingExtra="3dp"
                             android:padding="10dp"
-                            android:text="@string/anomaly_help_other_path"
                             android:textColor="@color/text_primary"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -276,55 +234,11 @@
                 android:orientation="vertical"
                 android:padding="18dp">
 
-                <LinearLayout
+                <include
                     android:id="@+id/cardNotificationHeader"
+                    layout="@layout/view_anomaly_card_header"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="?android:attr/selectableItemBackground"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="start"
-                            android:background="@drawable/bg_pill_soft_accent"
-                            android:fontFamily="sans-serif-medium"
-                            android:paddingStart="9dp"
-                            android:paddingTop="4dp"
-                            android:paddingEnd="9dp"
-                            android:paddingBottom="4dp"
-                            android:text="@string/anomaly_help_notification_tag"
-                            android:textColor="@color/accent"
-                            android:textSize="11sp" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:fontFamily="sans-serif-medium"
-                            android:text="@string/anomaly_help_notification_title"
-                            android:textColor="@color/text_primary"
-                            android:textSize="15sp" />
-                    </LinearLayout>
-
-                    <ImageView
-                        android:id="@+id/cardNotificationChevron"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:layout_marginStart="12dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_chevron"
-                        android:tint="@color/text_tertiary" />
-                </LinearLayout>
+                    android:layout_height="wrap_content" />
 
                 <LinearLayout
                     android:id="@+id/cardNotificationBody"
@@ -406,55 +320,11 @@
                 android:orientation="vertical"
                 android:padding="18dp">
 
-                <LinearLayout
+                <include
                     android:id="@+id/cardRuleModesHeader"
+                    layout="@layout/view_anomaly_card_header"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="?android:attr/selectableItemBackground"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="start"
-                            android:background="@drawable/bg_pill_soft_accent"
-                            android:fontFamily="sans-serif-medium"
-                            android:paddingStart="9dp"
-                            android:paddingTop="4dp"
-                            android:paddingEnd="9dp"
-                            android:paddingBottom="4dp"
-                            android:text="@string/anomaly_help_rule_modes_tag"
-                            android:textColor="@color/accent"
-                            android:textSize="11sp" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:fontFamily="sans-serif-medium"
-                            android:text="@string/anomaly_help_rule_modes_title"
-                            android:textColor="@color/text_primary"
-                            android:textSize="15sp" />
-                    </LinearLayout>
-
-                    <ImageView
-                        android:id="@+id/cardRuleModesChevron"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:layout_marginStart="12dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_chevron"
-                        android:tint="@color/text_tertiary" />
-                </LinearLayout>
+                    android:layout_height="wrap_content" />
 
                 <LinearLayout
                     android:id="@+id/cardRuleModesBody"
@@ -519,55 +389,11 @@
                 android:orientation="vertical"
                 android:padding="18dp">
 
-                <LinearLayout
+                <include
                     android:id="@+id/cardRulePriorityHeader"
+                    layout="@layout/view_anomaly_card_header"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="?android:attr/selectableItemBackground"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="start"
-                            android:background="@drawable/bg_pill_soft_accent"
-                            android:fontFamily="sans-serif-medium"
-                            android:paddingStart="9dp"
-                            android:paddingTop="4dp"
-                            android:paddingEnd="9dp"
-                            android:paddingBottom="4dp"
-                            android:text="@string/anomaly_help_rule_priority_tag"
-                            android:textColor="@color/accent"
-                            android:textSize="11sp" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:fontFamily="sans-serif-medium"
-                            android:text="@string/anomaly_help_rule_priority_title"
-                            android:textColor="@color/text_primary"
-                            android:textSize="15sp" />
-                    </LinearLayout>
-
-                    <ImageView
-                        android:id="@+id/cardRulePriorityChevron"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:layout_marginStart="12dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_chevron"
-                        android:tint="@color/text_tertiary" />
-                </LinearLayout>
+                    android:layout_height="wrap_content" />
 
                 <LinearLayout
                     android:id="@+id/cardRulePriorityBody"

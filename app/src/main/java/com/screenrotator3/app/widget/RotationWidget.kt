@@ -79,11 +79,14 @@ class RotationWidget : GlanceAppWidget() {
         val appContext = context.applicationContext
         val stateFlow = RotationWidgetRepository.observe(appContext)
         val initial = RotationWidgetRepository.read(appContext)
-        // 权限状态在每次小部件会话开始时读取；App 的 onResume 与服务状态变化都会触发 updateAll 重建会话
-        val hasPermission = Settings.canDrawOverlays(appContext)
+        // 权限不能只在会话开始时读一次：Glance 会话会随状态流常驻，用户在系统设置里授权/撤销后
+        // 必须让已存活的会话重新渲染，因此同样以流的方式观察（AppOps 回调 + 主动刷新信号兜底）
+        val permissionFlow = RotationWidgetRepository.observeOverlayPermission(appContext)
+        val hasPermissionInitial = Settings.canDrawOverlays(appContext)
 
         provideContent {
             val state by stateFlow.collectAsState(initial)
+            val hasPermission by permissionFlow.collectAsState(hasPermissionInitial)
             GlanceTheme { // Android 12+ 自动使用动态取色
                 WidgetContent(state, hasPermission)
             }

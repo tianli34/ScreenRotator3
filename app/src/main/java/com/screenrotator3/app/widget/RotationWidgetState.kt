@@ -1,7 +1,9 @@
 package com.screenrotator3.app.widget
 
+import android.app.AppOpsManager
 import android.content.Context
 import android.content.SharedPreferences
+import android.provider.Settings
 import android.util.Log
 import androidx.glance.appwidget.updateAll
 import com.screenrotator3.app.RotationMode
@@ -9,10 +11,14 @@ import com.screenrotator3.app.RotationPrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 
 /**
@@ -34,6 +40,20 @@ data class RotationWidgetState(
 }
 
 object RotationWidgetRepository {
+
+    /**
+     * 进程内刷新信号：`provideGlance` 里的会话会因持续订阅状态流而常驻，`updateAll()` 不一定重新执行
+     * `provideGlance`，因此由 [RotationWidgetUpdater.requestUpdate] 主动推一次信号，让已存活的会话重新读取
+     * 依赖外部状态的数据（如悬浮窗权限）。
+     */
+    private val refreshSignals = MutableSharedFlow<Unit>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+
+    internal fun notifyRefresh() {
+        refreshSignals.tryEmit(Unit)
+    }
 
     fun read(context: Context): RotationWidgetState {
         val app = context.applicationContext
@@ -59,6 +79,37 @@ object RotationWidgetRepository {
         trySend(read(app))
         awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }.distinctUntilChanged()
+
+    /**
+     * 观察悬浮窗权限（SYSTEM_ALERT_WINDOW）变化：AppOps 监听器负责用户去系统设置授权/撤销后的即时刷新，
+     * [refreshSignals] 兜底（App onResume、服务状态变化时由 [RotationWidgetUpdater.requestUpdate] 触发；
+     * 部分 ROM 的 AppOps 回调不可靠，但 `Settings.canDrawOverlays` 的轮询读取总能拿到真实值）。
+     */
+    fun observeOverlayPermission(context: Context): Flow<Boolean> {
+        val app = context.applicationContext
+        val appOpsEvents = callbackFlow {
+            val appOps = app.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager
+            if (appOps == null) {
+                trySend(Settings.canDrawOverlays(app))
+                awaitClose { }
+                return@callbackFlow
+            }
+            val listener = AppOpsManager.OnOpChangedListener { _, _ ->
+                trySend(Settings.canDrawOverlays(app))
+            }
+            appOps.startWatchingMode(
+                AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW,
+                app.packageName,
+                listener,
+            )
+            trySend(Settings.canDrawOverlays(app))
+            awaitClose { appOps.stopWatchingMode(listener) }
+        }
+        return merge(
+            appOpsEvents,
+            refreshSignals.map { Settings.canDrawOverlays(app) },
+        ).distinctUntilChanged()
+    }
 }
 
 /** 请求刷新所有桌面小部件实例；不阻塞调用方（服务回调 / Activity 生命周期均可调用）。 */
@@ -70,6 +121,8 @@ object RotationWidgetUpdater {
 
     fun requestUpdate(context: Context) {
         val appContext = context.applicationContext
+        // 先唤醒存活中的小部件会话重新读取外部状态（权限），再触发一次常规更新
+        RotationWidgetRepository.notifyRefresh()
         scope.launch {
             runCatching { RotationWidget().updateAll(appContext) }
                 .onFailure { Log.w(TAG, "更新桌面小部件失败", it) }

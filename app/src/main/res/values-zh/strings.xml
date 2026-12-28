@@ -260,4 +260,31 @@
 
     <!-- 用 \n 显式换行：XML 里的裸换行（含 CDATA）会被资源编译器折成空格，正文会挤成一段 -->
     <string name="privacy_body"><![CDATA[「%1$s」（以下简称“本应用”）的全部功能均在您的设备本地完成，不收集任何个人信息。\n\n一、我们收集的信息\n本应用不收集、不存储、不传输任何个人信息。本应用不申请网络访问权限（INTERNET），完全离线运行，不需要账号或登录。本应用仅读取为完成屏幕方向控制所必需的设备方向与显示状态，这些信息只在您的设备本地处理，不会发送给开发者或任何第三方。\n\n二、权限与系统访问说明\n显示在其他应用上层（SYSTEM_ALERT_WINDOW）：附加一个 1×1 像素、完全透明、不可触摸的窗口，通过其方向属性请求系统旋转屏幕。\n使用情况访问权限（PACKAGE_USAGE_STATS，可选）：仅在您主动开启「按应用自动旋转」时使用，仅用于在本地识别当前前台应用包名以匹配您配置的方向规则，不保存或上传任何使用记录。\n前台服务（类型 specialUse）及常驻通知：在您使用其他应用期间保持上述窗口及可选的按应用规则监听；通知始终可见，并可随时停止。\n通知（Android 13 及以上）：仅用于展示上述常驻通知。\n振动（VIBRATE）：仅用于在点按通知栏控制条或桌面快捷方式时给出一次轻触反馈，并跟随系统的触感反馈开关。\n本应用不录屏、不截图、不读取或注入输入、不使用无障碍服务，也不访问您的文件、通讯录、位置、相机或麦克风。\n\n三、广告与统计分析\n不含任何广告或广告 SDK；不使用任何识别您身份或跨应用追踪您的统计分析服务。\n\n四、数据共享\n本应用不收集任何用户数据，因此不会向任何第三方出售、共享或披露用户数据。\n\n五、未成年人保护\n本应用不面向 13 周岁以下儿童，也不会主动收集儿童的个人信息。\n\n六、安全\n本应用不收集、不传输任何个人数据，我们的服务器上不存在可被泄露的用户数据。\n\n七、本政策的变更\n本政策的任何更新都会在本页面发布并同步更新“更新日期”。\n\n八、联系我们\n如有疑问或建议，请通过邮箱联系我们：409854721@qq.com]]></string>
+
+    <!-- 桌面小部件（Jetpack Glance） -->
+    <string name="widget_description">在桌面一键切换并锁定屏幕方向</string>
+    <!-- 应用里的「跟随系统」即未锁定任何方向，小部件上显示为「关闭」 -->
+    <string name="widget_mode_off">关闭</string>
+    <!-- 反向模式按钮文案（英文分两行，窄格子里放得下；中文保持一行） -->
+    <string name="widget_reverse_portrait">反向竖屏</string>
+    <string name="widget_reverse_landscape">反向横屏</string>
+    <string name="widget_tiny_on_desc">旋转锁定：%1$s，点按关闭</string>
+    <string name="widget_tiny_off_desc">旋转锁定已关闭，点按开启</string>
+    <string name="widget_status_active">屏幕方向：%1$s</string>
+    <!-- 2 列窄网格的状态栏文案（中文与完整文案一致） -->
+    <string name="widget_status_active_short">屏幕方向：%1$s</string>
+    <string name="widget_status_off">未强制旋转</string>
+    <string name="widget_power_off_desc">关闭强制旋转</string>
+    <string name="widget_power_on_desc">开启强制旋转</string>
+    <string name="widget_grant_title">点按授予悬浮窗权限</string>
+    <string name="widget_grant_short">点按授权</string>
+    <string name="widget_grant_desc">缺少悬浮窗权限，点按授权</string>
+    <string name="widget_mode_selected_desc">已锁定%1$s，已选中</string>
+    <string name="widget_mode_selected_off_desc">旋转锁定已关闭，已选中</string>
+    <string name="widget_mode_unselected_desc">%1$s，点按切换</string>
+    <string name="widget_mode_unselected_off_desc">关闭旋转锁定，点按切换</string>
+    <!-- 选择器静态预览（2×1）用的短标签 -->
+    <string name="widget_preview_portrait">竖屏</string>
+    <string name="widget_preview_landscape">横屏</string>
+    <string name="widget_preview_reverse">反横</string>
 </resources>

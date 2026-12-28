@@ -9,6 +9,7 @@ object RotationPrefs {
     private const val KEY_PAUSED = "paused"
     private const val KEY_SEQ = "seq"
     private const val KEY_GLOBAL_BASELINE = "global_baseline"
+    private const val KEY_LAST_ACTIVE = "last_active"
 
     /**
      * 保存方向及写入它的请求序号。
@@ -19,15 +20,26 @@ object RotationPrefs {
      * [paused] 与方向一起落盘：用户选定某个方向等同「退出暂停并应用该方向」，所以默认 false；
      * 暂停/恢复命令只改暂停标记、不覆盖方向，走 [savePaused]。
      */
-    fun save(context: Context, mode: RotationMode, seq: Long, paused: Boolean = false) {
+    fun save(
+        context: Context,
+        mode: RotationMode,
+        seq: Long,
+        paused: Boolean = false,
+        recordLastActive: Boolean = true
+    ) {
         val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
         val saved = prefs.getLong(KEY_SEQ, 0L)
         if (seq < saved) return
-        prefs.edit()
+        val editor = prefs.edit()
             .putString(KEY_MODE, mode.key)
             .putBoolean(KEY_PAUSED, paused)
             .putLong(KEY_SEQ, maxOf(seq, saved))
-            .apply()
+        // 桌面小部件 1×1 开关恢复用：只记用户最后一次主动锁定过的方向，
+        // 「跟随系统」以及按应用规则 / 自动触发条件临时套用的方向不写进来
+        if (recordLastActive && mode != RotationMode.AUTO) {
+            editor.putString(KEY_LAST_ACTIVE, mode.key)
+        }
+        editor.apply()
     }
 
     /**
@@ -50,6 +62,21 @@ object RotationPrefs {
         RotationMode.fromKey(
             context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(KEY_MODE, null)
         )
+
+    /**
+     * 上一次生效的非「跟随系统」方向，供桌面小部件 1×1 开关与网格电源键恢复使用。
+     * 从未锁定过任何方向时按小部件设计文档默认取横屏。
+     */
+    fun loadLastActive(context: Context): RotationMode {
+        val saved = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+            .getString(KEY_LAST_ACTIVE, null)
+            ?.let(RotationMode::fromKey)
+        return saved?.takeIf { !it.isAuto } ?: RotationMode.LANDSCAPE
+    }
+
+    /** 小部件观察状态用：与本文件其余读写共用同一个 SharedPreferences。 */
+    internal fun observed(context: Context) =
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
     /**
      * 全局暂停标记。

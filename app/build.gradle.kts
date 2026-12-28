@@ -72,6 +72,7 @@ val personalVersionSuffix: String? = if (personalBuild) {
 
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 val keystorePropertiesFile = rootProject.file("signing/keystore.properties")
@@ -137,6 +138,8 @@ android {
 
     buildFeatures {
         viewBinding = true
+        // Jetpack Glance 小部件
+        compose = true
     }
 
     // 界面语言始终跟随系统：把全部语言资源打进 base，
@@ -211,6 +214,12 @@ dependencies {
     // Google Play 应用内更新（In-App Update）：仅 play 源集的 UpdateChecker 使用，
     // 只在 play 渠道打进包；用于「关于 → 检查更新」，其它渠道直接打开 Play 商品页。
     add("playImplementation", "com.google.android.play:app-update:2.1.0")
+    // 桌面小部件：Jetpack Glance（AppWidget）+ Material You 动态配色
+    implementation("androidx.glance:glance-appwidget:1.1.1")
+    implementation("androidx.glance:glance-material3:1.1.1")
+    // Glance 1.1.1 传递依赖 WorkManager 2.7.1（内部 Room 2.2.5），在 R8 压缩后的 release 包里
+    // WorkDatabase 生成类无法实例化会导致启动崩溃；显式升级到仍在维护的 WorkManager 版本。
+    implementation("androidx.work:work-runtime-ktx:2.10.5")
 }
 
 // 构建产物生成后自动打开其所在目录（资源管理器 / Finder / 文件管理器）；

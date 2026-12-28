@@ -19,6 +19,7 @@ import android.widget.RemoteViews
 import android.widget.Toast
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import com.screenrotator3.app.widget.RotationWidgetUpdater
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -186,10 +187,18 @@ class RotationService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         latestStartId = startId
         val trackedStart = intent?.getBooleanExtra(EXTRA_TRACKED_START, false) == true
-        val requested = if (intent?.hasExtra(EXTRA_MODE) == true) {
-            RotationMode.fromKey(intent.getStringExtra(EXTRA_MODE))
-        } else {
-            RotationPrefs.load(this)
+        // 桌面小部件的总开关（1×1 或网格电源键）：按当前真实状态翻转。点按时刻的服务状态为准，
+        // 不依赖小部件渲染时的旧快照；处于全局暂停时视为“关”，点按恢复上次生效的方向。
+        val isToggleCommand = intent?.action == ACTION_TOGGLE
+        val requested = when {
+            isToggleCommand -> {
+                val current = RotationPrefs.load(this)
+                if (!paused && !current.isAuto) RotationMode.AUTO else RotationPrefs.loadLastActive(this)
+            }
+            intent?.hasExtra(EXTRA_MODE) == true -> {
+                RotationMode.fromKey(intent.getStringExtra(EXTRA_MODE))
+            }
+            else -> RotationPrefs.load(this)
         }
         ballEnabled = if (intent?.hasExtra(EXTRA_BALL) == true) {
             intent.getBooleanExtra(EXTRA_BALL, false)
@@ -213,12 +222,14 @@ class RotationService : Service() {
         // 主界面/API 明确指定目标状态。任何正常的「选定方向」命令都等同退出暂停并应用该方向。
         val isPauseToggle = intent?.getBooleanExtra(EXTRA_PAUSE_TOGGLE, false) == true
         val isPauseCommand = isPauseToggle || intent?.hasExtra(EXTRA_PAUSED) == true
-        val isManualModeCommand = intent?.hasExtra(EXTRA_MODE) == true &&
-            !isAppRulesToggle && !isRulesUpdated && !isTriggersUpdated &&
-            !isRestoreCommand &&
-            !intent.hasExtra(EXTRA_BALL) &&
-            intent.getBooleanExtra(EXTRA_BAR_TOGGLE, false) != true &&
-            !isPauseCommand
+        val isManualModeCommand = isToggleCommand || (
+            intent?.hasExtra(EXTRA_MODE) == true &&
+                !isAppRulesToggle && !isRulesUpdated && !isTriggersUpdated &&
+                !isRestoreCommand &&
+                !intent.hasExtra(EXTRA_BALL) &&
+                intent.getBooleanExtra(EXTRA_BAR_TOGGLE, false) != true &&
+                !isPauseCommand
+            )
         val desiredPaused = when {
             isPauseToggle -> !paused
             isPauseCommand -> intent?.getBooleanExtra(EXTRA_PAUSED, false) == true
@@ -770,7 +781,7 @@ class RotationService : Service() {
             // 暂停期间前台应用监听/悬浮球/控制条仍要正常维护，只是不再把屏幕转走；
             // 暂停本身是常驻理由，所以这里绝不走 release()。
             currentMode = mode
-            RotationPrefs.save(this, mode, seq, paused = true)
+            RotationPrefs.save(this, mode, seq, paused = true, recordLastActive = !fromRule)
             FloatingBallPrefs.setEnabled(this, ballEnabled)
             // 先摘掉锁定窗口，再按需挂一个不提交方向请求的 UNSPECIFIED 保活窗；
             // 保活窗失败仅降级为不挂窗（例如权限被收回），不影响暂停状态与服务常驻。
@@ -785,6 +796,7 @@ class RotationService : Service() {
             syncAppMonitor()
             updateNotification()
             RotationTileService.requestRefresh(this)
+            RotationWidgetUpdater.requestUpdate(this)
             sendBroadcast(Intent(ACTION_STATE_CHANGED).setPackage(packageName))
             return
         }
@@ -795,7 +807,7 @@ class RotationService : Service() {
         }
 
         currentMode = mode
-        RotationPrefs.save(this, mode, seq, paused = false)
+        RotationPrefs.save(this, mode, seq, paused = false, recordLastActive = !fromRule)
         FloatingBallPrefs.setEnabled(this, ballEnabled)
 
         if (mode.isAuto) {
@@ -829,6 +841,7 @@ class RotationService : Service() {
 
         updateNotification()
         RotationTileService.requestRefresh(this)
+        RotationWidgetUpdater.requestUpdate(this)
         sendBroadcast(Intent(ACTION_STATE_CHANGED).setPackage(packageName))
     }
 
@@ -888,6 +901,8 @@ class RotationService : Service() {
         ball.setPaused(false)
         overlay.detach()
         ball.detach()
+        // 释放后状态已变成「跟随系统」，小部件必须同步回未锁定态
+        RotationWidgetUpdater.requestUpdate(this)
 
         val stopped = if (startId >= 0) {
             stopSelfResult(startId)
@@ -920,6 +935,7 @@ class RotationService : Service() {
         updateChannelText()
         updateNotification()
         RotationTileService.requestRefresh(this)
+        RotationWidgetUpdater.requestUpdate(this)
     }
 
     /**
@@ -1105,6 +1121,22 @@ class RotationService : Service() {
         private const val ACTION_SET_MODE = "com.screenrotator3.app.action.SET_MODE"
         private const val ACTION_SET_PAUSED = "com.screenrotator3.app.action.SET_PAUSED"
 
+        /** 桌面小部件 1×1 开关 / 网格电源键：在服务收到点击时才判断开/关。 */
+        private const val ACTION_TOGGLE = "com.screenrotator3.app.action.WIDGET_TOGGLE"
+
+        /**
+         * 小部件按钮直接启动前台服务的 Intent：不带序号，由服务收到时补号，
+         * 因此可以安全地预先放进 PendingIntent，点击时不需要经过广播或打开界面。
+         */
+        fun widgetSetIntent(context: Context, mode: RotationMode): Intent =
+            Intent(context, RotationService::class.java)
+                .setAction(ACTION_SET_MODE)
+                .putExtra(EXTRA_MODE, mode.key)
+
+        fun widgetToggleIntent(context: Context): Intent =
+            Intent(context, RotationService::class.java)
+                .setAction(ACTION_TOGGLE)
+
         /** 方向请求的顺序号：调用方在用户点击那一刻领取，随 Intent 带进服务做新旧判定。 */
         const val EXTRA_SEQ = "extra_seq"
 
@@ -1182,6 +1214,7 @@ class RotationService : Service() {
                 service.refreshDisplay()
             } else {
                 RotationTileService.requestRefresh(context)
+                RotationWidgetUpdater.requestUpdate(context)
             }
         }
 

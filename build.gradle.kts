@@ -3,6 +3,8 @@ import java.util.Properties
 plugins {
     // AGP 9 起内置 Kotlin 支持，不再需要单独声明 org.jetbrains.kotlin.android 插件
     id("com.android.application") version "9.5.3" apply false
+    // Glance 小部件用 @Composable 编写，需要 Compose 编译器插件（版本与 AGP 9.5.3 内置 Kotlin 2.2.10 对齐）
+    id("org.jetbrains.kotlin.plugin.compose") version "2.2.10" apply false
 }
 
 // 各渠道独立维护最近一次正式版版本号；正式版 versionName 固定三段 MAJOR.MINOR.PATCH。

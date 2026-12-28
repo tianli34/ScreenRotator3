@@ -36,6 +36,7 @@ import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import com.screenrotator3.app.databinding.ActivityMainBinding
+import com.screenrotator3.app.widget.RotationWidgetUpdater
 
 /**
  * 主界面：五个方向按钮 + 一个菜单。
@@ -346,6 +347,9 @@ class MainActivity : Activity(), SettingsSheet.Host {
         }
         syncRequestedOrientation()
         refresh(animate = false)
+        // 用户从系统设置授予悬浮窗权限后返回应用时，刷新桌面小部件，
+        // 让它从「点按授权」切换为正常布局（小部件权限状态在每次会话开始时读取）。
+        RotationWidgetUpdater.requestUpdate(this)
         // 冷启动后立刻被切后台导致引导还没展示时，回到前台且仍属于本次进入则补排一次
         if (pendingSwipeUpGuide) scheduleSwipeUpGuide()
         // Play 渠道：前台使用计时（满 5 分钟后且界面空闲时请求应用内评价；其它渠道为空实现）

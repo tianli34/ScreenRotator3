@@ -246,7 +246,7 @@ class SwipeUpGuideOverlay(
         val contentBottom = (anchor.height - anchor.paddingBottom).toFloat()
 
         drawScrimAndZone(canvas, zoneTop)
-        val sheetTop = drawMiniSheet(canvas, zoneTop, contentBottom)
+        val sheetTop = drawMiniSheet(canvas, zoneTop)
         drawZoneTopLine(canvas, zoneTop)
         drawFingerGesture(canvas, zoneTop, contentBottom, sheetTop)
         drawBubbleBackground(canvas)
@@ -266,14 +266,19 @@ class SwipeUpGuideOverlay(
         canvas.drawRoundRect(zoneRect, cutoutRadius, cutoutRadius, accentSoftPaint)
     }
 
+    /** 演示面板最终露出屏幕下沿的高度：保证放下把手 + 一整行设置（含图标色块），同时在高热区里不喧宾夺主。 */
+    private fun miniSheetVisibleHeight(zoneTop: Float): Float {
+        val zoneH = (height - zoneTop).coerceAtLeast(0f)
+        return min(dp(92f), zoneH * 0.38f)
+    }
+
     /** 面板演示：设置面板从底部抬起一小段（横杠 + 首行图标与骨架），停一会儿再滑下去。返回当前顶边 y。 */
-    private fun drawMiniSheet(canvas: Canvas, zoneTop: Float, contentBottom: Float): Float {
+    private fun drawMiniSheet(canvas: Canvas, zoneTop: Float): Float {
         val sp = sheetProgress(phase)
         if (sp <= 0.01f) return height.toFloat()
 
-        // 最多抬到距高亮区顶边约 2/3 处，下方留出足够的空间给上滑手指完整展示
-        val targetTop = maxOf(contentBottom - dp(28f), height.toFloat() - dp(64f))
-            .coerceAtLeast(zoneTop + dp(66f))
+        // 相对屏幕下沿露出固定高度（不依赖内容区 paddingBottom，避免导航栏内边距吃掉可见高度）
+        val targetTop = height - miniSheetVisibleHeight(zoneTop)
         val sheetTop = height.toFloat() + (targetTop - height.toFloat()) * sp
         sheetRect.set(0f, sheetTop, width.toFloat(), height + dp(40f))
 
@@ -325,21 +330,19 @@ class SwipeUpGuideOverlay(
         if (fp <= 0.01f) return
         val progress = fingerProgress(phase)
         val cx = width / 2f
-        val startY = contentBottom - dp(16f)
-        val endY = contentBottom - dp(62f)
+        val zoneH = (height - zoneTop).coerceAtLeast(0f)
+        // 手势终点停在迷你面板上方，行程随热区高度伸缩（热区扩大到约四成屏幕后不再只贴着底边挪一小段）
+        val endY = (height - miniSheetVisibleHeight(zoneTop) - dp(36f))
+            .coerceAtLeast(zoneTop + dp(64f))
+        val travel = min(dp(76f), (zoneH * 0.30f).coerceAtLeast(dp(40f)))
+        val startY = (endY + travel).coerceAtMost(min(contentBottom - dp(16f), height - dp(24f)))
         val fingerY = startY + (endY - startY) * progress
 
-        // 移动轨迹：裁剪在抬起的面板之上，不与面板横杠重叠，像手指把面板从底部带上来
-        if (progress > 0.02f) {
-            val clipBottom = sheetTop - dp(2f)
-            if (clipBottom > zoneTop) {
-                linePaint.strokeWidth = dp(4f)
-                linePaint.color = withAlpha(colorAccent, 0.34f * fp)
-                canvas.save()
-                canvas.clipRect(0f, zoneTop, width.toFloat(), clipBottom)
-                canvas.drawLine(cx, startY, cx, fingerY, linePaint)
-                canvas.restore()
-            }
+        // 移动轨迹：整条路径位于演示面板之上，像手指把面板从底部带上来
+        if (progress > 0.02f && startY > endY) {
+            linePaint.strokeWidth = dp(4f)
+            linePaint.color = withAlpha(colorAccent, 0.34f * fp)
+            canvas.drawLine(cx, startY, cx, fingerY, linePaint)
         }
 
         // 圆点前上方的两枚上箭头，错峰明暗流动

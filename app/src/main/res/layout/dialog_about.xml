@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    菜单「关于」弹窗：应用名、「给我们评分」、「给我们发邮件」、「可能遇到的问题」、「隐私政策」入口、「检查更新」、版本号，最后是关闭按钮。
+    菜单「关于」弹窗：应用名、「给我们评分」、「给我们发邮件」、「可能遇到的问题」、「操作提示」、「隐私政策」入口、「检查更新」、版本号，最后是关闭按钮。
     - 应用名取 @string/app_name（按渠道定义，与隐私政策正文里的称呼一致）；
     - 版本号由代码从 PackageManager 读取 versionName 填入（AppInfo.displayVersionName），紧挨关闭按钮之前；
     - 「检查更新」紧挨版本号上方：Play 渠道走 Play 应用内更新，其它渠道打开当前渠道商店详情页；
@@ -49,6 +49,13 @@
         style="@style/Widget.ScreenRotator.TextButton"
         android:layout_marginTop="-8dp"
         android:text="@string/anomaly_help_entry" />
+
+    <!-- 「操作提示」纯文本按钮：关闭弹窗后在主界面重播底部上滑引导动画，可随时回看 -->
+    <TextView
+        android:id="@+id/btnAboutGuide"
+        style="@style/Widget.ScreenRotator.TextButton"
+        android:layout_marginTop="-8dp"
+        android:text="@string/row_guide_title" />
 
     <!-- 「隐私政策」纯文本按钮：不带图标、说明、箭头与外框 -->
     <TextView

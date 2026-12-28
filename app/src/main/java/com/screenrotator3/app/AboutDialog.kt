@@ -21,7 +21,7 @@ import com.screenrotator3.app.databinding.DialogAboutBinding
 import java.util.Locale
 
 /**
- * 菜单「关于」弹窗：应用名、「给我们评分」、「给我们发邮件」、「可能遇到的问题」、「隐私政策」入口、「检查更新」、版本号，最后是关闭按钮。
+ * 菜单「关于」弹窗：应用名、「给我们评分」、「给我们发邮件」、「可能遇到的问题」、「操作提示」、「隐私政策」入口、「检查更新」、版本号，最后是关闭按钮。
  *
  * 面板上只留一个纯文本按钮「关于」，点开后才看到这些入口；
  * 「检查更新」Play 渠道走 Play 应用内更新（[UpdateChecker]），其它渠道打开当前渠道商店详情页；
@@ -40,7 +40,11 @@ class AboutDialog(private val activity: Activity) {
     private var dialog: Dialog? = null
     private var checkingUpdate = false
 
-    fun show(onOpenPrivacyPolicy: () -> Unit, onOpenIssues: () -> Unit) {
+    fun show(
+        onOpenPrivacyPolicy: () -> Unit,
+        onOpenIssues: () -> Unit,
+        onReplayGuide: () -> Unit
+    ) {
         if (dialog?.isShowing == true) return
 
         val b = DialogAboutBinding.inflate(activity.layoutInflater)
@@ -67,6 +71,10 @@ class AboutDialog(private val activity: Activity) {
         b.btnAboutIssues.setOnClickListener {
             d.dismiss()
             onOpenIssues()
+        }
+        b.btnAboutGuide.setOnClickListener {
+            d.dismiss()
+            onReplayGuide()
         }
         b.btnAboutEmail.setOnClickListener { sendEmail() }
         b.btnAboutRate.setOnClickListener {

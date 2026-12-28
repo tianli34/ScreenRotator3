@@ -15,9 +15,8 @@
     <string name="swipe_guide_subtitle">Swipe up in the highlighted area for themes, floating ball and more</string>
     <string name="swipe_guide_got_it">Got it</string>
     <string name="swipe_guide_bubble_desc">Tip: swipe up from the highlighted bottom area to open settings, or tap to dismiss</string>
-    <!-- Settings sheet entry: replay the guide any time without using up the first-run quota -->
+    <!-- About dialog entry: replay the guide any time without using up the first-run quota -->
     <string name="row_guide_title">How to use</string>
-    <string name="row_guide_sub">Replay the guide to swipe up for settings</string>
 
     <string name="section_shortcuts">Shortcuts</string>
     <string name="section_appearance">Appearance</string>

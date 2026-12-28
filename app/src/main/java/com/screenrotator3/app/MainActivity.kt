@@ -544,7 +544,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     /**
      * 把引导浮层挂到主界面窗口上。[markShown] 为 true 时计一次「前两次进入主界面」的展示次数；
-     * 从菜单「操作提示」主动重看时传 false，不消耗首次展示配额。
+     * 从「关于」弹窗里的「操作提示」主动重看时传 false，不消耗首次展示配额。
      */
     private fun attachSwipeUpGuide(host: ViewGroup, markShown: Boolean) {
         if (swipeUpGuide != null) return
@@ -564,9 +564,9 @@ class MainActivity : Activity(), SettingsSheet.Host {
         overlay.show()
     }
 
-    /** 设置面板「操作提示」：随时重播一遍底部上滑引导动画，不改变首次展示计数。 */
-    override fun replaySwipeUpGuide() {
-        // 等面板窗口真正关闭（dismiss 回调经 Handler 派发）后再挂引导层，避免被面板遮住
+    /** 「关于」弹窗里的「操作提示」：随时重播一遍底部上滑引导动画，不改变首次展示计数。 */
+    private fun replaySwipeUpGuide() {
+        // 等弹窗窗口真正关闭（dismiss 回调经 Handler 派发）后再挂引导层，避免被弹窗遮住
         binding.root.post {
             if (isFinishing || isDestroyed || isPrivacyGatePending()) return@post
             pendingSwipeUpGuide = false
@@ -705,7 +705,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
         aboutDialog = AboutDialog(this).also {
             it.show(
                 onOpenPrivacyPolicy = { openPrivacyPolicy() },
-                onOpenIssues = { openAnomalyHelp() }
+                onOpenIssues = { openAnomalyHelp() },
+                onReplayGuide = { replaySwipeUpGuide() }
             )
         }
     }

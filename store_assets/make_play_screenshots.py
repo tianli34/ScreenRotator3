@@ -49,9 +49,9 @@ SHOTS = [
         sub=["Lock portrait, landscape or reversed", "in a single tap."],
     ),
     dict(
-        src="03_light_settings.png",
+        src="03b_light_settings_top.png",
         headline=["Everything", "in one place"],
-        sub=["Floating ball, quick tile,", "per-app rules and triggers."],
+        sub=["Notification controls, floating ball,", "quick tile and per-app rules."],
     ),
     dict(
         src="04_light_app_rules.png",

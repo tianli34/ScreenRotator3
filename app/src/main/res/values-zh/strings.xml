@@ -12,6 +12,12 @@
     <string name="menu_open">打开菜单</string>
     <string name="menu_open_attention">打开菜单，有需要处理的设置</string>
 
+    <!-- 底部上滑呼出设置面板的新手引导：前两次进入主界面展示 -->
+    <string name="swipe_guide_title">从底部上滑，打开设置</string>
+    <string name="swipe_guide_subtitle">底部高亮区域均可上滑，更多设置都在这里</string>
+    <string name="swipe_guide_got_it">知道了</string>
+    <string name="swipe_guide_bubble_desc">提示：从底部高亮区域向上滑可打开设置面板，点按此处关闭提示</string>
+
     <string name="section_shortcuts">快捷入口</string>
     <string name="section_appearance">外观</string>
     <string name="section_language">语言</string>

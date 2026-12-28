@@ -28,6 +28,7 @@ import android.view.Display
 import android.view.HapticFeedbackConstants
 import android.view.Surface
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.animation.DecelerateInterpolator
 import android.widget.Toast
@@ -51,6 +52,16 @@ class MainActivity : Activity(), SettingsSheet.Host {
     private lateinit var binding: ActivityMainBinding
     private val cards = LinkedHashMap<RotationMode, ModeCardView>()
     private var sheet: SettingsSheet? = null
+    private var swipeUpGuide: SwipeUpGuideOverlay? = null
+
+    /**
+     * 本次冷启动是否还有待展示的上滑引导：只在非重建的启动（`savedInstanceState == null`）置位，
+     * 展示前若被切后台或遇到其他弹窗先暂缓；一旦真正展示或用户已主动打开过设置面板就清零。
+     */
+    private var pendingSwipeUpGuide = false
+
+    private val showSwipeUpGuideRunnable = Runnable { tryShowSwipeUpGuide() }
+
     private var privacyDialog: PrivacyDialog? = null
     private var aboutDialog: AboutDialog? = null
     private var tileHelpDialog: TileHelpDialog? = null
@@ -212,6 +223,10 @@ class MainActivity : Activity(), SettingsSheet.Host {
             PrivacyDialog.exitApp(this)
             return
         }
+        if (swipeUpGuide != null) {
+            dismissSwipeUpGuide()
+            return
+        }
         @Suppress("DEPRECATION")
         super.onBackPressed()
     }
@@ -228,6 +243,18 @@ class MainActivity : Activity(), SettingsSheet.Host {
         intent?.let { handleModeLaunch(it, post = true) }
         // 同意隐私政策后可能不会再走一轮 onResume，这里主动刷一次，让缺权限提示立刻出现
         refresh(animate = false)
+        // 底部上滑引导：前两次「新进入」主界面触发（普通旋转/重建不算新一次进入，但冷启动后引导还没出来
+        // 就被系统过渡重建的场景会把 pending 标记随 savedInstanceState 接续过来，不把这次进入漏掉）
+        val carryPending = savedInstanceState?.getBoolean(KEY_PENDING_SWIPE_GUIDE) == true
+        if ((savedInstanceState == null || carryPending) && SwipeUpGuidePrefs.shouldShow(this)) {
+            pendingSwipeUpGuide = true
+            scheduleSwipeUpGuide()
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean(KEY_PENDING_SWIPE_GUIDE, pendingSwipeUpGuide)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -319,6 +346,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
         }
         syncRequestedOrientation()
         refresh(animate = false)
+        // 冷启动后立刻被切后台导致引导还没展示时，回到前台且仍属于本次进入则补排一次
+        if (pendingSwipeUpGuide) scheduleSwipeUpGuide()
         // Play 渠道：前台使用计时（满 5 分钟后且界面空闲时请求应用内评价；其它渠道为空实现）
         InAppReviewPrompt.onScreenVisible(this) {
             sheet == null && privacyDialog == null && aboutDialog == null &&
@@ -329,6 +358,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
     override fun onPause() {
         InAppReviewPrompt.onScreenHidden(this)
         binding.root.removeCallbacks(orientationAudit)
+        mainHandler.removeCallbacks(showSwipeUpGuideRunnable)
         super.onPause()
     }
 
@@ -339,6 +369,9 @@ class MainActivity : Activity(), SettingsSheet.Host {
     }
 
     override fun onDestroy() {
+        mainHandler.removeCallbacks(showSwipeUpGuideRunnable)
+        swipeUpGuide?.dismissImmediately()
+        swipeUpGuide = null
         mainHandler.removeCallbacks(cancelTileToast)
         tileToast?.cancel()
         tileToast = null
@@ -474,9 +507,62 @@ class MainActivity : Activity(), SettingsSheet.Host {
     }
 
     private fun openSheet() {
+        // 面板已打开说明用户已找到设置入口：本次引导直接收尾（上滑触发时也在此收起引导）
+        pendingSwipeUpGuide = false
+        mainHandler.removeCallbacks(showSwipeUpGuideRunnable)
+        dismissSwipeUpGuide()
         (binding.btnMenu ?: binding.root).performHapticFeedback(HapticFeedbackConstants.CONFIRM)
         if (sheet == null) sheet = SettingsSheet(this, this)
         sheet?.show()
+    }
+
+    // ---------------------------------------------------------------- 底部上滑引导
+
+    private fun scheduleSwipeUpGuide() {
+        mainHandler.removeCallbacks(showSwipeUpGuideRunnable)
+        mainHandler.postDelayed(showSwipeUpGuideRunnable, GUIDE_SHOW_DELAY_MS)
+    }
+
+    private fun tryShowSwipeUpGuide() {
+        if (!pendingSwipeUpGuide || isFinishing || isDestroyed || isPrivacyGatePending()) return
+        if (!SwipeUpGuidePrefs.shouldShow(this)) {
+            pendingSwipeUpGuide = false
+            return
+        }
+        // 设置面板、隐私弹窗或横屏强制权限浮窗正开着，或窗口尚未拿到焦点：稍后重试，不抢镜
+        if (sheet?.isShowing == true || privacyDialog?.binding != null ||
+            permissionNotice?.isShowing == true || !hasWindowFocus()
+        ) {
+            mainHandler.postDelayed(showSwipeUpGuideRunnable, GUIDE_BUSY_RETRY_MS)
+            return
+        }
+        val host = binding.root.parent as? ViewGroup ?: return
+        pendingSwipeUpGuide = false
+        // 真正挂到屏幕上才计一次展示，保证「前两次进入主界面」看到的是完整引导
+        SwipeUpGuidePrefs.markShown(this)
+        lateinit var overlay: SwipeUpGuideOverlay
+        overlay = SwipeUpGuideOverlay(this, binding.root) {
+            if (swipeUpGuide === overlay) swipeUpGuide = null
+        }
+        swipeUpGuide = overlay
+        host.addView(
+            overlay,
+            ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        overlay.show()
+    }
+
+    private fun dismissSwipeUpGuide() {
+        swipeUpGuide?.dismiss()
+        swipeUpGuide = null
+    }
+
+    private fun dismissSwipeUpGuideImmediately() {
+        swipeUpGuide?.dismissImmediately()
+        swipeUpGuide = null
     }
 
     // ---------------------------------------------------------------- 方向卡片
@@ -639,6 +725,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     /** 按当前资源配置重新构建主界面；保留滚动位置与还没到期的切换宽限计时。 */
     private fun rebuildContent() {
+        mainHandler.removeCallbacks(showSwipeUpGuideRunnable)
+        dismissSwipeUpGuideImmediately()
         val oldRoot = binding.root
         val oldScrollY = oldRoot.scrollY
         val transitionRemaining = (transitionUntil - SystemClock.uptimeMillis()).coerceAtLeast(0L)
@@ -1124,6 +1212,13 @@ class MainActivity : Activity(), SettingsSheet.Host {
         const val TAG = "MainActivity"
 
         const val REQUEST_NOTIFICATIONS = 200
+        const val KEY_PENDING_SWIPE_GUIDE = "pending_swipe_up_guide"
+
+        /** 首屏入场动画（约 0.6s）结束后再出现引导，避免两套动效叠在一起。 */
+        const val GUIDE_SHOW_DELAY_MS = 900L
+
+        /** 引导到点时界面被面板/弹窗占用时的重试间隔。 */
+        const val GUIDE_BUSY_RETRY_MS = 1500L
 
         /** 添加磁贴结果提示的停留时长：Toast.LENGTH_SHORT（约 2 秒）的一半。 */
         const val TILE_TOAST_DURATION_MS = 1000L

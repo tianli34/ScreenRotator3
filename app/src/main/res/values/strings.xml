@@ -10,6 +10,12 @@
     <string name="menu_open">Open menu</string>
     <string name="menu_open_attention">Open menu, some settings need attention</string>
 
+    <!-- First two launches coach mark for the bottom swipe-up gesture to open SettingsSheet -->
+    <string name="swipe_guide_title">Swipe up here for settings</string>
+    <string name="swipe_guide_subtitle">Swipe up in the highlighted area for themes, floating ball and more</string>
+    <string name="swipe_guide_got_it">Got it</string>
+    <string name="swipe_guide_bubble_desc">Tip: swipe up from the highlighted bottom area to open settings, or tap to dismiss</string>
+
     <string name="section_shortcuts">Shortcuts</string>
     <string name="section_appearance">Appearance</string>
     <string name="section_language">Language</string>

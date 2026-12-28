@@ -120,6 +120,9 @@ class SwipeUpScrollView @JvmOverloads constructor(
         return localY >= contentBottom - bottomZonePx
     }
 
+    /** 底部上滑热区顶边的本地 y 坐标：供新手引导高亮框精确对齐真实可上滑区域。 */
+    fun bottomZoneTopY(): Float = (height - paddingBottom - bottomZonePx).coerceAtLeast(0f)
+
     /**
      * 上滑判定：纵向位移超过阈值且明显大于横向位移。
      * 阈值取「触发距离」与 touchSlop 的较大者，密度低的设备上不会一碰就触发。

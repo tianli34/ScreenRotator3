@@ -3,6 +3,7 @@ package com.screenrotator3.app
 import android.content.Context
 import android.util.AttributeSet
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewConfiguration
 import android.widget.ScrollView
 import kotlin.math.abs
@@ -11,7 +12,7 @@ import kotlin.math.abs
  * 主界面的根滚动容器：在普通 ScrollView 之上，额外识别「从底部区域向上滑」的手势，
  * 用来呼出设置面板（见 [SettingsSheet]）。
  *
- * 为什么做在根容器里而不是盖一层透明热区：底部区域里可能正好是方向卡片或权限提示条，
+ * 为什么做在根容器里而不是盖一层透明热区：横屏兜底热区里可能正好压着方向卡片，
  * 盖一层 View 会把点击和滚动一起吃掉。这里放在父级的拦截流程里观察：
  * 轻点照常落到卡片上；横向滑动、以及从其它区域起手的滑动照常交给 ScrollView；
  * 只有「手指落在底部区域内 + 明显向上 + 纵向占主导」才接管并触发回调，
@@ -31,8 +32,13 @@ class SwipeUpScrollView @JvmOverloads constructor(
 
     private val density = resources.displayMetrics.density
 
-    /** 底部热区的最小高度（dp）：矮屏（尤其横屏）上按比例算出来的区域不够时用它兜底。 */
+    /** 底部热区的最小高度（dp）：卡片几乎占满屏幕时（横屏）至少保留这么高的热区。 */
     private val minBottomZonePx = MIN_BOTTOM_ZONE_DP * density
+
+    /** 五张方向卡片（自动 + 四个固定方向），用来定位热区上边界；首次用到时再查找并缓存。 */
+    private var directionCards: List<View>? = null
+    private val selfLocation = IntArray(2)
+    private val cardLocation = IntArray(2)
 
     /** 手指上移超过这个距离才判定为上滑，避免轻点或手抖被误判。 */
     private val triggerDistancePx = TRIGGER_DISTANCE_DP * density
@@ -112,18 +118,41 @@ class SwipeUpScrollView @JvmOverloads constructor(
     }
 
     /**
-     * 底部上滑热区顶边的本地 y 坐标：从屏幕下沿往上是视图高度的 [BOTTOM_ZONE_FRACTION]，
-     * 矮屏（尤其横屏）按比例算出来不够高时用 [MIN_BOTTOM_ZONE_DP] 兜底。
+     * 底部上滑热区顶边的本地 y 坐标：贴着方向按钮（五张方向卡片）的底边，热区从卡片下方铺到屏幕下沿，
+     * 卡片本身不再落进热区。横屏时卡片几乎占满整屏、底边离屏幕下沿只剩内边距，
+     * 此时至少保留 [MIN_BOTTOM_ZONE_DP] 高的热区兜底。
      * 供热区判定与新手引导高亮框共用，保证二者始终对齐。
      */
     fun bottomZoneTopY(): Float {
-        val zonePx = maxOf(height * BOTTOM_ZONE_FRACTION, minBottomZonePx)
-        return (height - zonePx).coerceAtLeast(0f)
+        if (height <= 0) return 0f
+        val minTop = height - minBottomZonePx
+        val cardsBottom = directionCardsBottomY() ?: return minTop.coerceAtLeast(0f)
+        return minOf(cardsBottom, minTop).coerceAtLeast(0f)
+    }
+
+    /** 最靠下的那张方向卡片的底边（转换到本视图坐标系，已计入滚动偏移）。 */
+    private fun directionCardsBottomY(): Float? {
+        val cards = directionCards ?: listOfNotNull(
+            findViewById(R.id.cardAuto),
+            findViewById(R.id.cardPortrait),
+            findViewById(R.id.cardReversePortrait),
+            findViewById(R.id.cardLandscape),
+            findViewById(R.id.cardReverseLandscape)
+        ).also { directionCards = it }
+        if (cards.isEmpty()) return null
+        getLocationInWindow(selfLocation)
+        var bottom = Float.NEGATIVE_INFINITY
+        for (card in cards) {
+            if (card.visibility != View.VISIBLE || card.height <= 0) continue
+            card.getLocationInWindow(cardLocation)
+            val cardBottom = (cardLocation[1] - selfLocation[1] + card.height).toFloat()
+            if (cardBottom > bottom) bottom = cardBottom
+        }
+        return bottom.takeIf { it != Float.NEGATIVE_INFINITY }
     }
 
     /**
-     * 按下点是否在底部区域。按屏幕高度比例而不是固定 dp：竖屏底部留白高、横屏整屏都是卡片，
-     * 两种方向下都要给拇指留出足够宽松的起手范围。
+     * 按下点是否在底部区域：热区顶边以下（方向卡片底边与屏幕下沿之间）。
      */
     private fun isInBottomZone(localY: Float): Boolean = localY >= bottomZoneTopY()
 
@@ -154,10 +183,7 @@ class SwipeUpScrollView @JvmOverloads constructor(
     }
 
     private companion object {
-        /** 底部热区占视图高度的比例：底部约四成屏幕都算「底部区域」，拇指不用刻意往下够。 */
-        const val BOTTOM_ZONE_FRACTION = 0.4f
-
-        /** 底部热区最小高度（dp）：矮屏（尤其横屏）上按比例算出来太小时兜底。 */
+        /** 底部热区最小高度（dp）：方向上卡片把屏幕占满时（横屏）兜底，避免热区只剩一条缝。 */
         const val MIN_BOTTOM_ZONE_DP = 160f
 
         /** 上滑触发距离（dp）：超过它才算一次有意的上滑。 */

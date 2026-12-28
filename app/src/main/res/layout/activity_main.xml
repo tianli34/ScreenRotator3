@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     主界面只留五个方向按钮：自动（整行）+ 四个固定方向（2×2）。
-    权限、三个系统级入口、主题和说明全部收进右上角菜单（SettingsSheet）。
+    权限、三个系统级入口、主题和说明全部收进设置面板（SettingsSheet）：
+    点右上角菜单按钮，或在底部区域上滑呼出。
 -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<com.screenrotator3.app.SwipeUpScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/scroll"
     android:layout_width="match_parent"
@@ -79,7 +80,7 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- 48dp 触摸区：这是整屏唯一的入口，点击区按规范给足；不再画圆底 -->
+            <!-- 48dp 触摸区：设置面板的常驻入口之一（另一个是底部区域上滑）；点击区按规范给足，不画圆底 -->
             <FrameLayout
                 android:layout_width="48dp"
                 android:layout_height="48dp"
@@ -229,4 +230,4 @@
                 android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
-</ScrollView>
+</com.screenrotator3.app.SwipeUpScrollView>

@@ -40,7 +40,8 @@ import com.screenrotator3.app.databinding.ActivityMainBinding
  * 主界面：五个方向按钮 + 一个菜单。
  *
  * 方向按钮是这一屏唯一的操作，其余所有功能（权限、通知栏控制条、悬浮球、磁贴、
- * 主题、说明）都收在右上角菜单里（见 [SettingsSheet]）。
+ * 主题、说明）都收在设置面板里（见 [SettingsSheet]）：竖屏点右上角菜单，或从底部区域上滑呼出；
+ * 横屏没有菜单按钮，上滑是进入设置面板的唯一入口。
  *
  * 横屏（`layout-land`）刻意只有五张卡片：标题、状态胶囊、菜单都不出现，
  * 所以下面所有对 header 子视图的引用都按可空处理——横屏时它们为 null。
@@ -448,6 +449,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
     private fun bindHeader() {
         // 横屏只有卡片，标题行整个不存在：这里以及 refresh / pick 里一并对 null 免疫
         binding.btnMenu?.setOnClickListener { openSheet() }
+        // 底部区域上滑呼出设置面板（竖屏与右上角菜单并存，横屏是唯一入口）
+        binding.root.onSwipeUpFromBottom = { openSheet() }
         // 状态胶囊在暂停时变成「点按恢复」入口；非暂停时在 refresh 里关闭 clickable，不拦截触摸
         binding.chipMode?.setOnClickListener { view ->
             if (!RotationPrefs.loadPaused(this)) return@setOnClickListener
@@ -640,6 +643,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
         val oldScrollY = oldRoot.scrollY
         val transitionRemaining = (transitionUntil - SystemClock.uptimeMillis()).coerceAtLeast(0L)
         oldRoot.removeCallbacks(transitionTimeout)
+        oldRoot.onSwipeUpFromBottom = null
         dotPulse?.cancel()
         dotPulse = null
 

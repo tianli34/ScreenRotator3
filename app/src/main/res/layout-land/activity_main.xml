@@ -4,13 +4,13 @@
 
     横屏这一屏只做一件事：五张方向卡片，别的一概不出现——标题、状态胶囊、
     右上角菜单在横屏里都不显示，高度与视线全部留给卡片本身。
-    （菜单里的设置、授权、悬浮球、磁贴入口因此只在竖屏可达。）
+    设置面板（SettingsSheet）在横屏里从底部区域上滑呼出（见 SwipeUpScrollView）。
 
     排布按同一套 Bento 语言横过来放：左侧一列大竖条（自动，约 30% 宽，
     与右侧网格等高） + 右侧 2×2 网格（约 70% 宽）。两列吃满整屏高度，
     所以五张卡片一屏全部可见，不需要滚动。
 -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<com.screenrotator3.app.SwipeUpScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/scroll"
     android:layout_width="match_parent"
@@ -144,4 +144,4 @@
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
-</ScrollView>
+</com.screenrotator3.app.SwipeUpScrollView>

@@ -410,11 +410,18 @@ class RotationService : Service() {
         super.onTaskRemoved(rootIntent)
     }
 
-    /** 被移除的任务是否只是快捷方式/磁贴的中转界面，而非应用主任务。 */
+    /**
+     * 被移除的任务是否只是快捷方式 / 磁贴 / 桌面小部件的中转界面，而非应用主任务。
+     *
+     * 桌面小部件点击经 [com.screenrotator3.app.widget.WidgetActionActivity] 以独立任务启动，
+     * 它 finish 后空任务被系统回收同样会回调 [onTaskRemoved]；若不在此放行，刚在 onStartCommand
+     * 里锁定的方向会被立刻当成「划卡」释放（真机实测：4×2 网格点方向按钮毫无反应）。
+     */
     private fun isTransientTask(rootIntent: Intent?): Boolean {
         val className = rootIntent?.component?.className ?: return false
         return className == ShortcutActionActivity::class.java.name ||
-            className == TileMenuActivity::class.java.name
+            className == TileMenuActivity::class.java.name ||
+            className == com.screenrotator3.app.widget.WidgetActionActivity::class.java.name
     }
 
     override fun onBind(intent: Intent?) = null
@@ -1122,7 +1129,7 @@ class RotationService : Service() {
         private const val ACTION_SET_PAUSED = "com.screenrotator3.app.action.SET_PAUSED"
 
         /** 桌面小部件 1×1 开关 / 网格电源键：在服务收到点击时才判断开/关。 */
-        private const val ACTION_TOGGLE = "com.screenrotator3.app.action.WIDGET_TOGGLE"
+        internal const val ACTION_TOGGLE = "com.screenrotator3.app.action.WIDGET_TOGGLE"
 
         /**
          * 小部件按钮直接启动前台服务的 Intent：不带序号，由服务收到时补号，
@@ -1140,7 +1147,7 @@ class RotationService : Service() {
         /** 方向请求的顺序号：调用方在用户点击那一刻领取，随 Intent 带进服务做新旧判定。 */
         const val EXTRA_SEQ = "extra_seq"
 
-        private const val EXTRA_MODE = "extra_mode"
+        internal const val EXTRA_MODE = "extra_mode"
         private const val EXTRA_BALL = "extra_ball"
 
         /** 暂停目标状态（true 暂停 / false 恢复）；通知栏用 TOGGLE 让服务到达时再翻转。 */

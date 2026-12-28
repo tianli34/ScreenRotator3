@@ -13,12 +13,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
@@ -80,35 +84,69 @@ object RotationWidgetRepository {
         awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }.distinctUntilChanged()
 
+    private const val TAG_LOG = "RotationWidget"
+
+    /** 权限轮询兜底间隔：只在有小部件会话订阅时运行。 */
+    private const val PERMISSION_POLL_MS = 3_000L
+
+    private val permissionScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    @Volatile
+    private var sharedPermissionFlow: Flow<Boolean>? = null
+
     /**
-     * 观察悬浮窗权限（SYSTEM_ALERT_WINDOW）变化：AppOps 监听器负责用户去系统设置授权/撤销后的即时刷新，
-     * [refreshSignals] 兜底（App onResume、服务状态变化时由 [RotationWidgetUpdater.requestUpdate] 触发；
-     * 部分 ROM 的 AppOps 回调不可靠，但 `Settings.canDrawOverlays` 的轮询读取总能拿到真实值）。
+     * 观察悬浮窗权限（SYSTEM_ALERT_WINDOW）变化：
+     * 1. AppOps 监听器负责用户在系统设置里授权/撤销后的即时刷新；
+     * 2. [refreshSignals] 覆盖 App onResume、服务状态变化（[RotationWidgetUpdater.requestUpdate]）；
+     * 3. 低频轮询兜底：实测 HyperOS 上 `appops set` 改变授权时 OnOpChangedListener 经常收不到回调，
+     *    只靠回调小部件会一直停在旧状态，直到用户下次打开 App 才刷新。
+     *
+     * 返回进程内共享、按订阅计数启停的 StateFlow：Glance 会为每个响应式尺寸各组合一次，
+     * 若让每个尺寸各自订阅，AppOps 监听器与轮询都会重复 5 份。
      */
     fun observeOverlayPermission(context: Context): Flow<Boolean> {
-        val app = context.applicationContext
-        val appOpsEvents = callbackFlow {
-            val appOps = app.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager
-            if (appOps == null) {
-                trySend(Settings.canDrawOverlays(app))
-                awaitClose { }
-                return@callbackFlow
+        sharedPermissionFlow?.let { return it }
+        synchronized(this) {
+            sharedPermissionFlow?.let { return it }
+            val app = context.applicationContext
+            val appOpsEvents = callbackFlow {
+                val appOps = app.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager
+                if (appOps == null) {
+                    awaitClose { }
+                    return@callbackFlow
+                }
+                val listener = AppOpsManager.OnOpChangedListener { _, _ ->
+                    val granted = Settings.canDrawOverlays(app)
+                    Log.d(TAG_LOG, "AppOps 回调 → canDrawOverlays=$granted")
+                    trySend(granted)
+                }
+                appOps.startWatchingMode(
+                    AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW,
+                    app.packageName,
+                    listener,
+                )
+                awaitClose { appOps.stopWatchingMode(listener) }
             }
-            val listener = AppOpsManager.OnOpChangedListener { _, _ ->
-                trySend(Settings.canDrawOverlays(app))
+            val polls = flow {
+                while (true) {
+                    emit(Settings.canDrawOverlays(app))
+                    delay(PERMISSION_POLL_MS)
+                }
             }
-            appOps.startWatchingMode(
-                AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW,
-                app.packageName,
-                listener,
+            val shared = merge(
+                appOpsEvents,
+                refreshSignals.map { Settings.canDrawOverlays(app) },
+                polls,
             )
-            trySend(Settings.canDrawOverlays(app))
-            awaitClose { appOps.stopWatchingMode(listener) }
+                .distinctUntilChanged()
+                .stateIn(
+                    permissionScope,
+                    SharingStarted.WhileSubscribed(5_000),
+                    Settings.canDrawOverlays(app),
+                )
+            sharedPermissionFlow = shared
+            return shared
         }
-        return merge(
-            appOpsEvents,
-            refreshSignals.map { Settings.canDrawOverlays(app) },
-        ).distinctUntilChanged()
     }
 }
 

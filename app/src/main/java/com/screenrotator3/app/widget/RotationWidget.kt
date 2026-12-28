@@ -19,12 +19,12 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
+import androidx.glance.action.Action
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
-import androidx.glance.appwidget.action.actionStartService
+import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
@@ -55,8 +55,8 @@ import com.screenrotator3.app.RotationService
  *
  * 设计要点（对应《用 Jetpack Glance 设计屏幕旋转锁定应用的桌面小部件》交互设计）：
  * - 当前生效的方向用 primary 色高亮，其余方向弱化；图标形状本身也随方向/开关变化；
- * - 每个按钮通过 `actionStartService(isForegroundService = true)` 直接拉起前台服务
- *   [RotationService]（唯一写入方），不打开 App，也不需要先广播；
+ * - 每个按钮通过透明中转页 [WidgetActionActivity] 拉起前台服务 [RotationService]（唯一写入方），
+ *   不打开 App 界面，也不需要先广播；
  * - 缺少悬浮窗权限时整个小部件变成「点按授权」；
  * - 1×1 只有一个总开关，2×1 / 4×1 是一排模式按钮，2×2 / 4×2 是状态栏 + 网格；
  * - 配色走 [GlanceTheme]（Android 12+ Material You 动态取色，自动适配深色模式），
@@ -137,6 +137,24 @@ private fun widgetButtonLabelRes(mode: RotationMode): Int = when (mode) {
 private fun widgetTextLabelRes(mode: RotationMode): Int =
     if (mode == RotationMode.AUTO) R.string.widget_mode_off else mode.labelRes
 
+/**
+ * 小部件按钮点击：经透明中转 Activity 拉起前台服务。
+ *
+ * Android 15 起，桌面进程通过 `PendingIntent.getForegroundService` 转发给应用的前台服务启动，
+ * 在应用进程处于 cached 状态时会被系统拦下（`Background start not allowed ... startFg?=true`），
+ * 表现为点小部件毫无反应；先启动一个透明 Activity 让进程短暂进入前台，再启动服务即可。
+ */
+private fun widgetClickAction(ctx: Context, serviceIntent: Intent): Action {
+    val launch = Intent(serviceIntent)
+        .setClass(ctx, WidgetActionActivity::class.java)
+        .addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_NO_ANIMATION or
+                Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
+        )
+    return actionStartActivity(launch)
+}
+
 @DrawableRes
 private fun widgetIconRes(mode: RotationMode): Int =
     if (mode == RotationMode.AUTO) R.drawable.ic_rotation_off else mode.tileIconRes
@@ -184,12 +202,7 @@ private fun TinyToggle(state: RotationWidgetState) {
             .fillMaxSize()
             .cornerRadius(16.dp)
             .background(bg)
-            .clickable(
-                actionStartService(
-                    RotationService.widgetToggleIntent(ctx),
-                    isForegroundService = true,
-                )
-            )
+            .clickable(widgetClickAction(ctx, RotationService.widgetToggleIntent(ctx)))
             .semantics { contentDescription = description },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalAlignment = Alignment.CenterVertically,
@@ -256,12 +269,7 @@ private fun ModeGrid(state: RotationWidgetState, columns: Int) {
                 modifier = GlanceModifier
                     .size(36.dp)
                     .cornerRadius(18.dp)
-                    .clickable(
-                        actionStartService(
-                            RotationService.widgetToggleIntent(ctx),
-                            isForegroundService = true,
-                        )
-                    )
+                    .clickable(widgetClickAction(ctx, RotationService.widgetToggleIntent(ctx)))
                     .semantics {
                         contentDescription = ctx.getString(
                             if (state.active) R.string.widget_power_off_desc
@@ -324,12 +332,7 @@ private fun ModeButton(
     val clickModifier = modifier
         .cornerRadius(16.dp)
         .background(bg)
-        .clickable(
-            actionStartService(
-                RotationService.widgetSetIntent(ctx, mode),
-                isForegroundService = true,
-            )
-        )
+        .clickable(widgetClickAction(ctx, RotationService.widgetSetIntent(ctx, mode)))
         .semantics { contentDescription = description }
 
     val icon = @androidx.compose.runtime.Composable {

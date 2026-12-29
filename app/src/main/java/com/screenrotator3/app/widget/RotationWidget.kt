@@ -264,8 +264,9 @@ private fun TinyToggle(state: RotationWidgetState, modifier: GlanceModifier = Gl
             provider = ImageProvider(widgetIconRes(if (state.active) shown else RotationMode.AUTO)),
             contentDescription = null,
             colorFilter = ColorFilter.tint(fg),
-            modifier = GlanceModifier.size(24.dp),
+            modifier = GlanceModifier.size(26.dp),
         )
+        Spacer(GlanceModifier.height(2.dp))
         Text(
             text = label,
             style = TextStyle(color = fg, fontSize = 10.sp, textAlign = TextAlign.Center),

@@ -187,7 +187,7 @@ class WidgetsActivity : Activity() {
     }
 
     private fun previewSizePx(variant: WidgetVariant): Pair<Int, Int> = when (variant) {
-        WidgetVariant.TINY_1X1 -> dp(72) to dp(72)
+        WidgetVariant.TINY_1X1 -> dp(52) to dp(52)
         WidgetVariant.ROW_2X1 -> dp(172) to dp(66)
         WidgetVariant.ROW_4X1 -> dp(wideWidgetWidthDp()) to dp(68)
         WidgetVariant.GRID_2X2 -> dp(152) to dp(142)
@@ -204,11 +204,11 @@ class WidgetsActivity : Activity() {
 
         when (variant) {
             WidgetVariant.TINY_1X1 -> {
-                // 与桌面实现一致：1×1 不铺外层卡片背景，只显示居中的正方形按钮。
+                // 与桌面实现一致：1×1 不铺外层卡片背景，只显示 52dp 正方形按钮（图标 26dp）。
                 outer.background = null
                 outer.setPadding(0, 0, 0, 0)
                 outer.addView(
-                    modeButton(RotationMode.PORTRAIT, selected = true, iconDp = 24, textSp = 10f),
+                    modeButton(RotationMode.PORTRAIT, selected = true, iconDp = 26, textSp = 10f),
                     LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT,

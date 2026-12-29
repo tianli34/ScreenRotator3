@@ -244,7 +244,6 @@ private fun TinyToggle(state: RotationWidgetState, modifier: GlanceModifier = Gl
     val shown = if (state.active) state.mode else state.lastActive
     val bg = if (state.active) GlanceTheme.colors.primary else GlanceTheme.colors.surfaceVariant
     val fg = if (state.active) GlanceTheme.colors.onPrimary else GlanceTheme.colors.onSurfaceVariant
-    val label = ctx.getString(widgetButtonLabelRes(if (state.active) shown else RotationMode.AUTO))
     val description = if (state.active) {
         ctx.getString(R.string.widget_tiny_on_desc, ctx.getString(widgetTextLabelRes(shown)))
     } else {
@@ -260,18 +259,28 @@ private fun TinyToggle(state: RotationWidgetState, modifier: GlanceModifier = Gl
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Image(
-            provider = ImageProvider(widgetIconRes(if (state.active) shown else RotationMode.AUTO)),
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(fg),
-            modifier = GlanceModifier.size(30.dp),
-        )
-        Spacer(GlanceModifier.height(2.dp))
-        Text(
-            text = label,
-            style = TextStyle(color = fg, fontSize = 10.sp, textAlign = TextAlign.Center),
-            maxLines = 2,
-        )
+        if (state.active) {
+            Image(
+                provider = ImageProvider(widgetIconRes(shown)),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(fg),
+                modifier = GlanceModifier.size(30.dp),
+            )
+            Spacer(GlanceModifier.height(2.dp))
+            Text(
+                text = ctx.getString(widgetButtonLabelRes(shown)),
+                style = TextStyle(color = fg, fontSize = 10.sp, textAlign = TextAlign.Center),
+                maxLines = 2,
+            )
+        } else {
+            // 关闭态：只显示待机（电源）符号，不写「关闭」文字
+            Image(
+                provider = ImageProvider(R.drawable.ic_power),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(fg),
+                modifier = GlanceModifier.size(30.dp),
+            )
+        }
     }
 }
 

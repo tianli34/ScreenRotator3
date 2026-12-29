@@ -14,11 +14,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
@@ -57,7 +60,17 @@ object RotationWidgetRepository {
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
 
-    internal fun notifyRefresh() {
+    /** 进程内共享的方向状态；所有 Glance 会话观察同一份最新值，新会话也能立刻拿到当前状态。 */
+    @Volatile
+    private var sharedState: MutableStateFlow<RotationWidgetState>? = null
+
+    /** 持有监听器强引用：SharedPreferences 内部只弱引用监听器，交给进程级变量保存最稳妥。 */
+    private var stateListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
+
+    internal fun notifyRefresh(context: Context) {
+        // 同步把最新偏好写入共享状态流：即使回调滞后或会话刚重建，下一次重组也能读到最新值
+        val app = context.applicationContext
+        sharedState?.value = read(app)
         refreshSignals.tryEmit(Unit)
     }
 
@@ -71,20 +84,26 @@ object RotationWidgetRepository {
     }
 
     /**
-     * 观察状态变化：同一进程内 App / 通知栏 / 悬浮球 / 磁贴改动偏好时立即发出新值，
-     * 供 Glance 会话存活期间 `collectAsState` 订阅。进程被杀或会话结束后的刷新
-     * 仍由服务端的 [RotationWidgetUpdater.requestUpdate] 主动触发。
+     * 观察状态变化：同一进程内 App / 通知栏 / 悬浮球 / 磁贴改动偏好时立即更新共享状态流，
+     * 供 Glance 会话存活期间 `collectAsState` 订阅。进程被杀或会话刚重建时，由服务端的
+     * [RotationWidgetUpdater.requestUpdate] 主动推刷新。
      */
-    fun observe(context: Context): Flow<RotationWidgetState> = callbackFlow {
-        val app = context.applicationContext
-        val prefs: SharedPreferences = RotationPrefs.observed(app)
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            trySend(read(app))
+    fun observe(context: Context): StateFlow<RotationWidgetState> {
+        sharedState?.let { return it }
+        synchronized(this) {
+            sharedState?.let { return it }
+            val app = context.applicationContext
+            val prefs: SharedPreferences = RotationPrefs.observed(app)
+            val state = MutableStateFlow(read(app))
+            val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+                state.value = read(app)
+            }
+            prefs.registerOnSharedPreferenceChangeListener(listener)
+            stateListener = listener
+            sharedState = state
+            return state
         }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        trySend(read(app))
-        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-    }.distinctUntilChanged()
+    }
 
     private const val TAG_LOG = "RotationWidget"
 
@@ -157,27 +176,50 @@ object RotationWidgetUpdater {
 
     private const val TAG = "RotationWidget"
 
+    /**
+     * 尾随刷新延迟：首次刷新紧跟在状态变更之后，可能正好落在屏幕旋转过渡或 Glance 上一次
+     * 发布尚未结束时（真机复现过桌面小部件停留在旧方向），等过渡结束后再以最新状态补刷一次。
+     */
+    private const val SETTLE_DELAY_MS = 800L
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** 合并连续刷新请求：处理期间新到的请求只保留最新一个，由单一协程顺序消化。 */
+    private val requests = Channel<Context>(Channel.CONFLATED)
+
+    init {
+        scope.launch {
+            for (context in requests) {
+                val appContext = context
+                refreshAll(appContext)
+                delay(SETTLE_DELAY_MS)
+                refreshAll(appContext)
+            }
+        }
+    }
 
     fun requestUpdate(context: Context) {
         val appContext = context.applicationContext
-        // 先唤醒存活中的小部件会话重新读取外部状态（权限），再触发一次常规更新
-        RotationWidgetRepository.notifyRefresh()
-        scope.launch {
-            // 五个固定尺寸对应五个不同的 Receiver：逐个按 ComponentName 取实例并 update，
-            // 避免 Glance updateAll 只按单一 provider 查找而漏掉其它尺寸的桌面实例。
-            val appWidgetManager = AppWidgetManager.getInstance(appContext)
-            WidgetCatalog.entries.forEach { entry ->
-                runCatching {
-                    val widget = RotationWidget(entry.variant)
-                    val ids = appWidgetManager.getAppWidgetIds(
-                        ComponentName(appContext, entry.receiverClass)
-                    )
-                    ids.forEach { appWidgetId ->
-                        widget.update(appContext, AppWidgetId(appWidgetId))
-                    }
-                }.onFailure { Log.w(TAG, "更新桌面小部件失败: ${entry.variant}", it) }
-            }
+        // 先同步更新共享状态并唤醒存活中的小部件会话重新读取外部状态（权限），再排队刷新
+        RotationWidgetRepository.notifyRefresh(appContext)
+        requests.trySend(appContext)
+    }
+
+    private suspend fun refreshAll(appContext: Context) {
+        RotationWidgetRepository.notifyRefresh(appContext)
+        val appWidgetManager = AppWidgetManager.getInstance(appContext)
+        // 五个固定尺寸对应五个不同的 Receiver：逐个按 ComponentName 取实例并 update，
+        // 避免 Glance updateAll 只按单一 provider 查找而漏掉其它尺寸的桌面实例。
+        WidgetCatalog.entries.forEach { entry ->
+            runCatching {
+                val widget = RotationWidget(entry.variant)
+                val ids = appWidgetManager.getAppWidgetIds(
+                    ComponentName(appContext, entry.receiverClass)
+                )
+                ids.forEach { appWidgetId ->
+                    widget.update(appContext, AppWidgetId(appWidgetId))
+                }
+            }.onFailure { Log.w(TAG, "更新桌面小部件失败: ${entry.variant}", it) }
         }
     }
 }

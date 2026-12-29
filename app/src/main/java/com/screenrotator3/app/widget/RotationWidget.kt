@@ -89,7 +89,7 @@ class RotationWidget(private val variant: WidgetVariant) : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appContext = context.applicationContext
         val stateFlow = RotationWidgetRepository.observe(appContext)
-        val initial = RotationWidgetRepository.read(appContext)
+        val initial = stateFlow.value
         // 权限不能只在会话开始时读一次：Glance 会话会随状态流常驻，用户在系统设置里授权/撤销后
         // 必须让已存活的会话重新渲染，因此同样以流的方式观察（AppOps 回调 + 主动刷新信号兜底）
         val permissionFlow = RotationWidgetRepository.observeOverlayPermission(appContext)

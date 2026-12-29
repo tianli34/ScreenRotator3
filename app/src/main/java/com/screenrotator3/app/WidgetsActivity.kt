@@ -204,6 +204,9 @@ class WidgetsActivity : Activity() {
 
         when (variant) {
             WidgetVariant.TINY_1X1 -> {
+                // 与桌面实现一致：1×1 不铺外层卡片背景，只显示居中的正方形按钮。
+                outer.background = null
+                outer.setPadding(0, 0, 0, 0)
                 outer.addView(
                     modeButton(RotationMode.PORTRAIT, selected = true, iconDp = 24, textSp = 10f),
                     LinearLayout.LayoutParams(

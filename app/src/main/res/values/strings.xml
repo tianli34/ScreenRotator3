@@ -310,7 +310,7 @@
     <string name="widget_power_off_desc">Turn off rotation lock</string>
     <string name="widget_power_on_desc">Turn on rotation lock</string>
     <string name="widget_grant_title">Tap to grant overlay permission</string>
-    <string name="widget_grant_short">Tap to grant</string>
+    <string name="widget_grant_short">Grant</string>
     <string name="widget_grant_desc">Overlay permission missing, tap to grant</string>
     <string name="widget_mode_selected_desc">Locked to %1$s, selected</string>
     <string name="widget_mode_selected_off_desc">Rotation lock is off, selected</string>

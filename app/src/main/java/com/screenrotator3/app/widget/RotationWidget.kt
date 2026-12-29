@@ -172,30 +172,44 @@ private fun widgetIconRes(mode: RotationMode): Int =
 
 @androidx.compose.runtime.Composable
 private fun WidgetContent(variant: WidgetVariant, state: RotationWidgetState, hasPermission: Boolean) {
+    val size = LocalSize.current
+    val isTiny = variant == WidgetVariant.TINY_1X1
+    // 1×1 只是桌面网格 1 列 × 1 行，宿主格子的宽高通常并不相等（真机实测约 52×78dp）。
+    // 因此 1×1 不再用 fillMaxSize 的背景把整个格子铺成卡片，只在格子中央放一个正方形按钮，
+    // 避免小部件整体视觉变成竖长条；其余档位仍按格子铺满卡片背景。
+    val side = minOf(size.width, size.height).coerceAtMost(80.dp)
     Box(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .appWidgetBackground()
-            .background(GlanceTheme.colors.widgetBackground)
-            .cornerRadius(android.R.dimen.system_app_widget_background_radius)
-            .padding(6.dp),
+        modifier = if (isTiny) {
+            GlanceModifier.fillMaxSize().appWidgetBackground()
+        } else {
+            GlanceModifier
+                .fillMaxSize()
+                .appWidgetBackground()
+                .background(GlanceTheme.colors.widgetBackground)
+                .cornerRadius(android.R.dimen.system_app_widget_background_radius)
+                .padding(6.dp)
+        },
         contentAlignment = Alignment.Center,
     ) {
         if (!hasPermission) {
-            PermissionPrompt(short = variant == WidgetVariant.TINY_1X1)
+            PermissionPrompt(
+                short = isTiny,
+                modifier = if (isTiny) {
+                    GlanceModifier
+                        .size(side)
+                        .cornerRadius(16.dp)
+                        .background(GlanceTheme.colors.surfaceVariant)
+                } else {
+                    GlanceModifier.fillMaxSize()
+                },
+            )
+        } else if (isTiny) {
+            TinyToggle(state, modifier = GlanceModifier.size(side))
         } else {
             // 只用 LocalSize 约束自然高度/边长上限（居中对齐），不用它切换档位。
             // 覆盖场景：旧版本曾被用户手动拉伸成高/宽占位的实例在升级后保留桌面 span，
             // 以及部分桌面横屏给格子的实际 dp 比标称更大。正常尺寸下仍铺满整个外框。
-            val size = LocalSize.current
             when (variant) {
-                WidgetVariant.TINY_1X1 -> {
-                    val side = minOf(size.width, size.height).coerceAtMost(80.dp)
-                    TinyToggle(
-                        state,
-                        modifier = GlanceModifier.size(side),
-                    )
-                }
                 WidgetVariant.ROW_2X1, WidgetVariant.ROW_4X1 -> {
                     val rowHeight = size.height.coerceIn(52.dp, 74.dp)
                     val modes = if (variant == WidgetVariant.ROW_2X1) {
@@ -217,6 +231,7 @@ private fun WidgetContent(variant: WidgetVariant, state: RotationWidgetState, ha
                         modifier = GlanceModifier.fillMaxWidth().height(gridHeight),
                     )
                 }
+                WidgetVariant.TINY_1X1 -> Unit
             }
         }
     }
@@ -410,7 +425,10 @@ private fun ModeButton(
 
 /** 缺少悬浮窗权限：整个小部件变为「点按授权」 */
 @androidx.compose.runtime.Composable
-private fun PermissionPrompt(short: Boolean) {
+private fun PermissionPrompt(
+    short: Boolean,
+    modifier: GlanceModifier = GlanceModifier.fillMaxSize(),
+) {
     val ctx = LocalContext.current
     val prompt = if (short) {
         ctx.getString(R.string.widget_grant_short)
@@ -422,8 +440,7 @@ private fun PermissionPrompt(short: Boolean) {
         Uri.parse("package:${ctx.packageName}"),
     )
     Column(
-        GlanceModifier
-            .fillMaxSize()
+        modifier
             .clickable(actionStartActivity(intent))
             .semantics { contentDescription = ctx.getString(R.string.widget_grant_desc) },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -433,13 +450,13 @@ private fun PermissionPrompt(short: Boolean) {
             provider = ImageProvider(R.drawable.ic_alert),
             contentDescription = null,
             colorFilter = ColorFilter.tint(GlanceTheme.colors.error),
-            modifier = GlanceModifier.size(24.dp),
+            modifier = GlanceModifier.size(if (short) 20.dp else 24.dp),
         )
         Text(
             text = prompt,
             style = TextStyle(
                 color = GlanceTheme.colors.onSurface,
-                fontSize = 12.sp,
+                fontSize = if (short) 11.sp else 12.sp,
                 textAlign = TextAlign.Center,
             ),
             maxLines = 2,

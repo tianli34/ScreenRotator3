@@ -5,6 +5,7 @@
     <color name="surface">#FF1B1D23</color>
     <color name="surface_variant">#FF20232B</color>
     <color name="stroke">#FF2C313B</color>
+    <color name="preview_stage_bg">#FF15171C</color>
     <color name="text_primary">#FFF3F5F9</color>
     <color name="text_secondary">#FF9AA1AE</color>
     <color name="text_tertiary">#FF78808E</color>

@@ -47,7 +47,7 @@ class SettingsSheet(
         fun setNotificationBarEnabled(enabled: Boolean)
         fun setBallEnabled(enabled: Boolean)
         fun requestAddTile()
-        fun requestAddWidget()
+        fun openWidgets()
         fun openAppRules()
         fun openAutoTriggers()
         fun openNotificationSettings()
@@ -277,8 +277,9 @@ class SettingsSheet(
             activity.getString(R.string.row_widget_title),
             activity.getString(R.string.row_widget_sub)
         )
-        b.rowWidget.useAction(activity.getString(R.string.row_widget_action)) {
-            host.requestAddWidget()
+        b.rowWidget.useChevron {
+            dismiss()
+            host.openWidgets()
         }
         b.rowAppRules.configure(
             R.drawable.ic_app_rules,

@@ -1,11 +1,13 @@
 package com.screenrotator3.app.widget
 
 import android.app.AppOpsManager
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.SharedPreferences
 import android.provider.Settings
 import android.util.Log
-import androidx.glance.appwidget.updateAll
+import androidx.glance.appwidget.AppWidgetId
 import com.screenrotator3.app.RotationMode
 import com.screenrotator3.app.RotationPrefs
 import kotlinx.coroutines.CoroutineScope
@@ -162,8 +164,20 @@ object RotationWidgetUpdater {
         // 先唤醒存活中的小部件会话重新读取外部状态（权限），再触发一次常规更新
         RotationWidgetRepository.notifyRefresh()
         scope.launch {
-            runCatching { RotationWidget().updateAll(appContext) }
-                .onFailure { Log.w(TAG, "更新桌面小部件失败", it) }
+            // 五个固定尺寸对应五个不同的 Receiver：逐个按 ComponentName 取实例并 update，
+            // 避免 Glance updateAll 只按单一 provider 查找而漏掉其它尺寸的桌面实例。
+            val appWidgetManager = AppWidgetManager.getInstance(appContext)
+            WidgetCatalog.entries.forEach { entry ->
+                runCatching {
+                    val widget = RotationWidget(entry.variant)
+                    val ids = appWidgetManager.getAppWidgetIds(
+                        ComponentName(appContext, entry.receiverClass)
+                    )
+                    ids.forEach { appWidgetId ->
+                        widget.update(appContext, AppWidgetId(appWidgetId))
+                    }
+                }.onFailure { Log.w(TAG, "更新桌面小部件失败: ${entry.variant}", it) }
+            }
         }
     }
 }

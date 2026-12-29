@@ -5,6 +5,8 @@
     <color name="surface">#FFFFFFFF</color>
     <color name="surface_variant">#FFF7F8FC</color>
     <color name="stroke">#FFE3E7EF</color>
+    <!-- 小部件预览页的舞台底色：略深于卡片表面，让白色小部件外框清晰可辨 -->
+    <color name="preview_stage_bg">#FFECEFF6</color>
     <color name="text_primary">#FF0F1218</color>
     <color name="text_secondary">#FF6B7280</color>
     <color name="text_tertiary">#FF9AA1AE</color>

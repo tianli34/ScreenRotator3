@@ -272,14 +272,19 @@ class SettingsSheet(
             activity.getString(R.string.row_tile_sub)
         )
         b.rowTile.useAction(activity.getString(R.string.row_tile_action)) { host.requestAddTile() }
-        b.rowWidget.configure(
-            R.drawable.ic_widget,
-            activity.getString(R.string.row_widget_title),
-            activity.getString(R.string.row_widget_sub)
-        )
-        b.rowWidget.useChevron {
-            dismiss()
-            host.openWidgets()
+        if (BuildConfig.WIDGETS_ENABLED) {
+            b.rowWidget.configure(
+                R.drawable.ic_widget,
+                activity.getString(R.string.row_widget_title),
+                activity.getString(R.string.row_widget_sub)
+            )
+            b.rowWidget.useChevron {
+                dismiss()
+                host.openWidgets()
+            }
+        } else {
+            // 小部件功能未完成：整行隐藏，避免减去一行后下方行的上边距空出来
+            b.rowWidget.visibility = View.GONE
         }
         b.rowAppRules.configure(
             R.drawable.ic_app_rules,

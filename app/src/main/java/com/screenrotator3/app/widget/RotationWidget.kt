@@ -174,9 +174,9 @@ private fun widgetIconRes(mode: RotationMode): Int =
 private fun WidgetContent(variant: WidgetVariant, state: RotationWidgetState, hasPermission: Boolean) {
     val size = LocalSize.current
     val isTiny = variant == WidgetVariant.TINY_1X1
-    // 1×1 只是桌面网格 1 列 × 1 行，宿主格子的宽高通常并不相等（真机实测约 52×78dp）。
-    // 因此 1×1 不再用 fillMaxSize 的背景把整个格子铺成卡片，只在格子中央放一个正方形按钮，
-    // 避免小部件整体视觉变成竖长条；其余档位仍按格子铺满卡片背景。
+    // 1×1 只占桌面网格 1 列 × 1 行（targetCellWidth/Height=1）。HyperOS 给 1×1 宿主容器的
+    // 内宽上限约 56dp（实测 minWidth 设 76dp 会被压成 56×76dp 竖条），因此正方形边长取 56dp，
+    // 与桌面图标宽度（约 55dp）齐平；不铺外层卡片背景，避免双层卡片感。其余档位仍铺满卡片背景。
     val side = minOf(size.width, size.height).coerceAtMost(80.dp)
     Box(
         modifier = if (isTiny) {
@@ -264,7 +264,7 @@ private fun TinyToggle(state: RotationWidgetState, modifier: GlanceModifier = Gl
             provider = ImageProvider(widgetIconRes(if (state.active) shown else RotationMode.AUTO)),
             contentDescription = null,
             colorFilter = ColorFilter.tint(fg),
-            modifier = GlanceModifier.size(26.dp),
+            modifier = GlanceModifier.size(30.dp),
         )
         Spacer(GlanceModifier.height(2.dp))
         Text(

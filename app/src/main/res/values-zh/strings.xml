@@ -125,6 +125,9 @@
     <string name="row_tile_title">快捷设置磁贴</string>
     <string name="row_tile_sub">控制中心添加磁贴，点按弹出五个方向</string>
     <string name="row_tile_action">添加</string>
+    <string name="row_widget_title">桌面小部件</string>
+    <string name="row_widget_sub">在桌面一键切换方向，无需打开应用</string>
+    <string name="row_widget_action">添加</string>
 
     <!-- 自动触发条件：充电时 / 耳机时自动锁定指定方向 -->
     <string name="auto_triggers_title">自动触发</string>
@@ -189,6 +192,15 @@
     <string name="tile_help_clear_title">3. 清除应用数据（清空存储空间）</string>
     <string name="tile_help_clear_body">系统设置 → 应用 → %1$s → 存储 → 清除数据，再回到 App 点「添加」。注意：会清空 App 内已保存的设置。</string>
     <string name="tile_help_close">知道了</string>
+    <string name="widget_help_title">手动添加桌面小部件</string>
+    <string name="widget_help_intro">当前桌面不支持从应用内一键添加，请从桌面手动添加：</string>
+    <string name="widget_help_manual_title">1. 在桌面小部件列表里找到它</string>
+    <string name="widget_help_manual_body">长按桌面空白处（或双指捏合）→ 小部件（窗口小工具）→ 找到「%1$s」→ 拖到桌面。</string>
+    <string name="widget_help_size_title">2. 选个合适的尺寸</string>
+    <string name="widget_help_size_body">添加后可以随意拉伸：1×1 是开关，2×1 / 4×1 是一排方向按钮，2×2 / 4×2 是状态栏加方向网格。</string>
+    <string name="widget_help_permission_title">3. 悬浮窗权限</string>
+    <string name="widget_help_permission_body">缺少悬浮窗权限时，整个小部件会变成「点按授权」，点一下即可前往授予。</string>
+    <string name="widget_help_close">知道了</string>
     <string name="toast_ball_needs_permission">悬浮球同样需要「显示在其它应用的上层」权限</string>
     <string name="toast_ball_dismissed">悬浮球已关闭，可在应用菜单里重新开启</string>
     <string name="toast_notification_blocked">系统已不再弹出授权窗口，请在本应用的通知设置里允许通知</string>

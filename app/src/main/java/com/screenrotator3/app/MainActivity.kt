@@ -5,6 +5,7 @@ import android.animation.ObjectAnimator
 import android.app.Activity
 import android.app.NotificationManager
 import android.app.StatusBarManager
+import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
@@ -36,6 +37,7 @@ import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import com.screenrotator3.app.databinding.ActivityMainBinding
+import com.screenrotator3.app.widget.RotationWidgetReceiver
 import com.screenrotator3.app.widget.RotationWidgetUpdater
 
 /**
@@ -66,6 +68,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
     private var privacyDialog: PrivacyDialog? = null
     private var aboutDialog: AboutDialog? = null
     private var tileHelpDialog: TileHelpDialog? = null
+    private var widgetHelpDialog: WidgetHelpDialog? = null
     private var lastState: ChipState? = null
     private var dotPulse: ObjectAnimator? = null
 
@@ -355,7 +358,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
         // Play 渠道：前台使用计时（满 5 分钟后且界面空闲时请求应用内评价；其它渠道为空实现）
         InAppReviewPrompt.onScreenVisible(this) {
             sheet == null && privacyDialog == null && aboutDialog == null &&
-                tileHelpDialog == null && permissionNotice == null && hasWindowFocus()
+                tileHelpDialog == null && widgetHelpDialog == null &&
+                permissionNotice == null && hasWindowFocus()
         }
     }
 
@@ -395,6 +399,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
         permissionNotice = null
         tileHelpDialog?.dismiss()
         tileHelpDialog = null
+        widgetHelpDialog?.dismiss()
+        widgetHelpDialog = null
         super.onDestroy()
     }
 
@@ -660,6 +666,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
     }
 
     override fun requestAddTile() = addQuickSettingTile()
+
+    override fun requestAddWidget() = addHomeWidget()
 
     override fun openAppRules() {
         startActivity(Intent(this, AppRulesActivity::class.java))
@@ -957,6 +965,33 @@ class MainActivity : Activity(), SettingsSheet.Host {
     private fun showTileHelpDialog() {
         tileHelpDialog?.dismiss()
         tileHelpDialog = TileHelpDialog(this).also { it.show() }
+    }
+
+    /**
+     * 应用内添加入口：优先请求桌面把「屏幕旋转」小部件钉到桌面（系统会弹确认框）；
+     * 当前桌面不支持 requestPinAppWidget 或调用失败时，弹出桌面手动添加的图文引导。
+     *
+     * 不要求先有悬浮窗权限：即使没授权，小部件添加后会整体显示「点按授权」，
+     * 用户点一下就能去授权，回来后小部件自动切换到正常布局。
+     */
+    private fun addHomeWidget() {
+        // 系统会切到桌面弹出钉选确认框：先收起设置面板，回到应用时是干净的主界面
+        sheet?.dismiss()
+        val manager = AppWidgetManager.getInstance(this)
+        if (manager.isRequestPinAppWidgetSupported) {
+            val provider = ComponentName(this, RotationWidgetReceiver::class.java)
+            val requested = runCatching {
+                manager.requestPinAppWidget(provider, null, null)
+            }.getOrDefault(false)
+            if (requested) return
+        }
+        showWidgetHelpDialog()
+    }
+
+    /** 当前桌面无法一键添加小部件：弹窗给出桌面手动添加的路径与尺寸说明。 */
+    private fun showWidgetHelpDialog() {
+        widgetHelpDialog?.dismiss()
+        widgetHelpDialog = WidgetHelpDialog(this).also { it.show() }
     }
 
     /**

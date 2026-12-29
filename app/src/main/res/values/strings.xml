@@ -125,6 +125,9 @@
     <string name="row_tile_title">Quick Settings tile</string>
     <string name="row_tile_sub">Add the tile in Control Center to pick a direction</string>
     <string name="row_tile_action">Add</string>
+    <string name="row_widget_title">Home screen widget</string>
+    <string name="row_widget_sub">Switch orientation right on the home screen, no need to open the app</string>
+    <string name="row_widget_action">Add</string>
 
     <!-- Auto triggers: lock a chosen direction while charging or a wired headset is plugged in -->
     <string name="auto_triggers_title">Auto triggers</string>
@@ -189,6 +192,15 @@
     <string name="tile_help_clear_title">3. Clear app data</string>
     <string name="tile_help_clear_body">System Settings → Apps → %1$s → Storage → Clear data, then return to the app and tap Add. Note: this erases settings saved in the app.</string>
     <string name="tile_help_close">Got it</string>
+    <string name="widget_help_title">Add the widget manually</string>
+    <string name="widget_help_intro">This launcher doesn\'t support adding a widget from inside the app. Add it from the home screen instead:</string>
+    <string name="widget_help_manual_title">1. Find it in the widget list</string>
+    <string name="widget_help_manual_body">Long-press an empty area on the home screen (or pinch with two fingers) → Widgets → find \"%1$s\" → drag it onto the home screen.</string>
+    <string name="widget_help_size_title">2. Pick a size</string>
+    <string name="widget_help_size_body">Resize it freely after adding: 1×1 is an on/off switch, 2×1 and 4×1 are rows of mode buttons, 2×2 and 4×2 are a status bar plus a direction grid.</string>
+    <string name="widget_help_permission_title">3. Overlay permission</string>
+    <string name="widget_help_permission_body">If display over other apps isn\'t allowed, the whole widget turns into a \"Tap to grant\" prompt; tap it to go straight to the permission screen.</string>
+    <string name="widget_help_close">Got it</string>
     <string name="toast_ball_needs_permission">The floating ball needs display over other apps too</string>
     <string name="toast_ball_dismissed">Floating ball turned off, turn it back on from the app menu</string>
     <string name="toast_notification_blocked">The system will not ask again, allow notifications in this app settings</string>

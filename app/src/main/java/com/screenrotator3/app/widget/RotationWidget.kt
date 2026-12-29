@@ -296,7 +296,13 @@ private fun ModeRow(
             if (i > 0) Spacer(GlanceModifier.width(4.dp))
             ModeButton(
                 mode = mode,
-                selected = state.active && state.mode == mode,
+                // AUTO 即「关闭」：未锁定（含全局暂停）时它本身就是当前档位，必须同样高亮；
+                // 若一律要求 state.active，关闭态下三个按钮会全都不高亮。
+                selected = if (mode == RotationMode.AUTO) {
+                    !state.active
+                } else {
+                    state.active && state.mode == mode
+                },
                 modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
             )
         }

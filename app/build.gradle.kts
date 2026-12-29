@@ -25,8 +25,9 @@ val channelBuildNumbers = channelNames.associateWith { channel ->
 }
 val maxChannelVersionCode = channelVersionCodes.values.max()
 
-// 构建时可用 -PversionCode=N（N 为正整数）强制指定正式版产物的 versionCode，
-// 不自增、不改动 version.properties；只对正式版（release 且未传 -PpersonalBuild）生效。
+// 构建时可用 -PversionCode=N（N 为正整数）强制指定本次产物的 versionCode，
+// 不自增、不改动 version.properties；正式版与个人测试包均可用。
+// 个人测试包未指定时仍取各渠道最高 versionCode，避免跨渠道降级安装失败。
 val versionCodeOverride = providers.gradleProperty("versionCode").orNull?.trim()?.takeIf { it.isNotEmpty() }
 val forcedVersionCode = versionCodeOverride?.let { raw ->
     raw.toIntOrNull()?.takeIf { it > 0 }
@@ -257,6 +258,7 @@ androidComponents {
         val channelBuildNumber = channelBuildNumbers.getValue(channel)
         // 正式版（release 且未传 -PpersonalBuild）：versionName 就是三段 MAJOR.MINOR.PATCH，versionCode 用本渠道值；
         // 非正式版（仅 -PpersonalBuild 个人测试包）：在渠道三段版本号后追加内部构建序号与分支短哈希，versionCode 取各渠道最高值以避免本机跨渠道降级安装失败。
+        // 两者都可用 -PversionCode 强制本次产物的 versionCode（例如构建窗口按设备已装版本自动提高）。
         val formalRelease = variant.buildType == "release" && personalVersionSuffix == null
         val nonFormalBaseVersionName = "$channelVersionName.$channelBuildNumber"
         val nonFormalVersionName = if (personalVersionSuffix != null) {
@@ -268,7 +270,7 @@ androidComponents {
         val outputVersionCode = if (formalRelease) {
             forcedVersionCode ?: channelVersionCode
         } else {
-            maxChannelVersionCode
+            forcedVersionCode ?: maxChannelVersionCode
         }
         variant.outputs.forEach { output ->
             output.versionName.set(outputVersionName)

@@ -82,8 +82,8 @@ if (requestedChannels.isNotEmpty()) {
             ?: error("version.properties must define a non-negative integer $channel.buildNumber")
     }
 
-    // -PversionCode=N：强制本次正式版产物的 versionCode，不自增、不改动文件中的 versionCode；
-    // 非正式版构建忽略该参数。
+    // -PversionCode=N：强制本次产物的 versionCode（正式版与个人测试包均可用），不自增、不改动文件中的 versionCode；
+    // 非正式版构建在 version.properties 中保持原 versionCode，实际产物由 app 模块按该参数覆盖。
     val forcedVersionCode = providers.gradleProperty("versionCode").orNull?.trim()?.takeIf { it.isNotEmpty() }
         ?.let { raw ->
             raw.toIntOrNull()?.takeIf { it > 0 }

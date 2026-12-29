@@ -47,15 +47,98 @@ val forcedVersionName = providers.gradleProperty("versionName").orNull?.trim()?.
 val personalBuildFlag = providers.gradleProperty("personalBuild").orNull
 val personalBuild = personalBuildFlag != null && !personalBuildFlag.equals("false", ignoreCase = true)
 
-fun gitOutput(vararg args: String): String? = try {
-    val process = ProcessBuilder(listOf("git") + args)
-        .directory(rootDir)
-        .redirectErrorStream(true)
-        .start()
-    val output = process.inputStream.bufferedReader().use { it.readText() }.trim()
-    if (process.waitFor() == 0) output else null
-} catch (_: Exception) {
-    null
+// 按优先级列出可尝试的 git 可执行文件：显式环境变量、PATH 中的 git、各平台常见安装位置。
+// 某些 IDE 启动的 Gradle 守护进程 PATH 可能不含 Git，这里做兜底。
+val gitExecutableCandidates: List<String> by lazy {
+    val isWindows = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
+    buildList {
+        System.getenv("GIT_EXECUTABLE")?.trim()?.takeIf { it.isNotEmpty() }?.let(::add)
+        System.getenv("GIT_HOME")?.trim()?.takeIf { it.isNotEmpty() }?.let { home ->
+            add(if (isWindows) "$home\\cmd\\git.exe" else "$home/bin/git")
+        }
+        add("git")
+        if (isWindows) {
+            listOf(
+                System.getenv("ProgramFiles")?.let { "$it\\Git\\cmd\\git.exe" },
+                System.getenv("ProgramFiles(x86)")?.let { "$it\\Git\\cmd\\git.exe" },
+                System.getenv("LOCALAPPDATA")?.let { "$it\\Programs\\Git\\cmd\\git.exe" }
+            ).filterNotNull().forEach(::add)
+        } else {
+            add("/usr/bin/git")
+            add("/usr/local/bin/git")
+            add("/opt/homebrew/bin/git")
+        }
+    }.distinct()
+}
+
+fun gitOutput(vararg args: String): String? {
+    for (executable in gitExecutableCandidates) {
+        try {
+            val process = ProcessBuilder(listOf(executable) + args)
+                .directory(rootDir)
+                .redirectErrorStream(true)
+                .start()
+            val output = process.inputStream.bufferedReader().use { it.readText() }.trim()
+            if (process.waitFor() == 0 && output.isNotEmpty()) return output
+        } catch (_: Exception) {
+            // 尝试下一个候选路径
+        }
+    }
+    return null
+}
+
+// 当 git 命令不可用（PATH 缺失、safe.directory 校验失败等）时，直接读取 .git 目录解析当前分支与提交哈希。
+// 返回 Pair(当前分支名（游离 HEAD 时为 null）, 8 位短哈希)；无法解析时返回 null。
+fun readGitHeadFallback(): Pair<String?, String>? {
+    val dotGit = File(rootDir, ".git")
+    val gitDir: File? = when {
+        dotGit.isDirectory -> dotGit
+        dotGit.isFile -> dotGit.readText().trim().removePrefix("gitdir:").trim().let { raw ->
+            if (raw.isEmpty()) null else File(raw).let { if (it.isAbsolute) it else File(rootDir, raw) }
+        }
+        else -> null
+    } ?: return null
+    val commonDir = File(gitDir, "commondir").takeIf { it.isFile }?.let { file ->
+        val raw = file.readText().trim()
+        if (raw.isEmpty()) gitDir else File(raw).let { if (it.isAbsolute) it else File(gitDir, raw) }
+    } ?: gitDir
+
+    fun resolveRef(refPath: String): String? {
+        for (dir in listOf(gitDir, commonDir)) {
+            val refFile = File(dir, refPath)
+            if (refFile.isFile) {
+                refFile.readText().trim().takeIf { it.isNotEmpty() }?.let { return it }
+            }
+        }
+        val packedRefs = File(commonDir, "packed-refs")
+        if (packedRefs.isFile) {
+            packedRefs.readLines().forEach { line ->
+                val trimmed = line.trim()
+                if (trimmed.isEmpty() || trimmed.startsWith("#") || trimmed.startsWith("^")) return@forEach
+                val parts = trimmed.split(" ", limit = 2)
+                if (parts.size == 2 && parts[1].trim() == refPath) {
+                    return parts[0].trim().takeIf { it.isNotEmpty() }
+                }
+            }
+        }
+        return null
+    }
+
+    val head = File(gitDir, "HEAD").takeIf { it.isFile }?.readText()?.trim().orEmpty()
+    if (head.isEmpty()) return null
+    val branch: String?
+    val fullHash: String?
+    if (head.startsWith("ref:")) {
+        val refPath = head.removePrefix("ref:").trim()
+        if (refPath.isEmpty()) return null
+        branch = refPath.removePrefix("refs/heads/").takeIf { refPath.startsWith("refs/heads/") }
+        fullHash = resolveRef(refPath)
+    } else {
+        branch = null
+        fullHash = head.takeIf { it.matches(Regex("[0-9a-fA-F]{7,64}")) }
+    }
+    val shortHash = fullHash?.take(8) ?: return null
+    return branch to shortHash
 }
 
 val personalVersionSuffix: String? = if (personalBuild) {
@@ -65,7 +148,12 @@ val personalVersionSuffix: String? = if (personalBuild) {
     }
     arenaBranchHash
         ?: gitOutput("rev-parse", "--short=8", "HEAD")
-        ?: throw GradleException("personalBuild 需要通过 Git 获取分支短哈希")
+        ?: readGitHeadFallback()?.let { (fallbackBranch, fallbackHash) ->
+            fallbackBranch?.let {
+                Regex("^arena/([0-9a-fA-F]+)-").find(it)?.groupValues?.get(1)
+            } ?: fallbackHash
+        }
+        ?: throw GradleException("personalBuild 需要通过 Git 获取分支短哈希（git 不可用且无法读取 .git/HEAD）")
 } else {
     null
 }

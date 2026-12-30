@@ -202,11 +202,24 @@ class WidgetsActivity : Activity() {
 
         when (variant) {
             WidgetVariant.TINY_1X1 -> {
-                // 与桌面实现一致：1×1 不铺外层卡片背景，只显示 56dp 正方形按钮（仅方向图标）。
+                // 与桌面开启态一致：56dp 主色圆角按钮 + 同心能量圆环电源符号（40dp 图标框）。
                 outer.background = null
                 outer.setPadding(0, 0, 0, 0)
+                val accent = ContextCompat.getColor(this, R.color.accent)
+                val onAccent = ContextCompat.getColor(this, R.color.on_accent)
+                val powerButton = FrameLayout(this).apply {
+                    background = roundedRect(accent, 18f)
+                    addView(
+                        ImageView(this@WidgetsActivity).apply {
+                            setImageResource(R.drawable.ic_power_on)
+                            imageTintList = ColorStateList.valueOf(onAccent)
+                            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                        },
+                        FrameLayout.LayoutParams(dp(40), dp(40), Gravity.CENTER),
+                    )
+                }
                 outer.addView(
-                    modeButton(RotationMode.PORTRAIT, selected = true, iconDp = 34),
+                    powerButton,
                     LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT,

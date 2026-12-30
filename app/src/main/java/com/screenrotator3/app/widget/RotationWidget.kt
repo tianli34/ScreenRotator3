@@ -6,8 +6,10 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
@@ -91,6 +93,12 @@ class RotationWidget(private val variant: WidgetVariant) : GlanceAppWidget() {
         val hasPermissionInitial = Settings.canDrawOverlays(appContext)
 
         provideContent {
+            DisposableEffect(variant) {
+                if (variant == WidgetVariant.TINY_1X1) RotationWidgetRepository.onTinySessionStarted()
+                onDispose {
+                    if (variant == WidgetVariant.TINY_1X1) RotationWidgetRepository.onTinySessionStopped()
+                }
+            }
             val state by stateFlow.collectAsState(initial)
             val hasPermission by permissionFlow.collectAsState(hasPermissionInitial)
             GlanceTheme { // Android 12+ 自动使用动态取色
@@ -223,7 +231,21 @@ private fun WidgetContent(variant: WidgetVariant, state: RotationWidgetState, ha
     }
 }
 
-/** 1×1：点按开 / 关，打开时恢复上次生效的方向 */
+/**
+ * 存活会话内的开关翻转追踪（普通字段，不触发 Snapshot 重组写回）。
+ */
+private class TinyTransitionTracker(var active: Boolean, var fromActive: Boolean? = null)
+
+/**
+ * 1×1：点按开 / 关，打开时恢复上次生效的方向。
+ *
+ * - 关闭态：低饱和中性底 + 电源符号（`ic_power`）；
+ * - 开启态：品牌主色底 + 同心能量圆环电源符号，外环透明度/半径与柔光缓慢呼吸
+ *   （`animated-image` WebP 由桌面进程 RenderThread 自驱播放，不耗应用侧常驻 CPU/Binder）；
+ * - 开关切换：当 `active` 翻转（或翻转后 3 秒内组合被 Glance 冷重建）时叠一层一次性原生过渡
+ *   （背景色面纱淡开 + 旧图标提前收束淡出），底层新状态图标从 t=0 就连续运行。720ms 播完停在全透明末帧，
+ *   遮罩常驻组合内不做定时移除重组，避免 `setImageResource` 重载导致呼吸相位跳变或残影重播。
+ */
 @androidx.compose.runtime.Composable
 private fun TinyToggle(state: RotationWidgetState, modifier: GlanceModifier = GlanceModifier.fillMaxSize()) {
     val ctx = LocalContext.current
@@ -236,22 +258,72 @@ private fun TinyToggle(state: RotationWidgetState, modifier: GlanceModifier = Gl
         ctx.getString(R.string.widget_tiny_off_desc)
     }
 
-    Column(
+    val tracker = remember {
+        TinyTransitionTracker(
+            active = state.active,
+            fromActive = RotationWidgetRepository.recentTinySwitchFrom(state.active),
+        )
+    }
+    if (tracker.active != state.active) {
+        tracker.fromActive = tracker.active
+        tracker.active = state.active
+    }
+    val transitionFrom = tracker.fromActive
+
+    Box(
         modifier = modifier
-            .cornerRadius(16.dp)
+            .cornerRadius(18.dp)
             .background(bg)
             .clickable(widgetClickAction(ctx, RotationService.widgetToggleIntent(ctx)))
             .semantics { contentDescription = description },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.Center,
     ) {
-        // 只用图标表示状态：开启态显示当前方向图标，关闭态显示待机（电源）符号
-        Image(
-            provider = ImageProvider(if (state.active) widgetIconRes(shown) else R.drawable.ic_power),
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(fg),
-            modifier = GlanceModifier.size(34.dp),
-        )
+        if (state.active) {
+            // 底层常驻呼吸电源图标，过渡期间被面纱覆盖并同步亮起，过渡结束后无人打扰地继续呼吸
+            Image(
+                provider = ImageProvider(R.drawable.widget_tiny_breath_anim),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(fg),
+                modifier = GlanceModifier.size(40.dp),
+            )
+            if (transitionFrom != null) {
+                // 关闭 → 开启：中性底面纱淡出 + 旧 ic_power 内收淡出
+                Image(
+                    provider = ImageProvider(R.drawable.widget_tiny_bg_veil_anim),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(GlanceTheme.colors.surfaceVariant),
+                    modifier = GlanceModifier.fillMaxSize(),
+                )
+                Image(
+                    provider = ImageProvider(R.drawable.widget_tiny_off_glyph_fade_anim),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant),
+                    modifier = GlanceModifier.fillMaxSize(),
+                )
+            }
+        } else {
+            Image(
+                provider = ImageProvider(R.drawable.ic_power),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(fg),
+                modifier = GlanceModifier.size(34.dp),
+            )
+            if (transitionFrom == true) {
+                // 开启 → 关闭：主色面纱淡出 + 旧开启电源图标内收淡出，露出下方静态 ic_power
+                Image(
+                    provider = ImageProvider(R.drawable.widget_tiny_bg_veil_anim),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
+                    modifier = GlanceModifier.fillMaxSize(),
+                )
+                Image(
+                    provider = ImageProvider(R.drawable.widget_tiny_on_glyph_fade_anim),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimary),
+                    modifier = GlanceModifier.fillMaxSize(),
+                )
+            }
+        }
     }
 }
 

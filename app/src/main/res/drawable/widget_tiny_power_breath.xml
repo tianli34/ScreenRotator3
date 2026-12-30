@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  开启态呼吸动画：20 帧 × 120ms = 一轮 2.4s，循环播放。
+  RemoteViews 里唯一会自己跑动画的视图是 ProgressBar（见 @layout/widget_tiny_power_breath）：
+  它在第一次绘制时对 indeterminateDrawable 调 start()，此后由 AnimationDrawable 自己按帧 invalidate。
+-->
+<animation-list xmlns:android="http://schemas.android.com/apk/res/android"
+    android:oneshot="false">
+    <item
+        android:drawable="@drawable/widget_tiny_power_breath_01"
+        android:duration="120" />
+    <item
+        android:drawable="@drawable/widget_tiny_power_breath_02"
+        android:duration="120" />
+    <item
+        android:drawable="@drawable/widget_tiny_power_breath_03"
+        android:duration="120" />
+    <item
+        android:drawable="@drawable/widget_tiny_power_breath_04"
+        android:duration="120" />
+    <item
+        android:drawable="@drawable/widget_tiny_power_breath_05"
+        android:duration="120" />
+    <item
+        android:drawable="@drawable/widget_tiny_power_breath_06"
+        android:duration="120" />
+    <item
+        android:drawable="@drawable/widget_tiny_power_breath_07"
+        android:duration="120" />
+    <item
+        android:drawable="@drawable/widget_tiny_power_breath_08"
+        android:duration="120" />
+    <item
+        android:drawable="@drawable/widget_tiny_power_breath_09"
+        android:duration="120" />
+    <item
+        android:drawable="@drawable/widget_tiny_power_breath_10"
+        android:duration="120" />
+    <item
+        android:drawable="@drawable/widget_tiny_power_breath_11"
+        android:duration="120" />
+    <item
+        android:drawable="@drawable/widget_tiny_power_breath_12"
+        android:duration="120" />
+    <item
+        android:drawable="@drawable/widget_tiny_power_breath_13"
+        android:duration="120" />
+    <item
+        android:drawable="@drawable/widget_tiny_power_breath_14"
+        android:duration="120" />
+    <item
+        android:drawable="@drawable/widget_tiny_power_breath_15"
+        android:duration="120" />
+    <item
+        android:drawable="@drawable/widget_tiny_power_breath_16"
+        android:duration="120" />
+    <item
+        android:drawable="@drawable/widget_tiny_power_breath_17"
+        android:duration="120" />
+    <item
+        android:drawable="@drawable/widget_tiny_power_breath_18"
+        android:duration="120" />
+    <item
+        android:drawable="@drawable/widget_tiny_power_breath_19"
+        android:duration="120" />
+    <item
+        android:drawable="@drawable/widget_tiny_power_breath_20"
+        android:duration="120" />
+</animation-list>

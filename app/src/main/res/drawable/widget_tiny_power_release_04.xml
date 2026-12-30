@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  熄灭过渡第 4 帧（90ms，缩放 0.830、笔画 2.30dp、光晕 0.00）。
+  由 tools/widget_power_frames.py 生成，勿手改；颜色由 ProgressBar 的 indeterminateTint 给出。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="56dp"
+    android:height="56dp"
+    android:viewportWidth="56"
+    android:viewportHeight="56">
+    <path
+        android:pathData="M32.616,19.273A10.167,10.167 0 1 1 23.384,19.273"
+        android:strokeWidth="1.909"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M28,17.459L28,29.162"
+        android:strokeWidth="1.909"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

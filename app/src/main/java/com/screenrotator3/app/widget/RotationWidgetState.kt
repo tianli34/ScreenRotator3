@@ -49,6 +49,42 @@ data class RotationWidgetState(
     val active: Boolean get() = !paused && mode != RotationMode.AUTO
 }
 
+/** 1×1 电源符号的两种一次性过渡：点亮（关 → 开）与熄灭（开 → 关）。 */
+enum class WidgetTogglePhase {
+    IGNITE,
+    RELEASE,
+}
+
+/**
+ * 「刚刚切换过开 / 关」这件事，只在切换后的一小段时间里成立。
+ *
+ * 1×1 小部件的过渡动画不是连续动画：切换后的第一次渲染放一段一次性的帧动画（点亮 / 熄灭），
+ * 800ms 后的兜底刷新再换成稳态外观（呼吸 / 静置）。这两次渲染由
+ * [RotationWidgetUpdater.requestUpdate] 现成提供，这里只需要回答「切换是不是刚发生」——
+ * 不必为了动画额外增加任何高频刷新。
+ *
+ * 判断依据是 [RotationPrefs] 在状态**真的翻转**时写下的时间戳：
+ * 进程刚被拉起（甚至服务是由这次点击才启动的）也能读到，不会漏掉第一下动画。
+ */
+object WidgetTogglePulse {
+
+    /** 点亮序列共 580ms，熄灭序列共 510ms；窗口留一点余量，两者都必须短于 800ms 的兜底刷新。 */
+    private const val IGNITE_WINDOW_MS = 620L
+    private const val RELEASE_WINDOW_MS = 560L
+
+    /** 此刻该播哪段过渡；窗口之外（或系统时间被调过）返回 null，直接用稳态外观。 */
+    fun phase(context: Context, active: Boolean): WidgetTogglePhase? {
+        val stamp = RotationPrefs.loadToggleStamp(context)
+        val age = System.currentTimeMillis() - stamp
+        if (stamp <= 0L || age < 0L) return null
+        return when {
+            active && age <= IGNITE_WINDOW_MS -> WidgetTogglePhase.IGNITE
+            !active && age <= RELEASE_WINDOW_MS -> WidgetTogglePhase.RELEASE
+            else -> null
+        }
+    }
+}
+
 object RotationWidgetRepository {
 
     /**

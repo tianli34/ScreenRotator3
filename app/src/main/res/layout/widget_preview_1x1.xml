@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 1×1 简洁开关静态预览：只显示居中的正方形按钮（仅方向图标），不铺外层卡片（桌面格子并非正方形） -->
+<!--
+  1×1 简洁开关的静态预览：只显示居中的正方形按钮（开启态的电源符号），不铺外层卡片（桌面格子并非正方形）。
+  这里放的是呼吸动画中间的一帧（辉光已经涨起来的样子），静态预览无法播放动画。
+-->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="72dp">
@@ -13,10 +16,10 @@
         android:orientation="vertical">
 
         <ImageView
-            android:layout_width="34dp"
-            android:layout_height="34dp"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
             android:contentDescription="@null"
-            android:src="@drawable/ic_phone_portrait"
+            android:src="@drawable/widget_tiny_power_breath_13"
             android:tint="#FFFFFFFF" />
     </LinearLayout>
 </FrameLayout>

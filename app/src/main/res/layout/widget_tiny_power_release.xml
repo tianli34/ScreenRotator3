@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  开 → 关的那一下：一段只播一次的帧动画（0.52s），符号先收一下、笔画变细、辉光收起，再回弹到待机字形。
+  收尾帧与 @drawable/ic_power_standby（关闭态静态字形）逐像素一致，所以 800ms 后换成静态图像时不会跳。
+  墨色用关闭态的 @color/widget_power_off_ink，与静态字形同一份颜色。
+-->
+<ProgressBar xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="56dp"
+    android:layout_height="56dp"
+    android:importantForAccessibility="no"
+    android:indeterminate="true"
+    android:indeterminateDrawable="@drawable/widget_tiny_power_release"
+    android:indeterminateOnly="true"
+    android:indeterminateTint="@color/widget_power_off_ink"
+    android:maxHeight="56dp"
+    android:maxWidth="56dp"
+    android:minHeight="56dp"
+    android:minWidth="56dp" />

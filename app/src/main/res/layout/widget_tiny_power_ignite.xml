@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  关 → 开的那一下：一段只播一次的帧动画（0.58s），符号从细笔画的小样子鼓出来、辉光过冲一下再收回，
+  收尾帧与呼吸动画的第 1 帧完全一致，所以 800ms 后换成呼吸时不会跳。
+  与 @layout/widget_tiny_power_breath 同一套做法，只换了 drawable；tint 用开启态的墨色。
+-->
+<ProgressBar xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="56dp"
+    android:layout_height="56dp"
+    android:importantForAccessibility="no"
+    android:indeterminate="true"
+    android:indeterminateDrawable="@drawable/widget_tiny_power_ignite"
+    android:indeterminateOnly="true"
+    android:indeterminateTint="@color/widget_power_on_ink"
+    android:maxHeight="56dp"
+    android:maxWidth="56dp"
+    android:minHeight="56dp"
+    android:minWidth="56dp" />

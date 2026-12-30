@@ -70,9 +70,6 @@ class GlyphPainter {
         stroke.strokeWidth = 5.6f
         canvas.drawRoundRect(body, 10.5f, 10.5f, stroke)
 
-        stroke.strokeWidth = 3.8f
-        canvas.drawLine(42.5f, 82.5f, 57.5f, 82.5f, stroke)
-
         fill.color = anchor
         canvas.drawCircle(50f, 17.5f, 4.2f, fill)
 

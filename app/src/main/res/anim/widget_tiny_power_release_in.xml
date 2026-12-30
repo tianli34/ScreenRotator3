@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  开 → 关：细笔画待机字形从 0.88 倍轻轻落下（带一点过冲），透明度拉满。
+  比点亮温和得多：熄灭是一口气松开，不该再有「鼓出来」的力量感。
+-->
+<set xmlns:android="http://schemas.android.com/apk/res/android">
+    <alpha
+        android:duration="320"
+        android:fromAlpha="0"
+        android:interpolator="@android:interpolator/decelerate_cubic"
+        android:toAlpha="1" />
+    <scale
+        android:duration="360"
+        android:fromXScale="0.90"
+        android:fromYScale="0.90"
+        android:interpolator="@android:interpolator/overshoot"
+        android:pivotX="50%"
+        android:pivotY="50%"
+        android:toXScale="1.0"
+        android:toYScale="1.0" />
+</set>

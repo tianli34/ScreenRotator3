@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  关 → 开：新的符号（粗笔画 + 满辉光）从 0.62 倍鼓出来，缩放回弹到 1.0 并带一点过冲，
+  透明度同时从 0 拉满 —— 视觉上就是「亮起来」而不是「换了一张图」。
+  缩放圆心取 viewport 正中（50%），与字形包围盒中心重合，放大时不会漂。
+-->
+<set xmlns:android="http://schemas.android.com/apk/res/android">
+    <alpha
+        android:duration="320"
+        android:fromAlpha="0"
+        android:interpolator="@android:interpolator/decelerate_cubic"
+        android:toAlpha="1" />
+    <scale
+        android:duration="400"
+        android:fromXScale="0.60"
+        android:fromYScale="0.60"
+        android:interpolator="@android:interpolator/overshoot"
+        android:pivotX="50%"
+        android:pivotY="50%"
+        android:toXScale="1.0"
+        android:toYScale="1.0" />
+</set>

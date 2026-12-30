@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 1×1 开关过渡一次性动画（autoStart 播放一次并停在全透明末帧） -->
-<animated-image xmlns:android="http://schemas.android.com/apk/res/android"
-    android:src="@drawable/widget_tiny_on_glyph_fade"
-    android:autoStart="true"
-    android:repeatCount="0" />

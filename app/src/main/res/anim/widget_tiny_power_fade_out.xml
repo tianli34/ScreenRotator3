@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 呼吸：辉光的另一半，与 widget_tiny_power_fade_in 互为反相、同时开始，形成交叉淡入淡出 -->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="1150"
+    android:fromAlpha="1"
+    android:interpolator="@android:anim/accelerate_decelerate_interpolator"
+    android:toAlpha="0" />

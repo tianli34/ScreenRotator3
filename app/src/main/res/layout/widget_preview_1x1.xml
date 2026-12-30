@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 1×1 简洁开关静态预览：开启态电源符号（同心能量圆环），不铺外层卡片 -->
+<!--
+  1×1 简洁开关的静态预览：只显示居中的正方形按钮（开启态的电源符号），不铺外层卡片（桌面格子并非正方形）。
+  这里放的是开启态最亮的那一刻（粗笔画字形 + 满辉光，= 呼吸的起点），静态预览放不了动画。
+-->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="72dp">
@@ -8,15 +11,27 @@
         android:layout_width="56dp"
         android:layout_height="56dp"
         android:layout_gravity="center"
-        android:background="@drawable/widget_preview_tiny_bg"
+        android:background="@drawable/widget_preview_item_selected_bg"
         android:gravity="center"
         android:orientation="vertical">
 
-        <ImageView
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_power_on"
-            android:tint="#FFFFFFFF" />
+        <FrameLayout
+            android:layout_width="56dp"
+            android:layout_height="56dp">
+
+            <ImageView
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:contentDescription="@null"
+                android:src="@drawable/widget_tiny_power_glow"
+                android:tint="#FFFFFFFF" />
+
+            <ImageView
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_power_on"
+                android:tint="#FFFFFFFF" />
+        </FrameLayout>
     </LinearLayout>
 </FrameLayout>

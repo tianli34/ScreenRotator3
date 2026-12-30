@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  呼吸：辉光的一半。
+  两张辉光图（@drawable/widget_tiny_power_glow / _glow_low）放在 ViewFlipper 里轮流显示，
+  每 1200ms 翻一次；进场这张用 1150ms 线性缓入、出场那张同时缓出，于是两者交叉淡入淡出，
+  中间没有黑场。缓动用 accelerate_decelerate（两头慢、中间快），呼吸才不像匀速推子。
+
+  时长比 flipInterval 少 50ms：淡完之后留一点静置，下一拍再走，节奏不至于黏在一起。
+-->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="1150"
+    android:fromAlpha="0"
+    android:interpolator="@android:anim/accelerate_decelerate_interpolator"
+    android:toAlpha="1" />

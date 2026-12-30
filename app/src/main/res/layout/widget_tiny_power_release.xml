@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  开 → 关的那一下（只播一次）。做法与 widget_tiny_power_ignite 相同，方向反过来：
+  第 0 页是「粗笔画 + 余晖」，翻到第 1 页时前者向内收拢淡出、后者（细笔画待机字形）
+  从 0.88 倍轻轻落下 —— 熄灭是一口气松开，不该再有点亮时的力量感。
+
+  第 1 页与关闭态的静态字形（@drawable/ic_power_standby + @color/widget_power_off_ink）
+  完全相同，过渡结束切回静态外观时不会跳。
+-->
+<ViewFlipper xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_tiny_power_swap"
+    android:layout_width="56dp"
+    android:layout_height="56dp"
+    android:animateFirstView="true"
+    android:importantForAccessibility="no"
+    android:inAnimation="@anim/widget_tiny_power_release_in"
+    android:outAnimation="@anim/widget_tiny_power_release_out">
+
+    <!-- 第 0 页：刚才还亮着的样子（余晖 + 粗笔画），正在收拢 -->
+    <FrameLayout
+        android:layout_width="56dp"
+        android:layout_height="56dp">
+
+        <ImageView
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/widget_tiny_power_glow_after"
+            android:tint="@color/widget_power_glow_ink" />
+
+        <ImageView
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_power_on"
+            android:tint="@color/widget_power_off_ink" />
+    </FrameLayout>
+
+    <!-- 第 1 页：关闭态的静态字形 -->
+    <ImageView
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_power_standby"
+        android:tint="@color/widget_power_off_ink" />
+</ViewFlipper>

@@ -31,4 +31,15 @@
 
     <!-- 磁贴悬浮窗的遮罩：两个主题都用暗遮罩，面板才是视觉主体 -->
     <color name="scrim">#8A101218</color>
+
+    <!--
+        1×1 小部件的电源符号墨色（浅色模式：白 / M3 onSurfaceVariant）。
+        符号与过渡动画画在 RemoteViews 的 layout 里，ImageView 的 tint 拿不到 Compose 的
+        GlanceTheme，因此在这里写死一份与 Glance 默认配色对齐的墨色。
+        辉光单独一份：它是「光」，两个主题下都是白的 —— 浅色主题里与字形同为白色，
+        深色主题里字形变深紫、辉光却必须仍然发白，否则落在浅紫方块上只会像一块脏影子。
+    -->
+    <color name="widget_power_on_ink">#FFFFFFFF</color>
+    <color name="widget_power_off_ink">#FF49454F</color>
+    <color name="widget_power_glow_ink">#FFFFFFFF</color>
 </resources>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  关 → 开的那一下（只播一次）。
+
+  ViewFlipper 默认显示第 0 页（细笔画待机字形）；RotationWidget 里给这个 RemoteViews
+  加了一条 `setDisplayedChild(1)`（ViewAnimator 把它标了 @RemotableViewMethod），
+  翻页的瞬间就地播放 in/out Animation：第 1 页「粗笔画 + 满辉光」从 0.62 倍带过冲鼓出来，
+  第 0 页的细笔画向外涨开淡出。`animateFirstView` 默认就是 true，所以第一次翻页也会播。
+
+  第 1 页的叠法（辉光在下、字形在上）与呼吸布局完全一致，墨色也取自同一对颜色，
+  因此 800ms 后换成呼吸布局时不会跳。flipInterval 用不上 —— 没开 autoStart，翻一次就停。
+-->
+<ViewFlipper xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_tiny_power_swap"
+    android:layout_width="56dp"
+    android:layout_height="56dp"
+    android:animateFirstView="true"
+    android:importantForAccessibility="no"
+    android:inAnimation="@anim/widget_tiny_power_ignite_in"
+    android:outAnimation="@anim/widget_tiny_power_ignite_out">
+
+    <!-- 第 0 页：熄灭的细笔画（正在被顶开的那一页） -->
+    <ImageView
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_power_standby"
+        android:tint="@color/widget_power_on_ink" />
+
+    <!-- 第 1 页：点亮后的样子 = 满辉光 + 粗笔画，与呼吸布局的起点逐像素一致 -->
+    <FrameLayout
+        android:layout_width="56dp"
+        android:layout_height="56dp">
+
+        <ImageView
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/widget_tiny_power_glow"
+            android:tint="@color/widget_power_glow_ink" />
+
+        <ImageView
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_power_on"
+            android:tint="@color/widget_power_on_ink" />
+    </FrameLayout>
+</ViewFlipper>

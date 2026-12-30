@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 关 → 开：旧的符号（细笔画）向外涨一点、淡出，像被新的符号顶开 -->
+<set xmlns:android="http://schemas.android.com/apk/res/android">
+    <alpha
+        android:duration="180"
+        android:fromAlpha="1"
+        android:interpolator="@android:interpolator/decelerate_cubic"
+        android:toAlpha="0" />
+    <scale
+        android:duration="320"
+        android:fromXScale="1.0"
+        android:fromYScale="1.0"
+        android:interpolator="@android:interpolator/decelerate_cubic"
+        android:pivotX="50%"
+        android:pivotY="50%"
+        android:toXScale="1.26"
+        android:toYScale="1.26" />
+</set>

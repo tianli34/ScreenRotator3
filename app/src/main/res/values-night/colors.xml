@@ -29,4 +29,15 @@
 
     <!-- 磁贴悬浮窗的遮罩：暗色下更深一点，面板与背景的层次靠它拉开 -->
     <color name="scrim">#B3000000</color>
+
+    <!--
+        1×1 小部件的电源符号墨色（深色模式：M3 onPrimary / onSurfaceVariant）。
+        符号与过渡动画画在 RemoteViews 的 layout 里，ImageView 的 tint 拿不到 Compose 的
+        GlanceTheme，因此在这里写死一份与 Glance 默认配色对齐的墨色。
+        辉光是「光」，深色模式里也不跟着变深 —— 深紫的辉光落在 primary 的浅紫方块上
+        不像发光，像一块脏影子；这里保持白色，只靠 drawable 自带的不透明度控制强弱。
+    -->
+    <color name="widget_power_on_ink">#FF381E72</color>
+    <color name="widget_power_off_ink">#FFCAC4D0</color>
+    <color name="widget_power_glow_ink">#FFFFFFFF</color>
 </resources>

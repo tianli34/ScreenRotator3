@@ -202,20 +202,31 @@ class WidgetsActivity : Activity() {
 
         when (variant) {
             WidgetVariant.TINY_1X1 -> {
-                // 与桌面开启态一致：56dp 主色圆角按钮 + 同心能量圆环电源符号（40dp 图标框）。
+                // 与桌面开启态一致：56dp 主色圆角按钮 + 「辉光（在下）+ 粗笔画电源符号（在上）」两层，
+                // 与 @layout/widget_tiny_power_breath 的叠法和墨色一致（静态预览放不了呼吸）。
                 outer.background = null
                 outer.setPadding(0, 0, 0, 0)
                 val accent = ContextCompat.getColor(this, R.color.accent)
                 val onAccent = ContextCompat.getColor(this, R.color.on_accent)
+                val glowInk = ContextCompat.getColor(this, R.color.widget_power_glow_ink)
                 val powerButton = FrameLayout(this).apply {
-                    background = roundedRect(accent, 18f)
+                    // 圆角与桌面一致（TinyToggle 的 cornerRadius(16.dp)）
+                    background = roundedRect(accent, 16f)
+                    addView(
+                        ImageView(this@WidgetsActivity).apply {
+                            setImageResource(R.drawable.widget_tiny_power_glow)
+                            imageTintList = ColorStateList.valueOf(glowInk)
+                            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                        },
+                        FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER),
+                    )
                     addView(
                         ImageView(this@WidgetsActivity).apply {
                             setImageResource(R.drawable.ic_power_on)
                             imageTintList = ColorStateList.valueOf(onAccent)
                             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                         },
-                        FrameLayout.LayoutParams(dp(40), dp(40), Gravity.CENTER),
+                        FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER),
                     )
                 }
                 outer.addView(

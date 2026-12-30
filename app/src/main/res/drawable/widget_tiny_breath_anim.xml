@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 1×1 开启态呼吸光环：由桌面进程 RenderThread 驱动播放，不占用应用进程帧回调 -->
-<animated-image xmlns:android="http://schemas.android.com/apk/res/android"
-    android:src="@drawable/widget_tiny_breath"
-    android:autoStart="true"
-    android:repeatCount="-1" />

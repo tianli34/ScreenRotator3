@@ -1,21 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 1×1 开启态电源符号（静态预览用）：内层电源弧 + 顶部留缺口的能量圆环 -->
+<!--
+  开启态电源符号：粗笔画版本。呼吸层的底，辉光作为单独一张图叠在它下面，
+  所以字形本身永远是清晰的 3.6dp 笔画，不会被光晕糊掉。
+  由 tools/widget_power_frames.py 生成，勿手改；颜色由使用处的 tint 给出。
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:width="56dp"
+    android:height="56dp"
+    android:viewportWidth="56"
+    android:viewportHeight="56">
     <path
+        android:pathData="M33.266,18.064A11.6,11.6 0 1 1 22.734,18.064"
+        android:strokeWidth="3.6"
         android:strokeColor="#FFFFFFFF"
-        android:strokeAlpha="0.78"
-        android:strokeWidth="1.18"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M14.80,2.44 A10.15,10.15 0 1,1 9.20,2.44" />
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="round" />
     <path
+        android:pathData="M28,17.75L28,29.4"
+        android:strokeWidth="3.6"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="1.95"
         android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M16.51,6.21 A7.50,7.50 0 1,1 7.49,6.21 M12.00,3.60 L12.00,11.00" />
+        android:strokeLineJoin="round" />
 </vector>

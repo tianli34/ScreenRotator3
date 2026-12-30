@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  开启态的呼吸辉光。
+
+  为什么是 ViewFlipper 而不是 ProgressBar / AnimationDrawable：
+  RemoteViews 里没有任何 View 可以调用 `AnimationDrawable.start()`，把它塞进
+  ProgressBar 的 indeterminateDrawable 也靠不住（每次重绘才尝试 start 一次，
+  桌面/各家 ROM 的窗口可见性时序不同，实测就停在第 1 帧完全不动）。
+  ViewFlipper 不一样：它在 `onWindowVisibilityChanged` 里自己 `startFlipping()`，
+  之后用 postDelayed 每 1200ms 翻一页，进出页各挂一个 Animation，
+  由 View 自己每帧 invalidate 驱动 —— 这条链路在 RemoteViews 里是真的会跑的。
+
+  结构（这个 FrameLayout 就是 56dp 的方块内部）：
+    · 下层：ViewFlipper，两张只有辉光的图来回交叉淡入淡出 = 呼吸；
+    · 上层：静止的粗笔画字形 —— 辉光在字形下面，字形永远是清晰的。
+  辉光用自己的墨色 @color/widget_power_glow_ink：浅色主题里它与字形同为白色，
+  深色主题里字形是深紫而辉光仍是白的 —— 深紫的「光」落在浅紫方块上只会像一块脏影子。
+  辉光两头取 1.00 → 0.10（见 tools/widget_power_frames.py），一轮 2.4s，
+  约每分钟 25 次，接近平静呼吸；不涉及任何高频的桌面小部件刷新。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="56dp"
+    android:layout_height="56dp"
+    android:importantForAccessibility="no">
+
+    <ViewFlipper
+        android:id="@+id/widget_tiny_power_pulse"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:autoStart="true"
+        android:flipInterval="1200"
+        android:importantForAccessibility="no"
+        android:inAnimation="@anim/widget_tiny_power_fade_in"
+        android:outAnimation="@anim/widget_tiny_power_fade_out">
+
+        <ImageView
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/widget_tiny_power_glow"
+            android:tint="@color/widget_power_glow_ink" />
+
+        <ImageView
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/widget_tiny_power_glow_low"
+            android:tint="@color/widget_power_glow_ink" />
+    </ViewFlipper>
+
+    <ImageView
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_power_on"
+        android:tint="@color/widget_power_on_ink" />
+</FrameLayout>

@@ -283,12 +283,12 @@
 项目已禁用 debug 构建变体，本机安装调试统一使用带正式签名的 release 个人测试包：
 
 ```powershell
-.\gradlew.bat :app:assemblePlayRelease -PpersonalBuild
+.\gradlew.bat :app:assemblePlayRelease -PpersonalBuild -PwidgetsEnabled=true
 ```
 
 产物在 `app/build/outputs/apk/play/release/app-play-release.apk`。不传 `-PpersonalBuild` 的 release 构建是正式商店包，会递增版本号，不要用来本机调试。
 
-**桌面小部件当前默认屏蔽**（功能尚未完成）：不注册桌面 Provider、不显示设置面板入口、不触发刷新。继续开发或测试小部件时，在任意构建命令后追加 `-PwidgetsEnabled=true` 单独打开，默认不传即为屏蔽状态。
+**桌面小部件当前默认屏蔽**（功能尚未完成）：正式发布包不注册桌面 Provider、不显示设置面板入口、不触发刷新。个人测试包必传 `-PwidgetsEnabled=true` 以启用并测试小部件；正式发布包不要传该参数。
 
 打包任务成功后会通过系统文件管理器自动打开产物所在目录；不需要弹窗时（如 CI）追加 `-PopenBuildOutput=false` 关闭。
 

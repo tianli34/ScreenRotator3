@@ -7,7 +7,7 @@
 ## 构建约定
 
 - **构建发布包前先检查本地分支是否最新**（`git fetch` + 对比上游，落后则先同步再打包），避免基于过期代码出包。
-- **个人手机测试包**：构建加 `-PpersonalBuild`，`versionName` 末尾自动追加分支短哈希（`arena/<hash>-*` 取分支名里的 hash，否则取提交 8 位短哈希）；仅个人手机（`AppInfo.FULL_VERSION_SSAID`）的关于弹窗展示，其他设备仍只显示三位数字版本。正式发布包不要传该参数。
+- **个人手机测试包**：构建加 `-PpersonalBuild` 且**必传 `-PwidgetsEnabled=true`**（个人测试版默认要带小部件功能；正式发布包不传该参数，小部件默认屏蔽），`versionName` 末尾自动追加分支短哈希（`arena/<hash>-*` 取分支名里的 hash，否则取提交 8 位短哈希）；仅个人手机（`AppInfo.FULL_VERSION_SSAID`）的关于弹窗展示，其他设备仍只显示三位数字版本。正式发布包不要传 `-PpersonalBuild`。
 - `FloatingBallView.kt` 已提交版本的隐藏 API `ViewTreeObserver.OnComputeInternalInsetsListener` 在公开 SDK 下编译失败；本地未提交改动删掉了这段代码，装任何分支/主分支前都需临时套用（或尽快提交修复）。
 
 ## 工具使用禁区（必守）

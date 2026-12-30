@@ -9,7 +9,6 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -41,10 +40,6 @@ import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
-import androidx.glance.text.FontWeight
-import androidx.glance.text.Text
-import androidx.glance.text.TextAlign
-import androidx.glance.text.TextStyle
 import com.screenrotator3.app.R
 import com.screenrotator3.app.RotationMode
 import com.screenrotator3.app.RotationService
@@ -134,16 +129,7 @@ internal object WidgetModes {
     )
 }
 
-/** 按钮上的模式文案：反向模式在英文下分两行，窄格子里也能完整显示。 */
-@StringRes
-private fun widgetButtonLabelRes(mode: RotationMode): Int = when (mode) {
-    RotationMode.AUTO -> R.string.widget_mode_off
-    RotationMode.REVERSE_PORTRAIT -> R.string.widget_reverse_portrait
-    RotationMode.REVERSE_LANDSCAPE -> R.string.widget_reverse_landscape
-    else -> mode.labelRes
-}
-
-/** 单行（状态栏、无障碍描述）用的模式文案。 */
+/** 无障碍描述用的模式文案（界面上不显示任何模式文字，仅图标表示状态）。 */
 @StringRes
 private fun widgetTextLabelRes(mode: RotationMode): Int =
     if (mode == RotationMode.AUTO) R.string.widget_mode_off else mode.labelRes
@@ -259,28 +245,13 @@ private fun TinyToggle(state: RotationWidgetState, modifier: GlanceModifier = Gl
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (state.active) {
-            Image(
-                provider = ImageProvider(widgetIconRes(shown)),
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(fg),
-                modifier = GlanceModifier.size(30.dp),
-            )
-            Spacer(GlanceModifier.height(2.dp))
-            Text(
-                text = ctx.getString(widgetButtonLabelRes(shown)),
-                style = TextStyle(color = fg, fontSize = 10.sp, textAlign = TextAlign.Center),
-                maxLines = 2,
-            )
-        } else {
-            // 关闭态：只显示待机（电源）符号，不写「关闭」文字
-            Image(
-                provider = ImageProvider(R.drawable.ic_power),
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(fg),
-                modifier = GlanceModifier.size(30.dp),
-            )
-        }
+        // 只用图标表示状态：开启态显示当前方向图标，关闭态显示待机（电源）符号
+        Image(
+            provider = ImageProvider(if (state.active) widgetIconRes(shown) else R.drawable.ic_power),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(fg),
+            modifier = GlanceModifier.size(34.dp),
+        )
     }
 }
 
@@ -318,30 +289,12 @@ private fun ModeGrid(
 ) {
     val ctx = LocalContext.current
     Column(modifier) {
-        // 顶部：当前状态 + 总开关
+        // 顶部：仅电源总开关图标（不再显示状态文字）
         Row(
             GlanceModifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val headerText = if (state.active) {
-                ctx.getString(
-                    if (columns == 2) R.string.widget_status_active_short
-                    else R.string.widget_status_active,
-                    ctx.getString(widgetTextLabelRes(state.mode))
-                )
-            } else {
-                ctx.getString(R.string.widget_status_off)
-            }
-            Text(
-                text = headerText,
-                style = TextStyle(
-                    color = GlanceTheme.colors.onSurface,
-                    fontSize = if (columns == 2) 12.sp else 14.sp,
-                    fontWeight = FontWeight.Medium,
-                ),
-                modifier = GlanceModifier.defaultWeight(),
-                maxLines = 1,
-            )
+            Spacer(GlanceModifier.defaultWeight())
             Box(
                 modifier = GlanceModifier
                     .size(36.dp)
@@ -412,45 +365,28 @@ private fun ModeButton(
         .clickable(widgetClickAction(ctx, RotationService.widgetSetIntent(ctx, mode)))
         .semantics { contentDescription = description }
 
-    val icon = @androidx.compose.runtime.Composable {
-        Image(
-            provider = ImageProvider(widgetIconRes(mode)),
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(fg),
-            modifier = GlanceModifier.size(22.dp),
-        )
-    }
-    val label = @androidx.compose.runtime.Composable {
-        Text(
-            text = ctx.getString(widgetButtonLabelRes(mode)),
-            style = TextStyle(color = fg, fontSize = 10.sp, textAlign = TextAlign.Center),
-            maxLines = 2,
-        )
-    }
-
+    // 只用图标表示状态：选中态靠高亮色 + 方向图标本身区分，不显示文字标签
     Column(
         clickModifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        icon()
-        Spacer(GlanceModifier.height(2.dp))
-        label()
+        Image(
+            provider = ImageProvider(widgetIconRes(mode)),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(fg),
+            modifier = GlanceModifier.size(26.dp),
+        )
     }
 }
 
-/** 缺少悬浮窗权限：整个小部件变为「点按授权」 */
+/** 缺少悬浮窗权限：整个小部件变为「点按授权」（仅警告图标，不显示文字） */
 @androidx.compose.runtime.Composable
 private fun PermissionPrompt(
     short: Boolean,
     modifier: GlanceModifier = GlanceModifier.fillMaxSize(),
 ) {
     val ctx = LocalContext.current
-    val prompt = if (short) {
-        ctx.getString(R.string.widget_grant_short)
-    } else {
-        ctx.getString(R.string.widget_grant_title)
-    }
     val intent = Intent(
         Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
         Uri.parse("package:${ctx.packageName}"),
@@ -466,16 +402,7 @@ private fun PermissionPrompt(
             provider = ImageProvider(R.drawable.ic_alert),
             contentDescription = null,
             colorFilter = ColorFilter.tint(GlanceTheme.colors.error),
-            modifier = GlanceModifier.size(if (short) 20.dp else 24.dp),
-        )
-        Text(
-            text = prompt,
-            style = TextStyle(
-                color = GlanceTheme.colors.onSurface,
-                fontSize = if (short) 11.sp else 12.sp,
-                textAlign = TextAlign.Center,
-            ),
-            maxLines = 2,
+            modifier = GlanceModifier.size(if (short) 24.dp else 28.dp),
         )
     }
 }

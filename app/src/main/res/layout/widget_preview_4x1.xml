@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 4×1 快捷模式静态预览：关闭 / 竖屏（选中）/ 横屏 / 反向竖屏 / 反向横屏 -->
+<!-- 4×1 快捷模式静态预览：关闭 / 竖屏（选中）/ 横屏 / 反向竖屏 / 反向横屏（仅图标） -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="57dp"
@@ -17,20 +17,11 @@
         android:orientation="vertical">
 
         <ImageView
-            android:layout_width="18dp"
-            android:layout_height="18dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_rotation_off"
             android:tint="#FF1C2B5A" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:maxLines="1"
-            android:text="@string/widget_mode_off"
-            android:textColor="#FF1C2B5A"
-            android:textSize="10sp" />
     </LinearLayout>
 
     <FrameLayout android:layout_width="4dp" android:layout_height="1dp" />
@@ -44,20 +35,11 @@
         android:orientation="vertical">
 
         <ImageView
-            android:layout_width="18dp"
-            android:layout_height="18dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_phone_portrait"
             android:tint="#FFFFFFFF" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:maxLines="1"
-            android:text="@string/widget_preview_portrait"
-            android:textColor="#FFFFFFFF"
-            android:textSize="10sp" />
     </LinearLayout>
 
     <FrameLayout android:layout_width="4dp" android:layout_height="1dp" />
@@ -71,20 +53,11 @@
         android:orientation="vertical">
 
         <ImageView
-            android:layout_width="18dp"
-            android:layout_height="18dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_phone_landscape"
             android:tint="#FF1C2B5A" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:maxLines="1"
-            android:text="@string/widget_preview_landscape"
-            android:textColor="#FF1C2B5A"
-            android:textSize="10sp" />
     </LinearLayout>
 
     <FrameLayout android:layout_width="4dp" android:layout_height="1dp" />
@@ -95,26 +68,14 @@
         android:layout_weight="1"
         android:background="@drawable/widget_preview_item_bg"
         android:gravity="center"
-        android:orientation="vertical"
-        android:paddingStart="1dp"
-        android:paddingEnd="1dp">
+        android:orientation="vertical">
 
         <ImageView
-            android:layout_width="18dp"
-            android:layout_height="18dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_phone_reverse_portrait"
             android:tint="#FF1C2B5A" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:lineSpacingMultiplier="0.9"
-            android:maxLines="2"
-            android:text="@string/widget_reverse_portrait"
-            android:textColor="#FF1C2B5A"
-            android:textSize="9sp" />
     </LinearLayout>
 
     <FrameLayout android:layout_width="4dp" android:layout_height="1dp" />
@@ -125,25 +86,13 @@
         android:layout_weight="1"
         android:background="@drawable/widget_preview_item_bg"
         android:gravity="center"
-        android:orientation="vertical"
-        android:paddingStart="1dp"
-        android:paddingEnd="1dp">
+        android:orientation="vertical">
 
         <ImageView
-            android:layout_width="18dp"
-            android:layout_height="18dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_phone_reverse_landscape"
             android:tint="#FF1C2B5A" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:lineSpacingMultiplier="0.9"
-            android:maxLines="2"
-            android:text="@string/widget_reverse_landscape"
-            android:textColor="#FF1C2B5A"
-            android:textSize="9sp" />
     </LinearLayout>
 </LinearLayout>

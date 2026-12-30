@@ -130,18 +130,18 @@
     <string name="widget_desc_tiny_1x1">简洁开关：1×1 一键开关旋转锁定</string>
     <string name="widget_desc_row_2x1">快捷模式 2×1：关闭、竖屏、横屏一键切换</string>
     <string name="widget_desc_row_4x1">快捷模式 4×1：全部五种方向模式一排切换</string>
-    <string name="widget_desc_grid_2x2">完整面板 2×2：方向状态、总开关与四方向网格</string>
-    <string name="widget_desc_grid_4x2">完整面板 4×2：宽版状态栏与一排四个方向</string>
+    <string name="widget_desc_grid_2x2">完整面板 2×2：总开关与四方向网格</string>
+    <string name="widget_desc_grid_4x2">完整面板 4×2：宽版总开关与一排四个方向</string>
     <string name="widget_page_intro">选择固定尺寸的桌面小部件，一键添加到桌面。添加后不可拖动拉伸，所有样式共用同一份锁定状态。</string>
     <string name="widget_style_tiny_title">简洁开关</string>
     <string name="widget_style_tiny_desc">点按开关旋转锁定，开启时恢复上次主动锁定的方向。</string>
     <string name="widget_style_row_title">快捷模式</string>
     <string name="widget_style_row_desc">一排直达常用方向：2×1 放三个常用模式，4×1 放全部五个。</string>
     <string name="widget_style_grid_title">完整面板</string>
-    <string name="widget_style_grid_desc">顶部显示当前状态与电源总开关，下方排布四个固定方向。</string>
+    <string name="widget_style_grid_desc">顶部是电源总开关，下方排布四个固定方向，状态只用图标表示。</string>
     <string name="widget_add_to_home">添加到桌面</string>
     <string name="widget_pin_requested">已发送到桌面，可返回桌面查看</string>
-    <string name="widget_page_footer_note">提示：小部件为固定尺寸，添加到桌面后不能拖动拉伸；需要其它样式时可从上方对应卡片添加。若缺少悬浮窗权限，小部件会显示「点按授权」，授权后自动恢复。</string>
+    <string name="widget_page_footer_note">提示：小部件为固定尺寸，添加到桌面后不能拖动拉伸；需要其它样式时可从上方对应卡片添加。若缺少悬浮窗权限，小部件会显示警告图标，点按授权后自动恢复。</string>
 
     <!-- 自动触发条件：充电时 / 耳机时自动锁定指定方向 -->
     <string name="auto_triggers_title">自动触发</string>
@@ -213,7 +213,7 @@
     <string name="widget_help_size_title">2. 选个合适的尺寸</string>
     <string name="widget_help_size_body">提供五种固定尺寸：1×1 简洁开关；2×1 / 4×1 快捷模式；2×2 / 4×2 完整面板。每种尺寸添加后固定，不支持拖动拉伸。</string>
     <string name="widget_help_permission_title">3. 悬浮窗权限</string>
-    <string name="widget_help_permission_body">缺少悬浮窗权限时，整个小部件会变成「点按授权」，点一下即可前往授予。</string>
+    <string name="widget_help_permission_body">缺少悬浮窗权限时，整个小部件会显示警告图标，点一下即可前往授予。</string>
     <string name="widget_help_close">知道了</string>
     <string name="toast_ball_needs_permission">悬浮球同样需要「显示在其它应用的上层」权限</string>
     <string name="toast_ball_dismissed">悬浮球已关闭，可在应用菜单里重新开启</string>
@@ -289,28 +289,15 @@
 
     <!-- 桌面小部件（Jetpack Glance） -->
     <string name="widget_description">在桌面一键切换并锁定屏幕方向</string>
-    <!-- 应用里的「跟随系统」即未锁定任何方向，小部件上显示为「关闭」 -->
+    <!-- 应用里的「跟随系统」即未锁定任何方向，小部件上显示为「关闭」（仅无障碍文案使用，界面不显示文字） -->
     <string name="widget_mode_off">关闭</string>
-    <!-- 反向模式按钮文案（英文分两行，窄格子里放得下；中文保持一行） -->
-    <string name="widget_reverse_portrait">反向竖屏</string>
-    <string name="widget_reverse_landscape">反向横屏</string>
     <string name="widget_tiny_on_desc">旋转锁定：%1$s，点按关闭</string>
     <string name="widget_tiny_off_desc">旋转锁定已关闭，点按开启</string>
-    <string name="widget_status_active">屏幕方向：%1$s</string>
-    <!-- 2 列窄网格的状态栏文案（中文与完整文案一致） -->
-    <string name="widget_status_active_short">屏幕方向：%1$s</string>
-    <string name="widget_status_off">未强制旋转</string>
     <string name="widget_power_off_desc">关闭强制旋转</string>
     <string name="widget_power_on_desc">开启强制旋转</string>
-    <string name="widget_grant_title">点按授予悬浮窗权限</string>
-    <string name="widget_grant_short">授权</string>
     <string name="widget_grant_desc">缺少悬浮窗权限，点按授权</string>
     <string name="widget_mode_selected_desc">已锁定%1$s，已选中</string>
     <string name="widget_mode_selected_off_desc">旋转锁定已关闭，已选中</string>
     <string name="widget_mode_unselected_desc">%1$s，点按切换</string>
     <string name="widget_mode_unselected_off_desc">关闭旋转锁定，点按切换</string>
-    <!-- 选择器静态预览（2×1）用的短标签 -->
-    <string name="widget_preview_portrait">竖屏</string>
-    <string name="widget_preview_landscape">横屏</string>
-    <string name="widget_preview_reverse">反横</string>
 </resources>

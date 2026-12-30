@@ -9,7 +9,6 @@ import android.content.res.Configuration
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
-import android.text.TextUtils
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.View
@@ -22,7 +21,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import com.screenrotator3.app.databinding.ActivityWidgetsBinding
@@ -204,11 +202,11 @@ class WidgetsActivity : Activity() {
 
         when (variant) {
             WidgetVariant.TINY_1X1 -> {
-                // 与桌面实现一致：1×1 不铺外层卡片背景，只显示 56dp 正方形按钮（图标 30dp、文字 10sp）。
+                // 与桌面实现一致：1×1 不铺外层卡片背景，只显示 56dp 正方形按钮（仅方向图标）。
                 outer.background = null
                 outer.setPadding(0, 0, 0, 0)
                 outer.addView(
-                    modeButton(RotationMode.PORTRAIT, selected = true, iconDp = 30, textSp = 10f),
+                    modeButton(RotationMode.PORTRAIT, selected = true, iconDp = 34),
                     LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -220,8 +218,7 @@ class WidgetsActivity : Activity() {
                 outer.addView(
                     horizontalModes(
                         listOf(RotationMode.AUTO, RotationMode.PORTRAIT, RotationMode.LANDSCAPE),
-                        iconDp = 18,
-                        textSp = 9.5f,
+                        iconDp = 26,
                     ),
                     LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -240,8 +237,7 @@ class WidgetsActivity : Activity() {
                             RotationMode.REVERSE_PORTRAIT,
                             RotationMode.REVERSE_LANDSCAPE,
                         ),
-                        iconDp = 18,
-                        textSp = 9.5f,
+                        iconDp = 26,
                     ),
                     LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -258,15 +254,13 @@ class WidgetsActivity : Activity() {
                 addGridRow(
                     outer,
                     listOf(RotationMode.PORTRAIT, RotationMode.LANDSCAPE),
-                    iconDp = 16,
-                    textSp = 9.5f,
+                    iconDp = 26,
                     marginTop = 4,
                 )
                 addGridRow(
                     outer,
                     listOf(RotationMode.REVERSE_PORTRAIT, RotationMode.REVERSE_LANDSCAPE),
-                    iconDp = 16,
-                    textSp = 9.5f,
+                    iconDp = 26,
                     marginTop = 4,
                 )
             }
@@ -284,8 +278,7 @@ class WidgetsActivity : Activity() {
                         RotationMode.REVERSE_PORTRAIT,
                         RotationMode.REVERSE_LANDSCAPE,
                     ),
-                    iconDp = 20,
-                    textSp = 10f,
+                    iconDp = 26,
                     marginTop = 4,
                 )
             }
@@ -300,37 +293,21 @@ class WidgetsActivity : Activity() {
         return (screenWidthDp - 84).coerceIn(230, 300)
     }
 
+    /** 完整面板顶部：仅右侧电源总开关图标（与桌面一致，不显示状态文字）。 */
     private fun gridHeader(): View {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        val row = FrameLayout(this).apply {
             setPadding(dp(4), 0, dp(2), 0)
         }
-        val tv = TextView(this).apply {
-            text = getString(
-                R.string.widget_status_active_short,
-                getString(R.string.widget_preview_portrait),
-            )
-            setTextColor(ContextCompat.getColor(this@WidgetsActivity, R.color.text_primary))
-            textSize = 11f
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        row.addView(tv, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-
-        val powerWrap = FrameLayout(this)
         val power = ImageView(this).apply {
             setImageResource(R.drawable.ic_power)
             imageTintList = ColorStateList.valueOf(
                 ContextCompat.getColor(this@WidgetsActivity, R.color.accent)
             )
         }
-        powerWrap.addView(
+        row.addView(
             power,
-            FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER)
+            FrameLayout.LayoutParams(dp(24), dp(24), Gravity.END or Gravity.CENTER_VERTICAL)
         )
-        row.addView(powerWrap, LinearLayout.LayoutParams(dp(28), dp(28)))
         return row
     }
 
@@ -338,7 +315,6 @@ class WidgetsActivity : Activity() {
         parent: LinearLayout,
         modes: List<RotationMode>,
         iconDp: Int,
-        textSp: Float,
         marginTop: Int,
     ) {
         val row = LinearLayout(this).apply {
@@ -349,7 +325,7 @@ class WidgetsActivity : Activity() {
                 row.addView(View(this), LinearLayout.LayoutParams(dp(4), 1))
             }
             row.addView(
-                modeButton(mode, mode == RotationMode.PORTRAIT, iconDp, textSp),
+                modeButton(mode, mode == RotationMode.PORTRAIT, iconDp),
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
             )
         }
@@ -361,7 +337,6 @@ class WidgetsActivity : Activity() {
     private fun horizontalModes(
         modes: List<RotationMode>,
         iconDp: Int,
-        textSp: Float,
     ): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -372,7 +347,7 @@ class WidgetsActivity : Activity() {
                 row.addView(View(this), LinearLayout.LayoutParams(dp(4), 1))
             }
             row.addView(
-                modeButton(mode, mode == RotationMode.PORTRAIT, iconDp, textSp),
+                modeButton(mode, mode == RotationMode.PORTRAIT, iconDp),
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
             )
         }
@@ -383,11 +358,9 @@ class WidgetsActivity : Activity() {
         mode: RotationMode,
         selected: Boolean,
         iconDp: Int,
-        textSp: Float,
     ): LinearLayout {
         @DrawableRes val iconRes =
             if (mode == RotationMode.AUTO) R.drawable.ic_rotation_off else mode.tileIconRes
-        val label = getString(modePreviewLabelRes(mode))
         val bgColor = ContextCompat.getColor(
             this,
             if (selected) R.color.accent else R.color.surface_variant
@@ -407,36 +380,14 @@ class WidgetsActivity : Activity() {
                 roundedRect(bgColor, 14f, color(R.color.stroke))
             }
 
+            // 只用图标表示状态（不显示文字标签）
             val icon = ImageView(this@WidgetsActivity).apply {
                 setImageResource(iconRes)
                 imageTintList = ColorStateList.valueOf(fgColor)
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
             addView(icon, LinearLayout.LayoutParams(dp(iconDp), dp(iconDp)))
-
-            val labelView = TextView(this@WidgetsActivity).apply {
-                text = label
-                setTextColor(fgColor)
-                textSize = textSp
-                gravity = Gravity.CENTER
-                maxLines = 2
-                setLineSpacing(0f, 0.9f)
-            }
-            val lp = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = dp(2) }
-            addView(labelView, lp)
         }
-    }
-
-    @StringRes
-    private fun modePreviewLabelRes(mode: RotationMode): Int = when (mode) {
-        RotationMode.AUTO -> R.string.widget_mode_off
-        RotationMode.PORTRAIT -> R.string.widget_preview_portrait
-        RotationMode.LANDSCAPE -> R.string.widget_preview_landscape
-        RotationMode.REVERSE_PORTRAIT -> R.string.widget_reverse_portrait
-        RotationMode.REVERSE_LANDSCAPE -> R.string.widget_reverse_landscape
     }
 
     private fun color(@ColorRes id: Int): Int = ContextCompat.getColor(this, id)

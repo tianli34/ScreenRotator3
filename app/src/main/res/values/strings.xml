@@ -130,18 +130,18 @@
     <string name="widget_desc_tiny_1x1">Simple toggle: 1×1 on/off switch for rotation lock</string>
     <string name="widget_desc_row_2x1">Quick modes 2×1: Off, Portrait, and Landscape</string>
     <string name="widget_desc_row_4x1">Quick modes 4×1: all five rotation modes in one row</string>
-    <string name="widget_desc_grid_2x2">Full panel 2×2: status, power switch, and four orientations</string>
-    <string name="widget_desc_grid_4x2">Full panel 4×2: wide status bar and four orientation buttons</string>
+    <string name="widget_desc_grid_2x2">Full panel 2×2: power switch and four orientations</string>
+    <string name="widget_desc_grid_4x2">Full panel 4×2: wide power switch and four orientation buttons</string>
     <string name="widget_page_intro">Choose a fixed-size widget and add it straight to your home screen. Sizes stay fixed after adding, and all styles share the same rotation state.</string>
     <string name="widget_style_tiny_title">Simple toggle</string>
     <string name="widget_style_tiny_desc">Tap to toggle rotation lock, restoring your last active orientation when turned on.</string>
     <string name="widget_style_row_title">Quick modes</string>
     <string name="widget_style_row_desc">One-tap access to modes: three essentials in 2×1, all five in 4×1.</string>
     <string name="widget_style_grid_title">Full panel</string>
-    <string name="widget_style_grid_desc">Current status and power switch on top, with the four fixed orientations below.</string>
+    <string name="widget_style_grid_desc">Power switch on top, with the four fixed orientations below; states are shown by icons only.</string>
     <string name="widget_add_to_home">Add to Home screen</string>
     <string name="widget_pin_requested">Widget request sent — check your home screen (or follow the system prompt)</string>
-    <string name="widget_page_footer_note">Note: widgets have fixed sizes and can\'t be resized by dragging on the home screen. Add other styles from the cards above. Without display-over-other-apps permission, the widget shows \"Tap to grant\" and recovers once granted.</string>
+    <string name="widget_page_footer_note">Note: widgets have fixed sizes and can\'t be resized by dragging on the home screen. Add other styles from the cards above. Without display-over-other-apps permission, the widget shows a warning icon; tap it to grant and it recovers automatically.</string>
     <string name="widget_size_1x1" translatable="false">1×1</string>
     <string name="widget_size_2x1" translatable="false">2×1</string>
     <string name="widget_size_4x1" translatable="false">4×1</string>
@@ -218,7 +218,7 @@
     <string name="widget_help_size_title">2. Pick a size</string>
     <string name="widget_help_size_body">Five fixed sizes are available: 1×1 Simple toggle, 2×1 / 4×1 Quick modes, and 2×2 / 4×2 Full panel. Each size is fixed and can\'t be resized by dragging.</string>
     <string name="widget_help_permission_title">3. Overlay permission</string>
-    <string name="widget_help_permission_body">If display over other apps isn\'t allowed, the whole widget turns into a \"Tap to grant\" prompt; tap it to go straight to the permission screen.</string>
+    <string name="widget_help_permission_body">If display over other apps isn\'t allowed, the whole widget shows a warning icon; tap it to go straight to the permission screen.</string>
     <string name="widget_help_close">Got it</string>
     <string name="toast_ball_needs_permission">The floating ball needs display over other apps too</string>
     <string name="toast_ball_dismissed">Floating ball turned off, turn it back on from the app menu</string>
@@ -296,28 +296,15 @@
 
     <!-- Home screen widget (Jetpack Glance) -->
     <string name="widget_description">Lock the screen orientation right from your home screen</string>
-    <!-- Existing "Follow system" mode is shown as Off on the widget (no orientation forced) -->
+    <!-- Existing "Follow system" mode is shown as Off on the widget (no orientation forced); accessibility use only, no visible text on the widget -->
     <string name="widget_mode_off">Off</string>
-    <!-- Two-line button labels so the long reverse-mode names fit narrow widget cells -->
-    <string name="widget_reverse_portrait">Reverse\nportrait</string>
-    <string name="widget_reverse_landscape">Reverse\nlandscape</string>
     <string name="widget_tiny_on_desc">Rotation lock: %1$s, tap to turn off</string>
     <string name="widget_tiny_off_desc">Rotation lock is off, tap to turn on</string>
-    <string name="widget_status_active">Screen orientation: %1$s</string>
-    <!-- Narrow (2-column) grid header: shorter so the mode name is not clipped -->
-    <string name="widget_status_active_short">Screen: %1$s</string>
-    <string name="widget_status_off">Rotation not locked</string>
     <string name="widget_power_off_desc">Turn off rotation lock</string>
     <string name="widget_power_on_desc">Turn on rotation lock</string>
-    <string name="widget_grant_title">Tap to grant overlay permission</string>
-    <string name="widget_grant_short">Grant</string>
     <string name="widget_grant_desc">Overlay permission missing, tap to grant</string>
     <string name="widget_mode_selected_desc">Locked to %1$s, selected</string>
     <string name="widget_mode_selected_off_desc">Rotation lock is off, selected</string>
     <string name="widget_mode_unselected_desc">%1$s, tap to lock</string>
     <string name="widget_mode_unselected_off_desc">Turn off rotation lock, tap to switch</string>
-    <!-- Short labels for the static widget picker preview (2x1) -->
-    <string name="widget_preview_portrait">Portrait</string>
-    <string name="widget_preview_landscape">Landscape</string>
-    <string name="widget_preview_reverse">Reverse</string>
 </resources>

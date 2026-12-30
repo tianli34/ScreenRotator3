@@ -31,12 +31,4 @@
 
     <!-- 磁贴悬浮窗的遮罩：两个主题都用暗遮罩，面板才是视觉主体 -->
     <color name="scrim">#8A101218</color>
-
-    <!--
-        1×1 小部件的电源符号墨色（浅色模式：白 / M3 onSurfaceVariant）。
-        呼吸 / 过渡动画是帧矢量，颜色只能由 RemoteViews 里的 ProgressBar 着色，
-        读不到 Compose 的 GlanceTheme，因此在这里写死一份与 Glance 默认配色对齐的墨色。
-    -->
-    <color name="widget_power_on_ink">#FFFFFFFF</color>
-    <color name="widget_power_off_ink">#FF49454F</color>
 </resources>

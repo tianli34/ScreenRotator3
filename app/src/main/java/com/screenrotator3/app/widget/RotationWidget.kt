@@ -4,11 +4,12 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import android.widget.RemoteViews
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
@@ -19,7 +20,6 @@ import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
@@ -42,7 +42,6 @@ import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
-import androidx.glance.unit.ColorProvider
 import com.screenrotator3.app.R
 import com.screenrotator3.app.RotationMode
 import com.screenrotator3.app.RotationService
@@ -94,6 +93,12 @@ class RotationWidget(private val variant: WidgetVariant) : GlanceAppWidget() {
         val hasPermissionInitial = Settings.canDrawOverlays(appContext)
 
         provideContent {
+            DisposableEffect(variant) {
+                if (variant == WidgetVariant.TINY_1X1) RotationWidgetRepository.onTinySessionStarted()
+                onDispose {
+                    if (variant == WidgetVariant.TINY_1X1) RotationWidgetRepository.onTinySessionStopped()
+                }
+            }
             val state by stateFlow.collectAsState(initial)
             val hasPermission by permissionFlow.collectAsState(hasPermissionInitial)
             GlanceTheme { // Android 12+ 自动使用动态取色
@@ -226,77 +231,99 @@ private fun WidgetContent(variant: WidgetVariant, state: RotationWidgetState, ha
     }
 }
 
-/** 1×1 电源符号的绘制尺寸：与 1×1 方块同宽，动画里的辉光才不会被裁掉。 */
-private val TinyGlyphSize = 56.dp
+/**
+ * 存活会话内的开关翻转追踪（普通字段，不触发 Snapshot 重组写回）。
+ */
+private class TinyTransitionTracker(var active: Boolean, var fromActive: Boolean? = null)
 
 /**
  * 1×1：点按开 / 关，打开时恢复上次生效的方向。
  *
- * 状态不再用「方向图标 / 电源图标」两种图形表达，而是**同一枚电源符号的两个明暗版本**：
- * 关闭态是细笔画的待机符号落在 surfaceVariant 方块上，开启态是同一枚符号变粗、外面浮着一圈
- * 缓慢呼吸的辉光，落在 primary 方块上；方块底色本身也参与表达（中性 → 高亮）。
- *
- * 切换时方块底色随状态立即换到新的一侧（这也符合开关的直觉：板子先亮/灭），符号再播一次
- * 一次性的点亮 / 熄灭过渡，两段过渡的收尾帧都等于各自的稳态外观，因此 800ms 后换成稳态时不会跳。
+ * - 关闭态：低饱和中性底 + 电源符号（`ic_power`）；
+ * - 开启态：品牌主色底 + 同心能量圆环电源符号，外环透明度/半径与柔光缓慢呼吸
+ *   （`animated-image` WebP 由桌面进程 RenderThread 自驱播放，不耗应用侧常驻 CPU/Binder）；
+ * - 开关切换：当 `active` 翻转（或翻转后 3 秒内组合被 Glance 冷重建）时叠一层一次性原生过渡
+ *   （背景色面纱淡开 + 旧图标提前收束淡出），底层新状态图标从 t=0 就连续运行。720ms 播完停在全透明末帧，
+ *   遮罩常驻组合内不做定时移除重组，避免 `setImageResource` 重载导致呼吸相位跳变或残影重播。
  */
 @androidx.compose.runtime.Composable
 private fun TinyToggle(state: RotationWidgetState, modifier: GlanceModifier = GlanceModifier.fillMaxSize()) {
     val ctx = LocalContext.current
     val shown = if (state.active) state.mode else state.lastActive
     val bg = if (state.active) GlanceTheme.colors.primary else GlanceTheme.colors.surfaceVariant
+    val fg = if (state.active) GlanceTheme.colors.onPrimary else GlanceTheme.colors.onSurfaceVariant
     val description = if (state.active) {
         ctx.getString(R.string.widget_tiny_on_desc, ctx.getString(widgetTextLabelRes(shown)))
     } else {
         ctx.getString(R.string.widget_tiny_off_desc)
     }
 
-    Column(
+    val tracker = remember {
+        TinyTransitionTracker(
+            active = state.active,
+            fromActive = RotationWidgetRepository.recentTinySwitchFrom(state.active),
+        )
+    }
+    if (tracker.active != state.active) {
+        tracker.fromActive = tracker.active
+        tracker.active = state.active
+    }
+    val transitionFrom = tracker.fromActive
+
+    Box(
         modifier = modifier
-            .cornerRadius(16.dp)
+            .cornerRadius(18.dp)
             .background(bg)
             .clickable(widgetClickAction(ctx, RotationService.widgetToggleIntent(ctx)))
             .semantics { contentDescription = description },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.Center,
     ) {
-        TinyPowerGlyph(state.active)
-    }
-}
-
-/**
- * 1×1 的电源符号本体：三种现身方式，全部是同一套几何（见 tools/widget_power_frames.py）。
- *
- * - 开启且不在切换窗口内：呼吸动画（`@layout/widget_tiny_power_breath`）；
- * - 刚点亮 / 刚熄灭：一次性的过渡（`@layout/widget_tiny_power_ignite` / `..._release`）；
- * - 其余（关闭且静止）：静态待机字形，直接交给 Glance 的 Image 着色。
- *
- * 动画都装在 56dp 的 ProgressBar 里：Glance 的 Image 只拿到一张静态图，而 RemoteViews 里没有
- * View 可以调 `start()`，帧动画会永远停在第 1 帧；ProgressBar 是唯一会自己把
- * `indeterminateDrawable` 跑起来的视图。帧率由 animation-list 决定（120ms 一帧），
- * 因此呼吸只按帧重绘符号本身，不涉及任何高频的桌面小部件刷新。
- */
-@androidx.compose.runtime.Composable
-private fun TinyPowerGlyph(active: Boolean) {
-    val ctx = LocalContext.current
-    val phase = WidgetTogglePulse.phase(ctx, active)
-    val animatedLayout = when {
-        active && phase == WidgetTogglePhase.IGNITE -> R.layout.widget_tiny_power_ignite
-        active -> R.layout.widget_tiny_power_breath
-        phase == WidgetTogglePhase.RELEASE -> R.layout.widget_tiny_power_release
-        else -> null
-    }
-    if (animatedLayout != null) {
-        AndroidRemoteViews(
-            RemoteViews(ctx.packageName, animatedLayout),
-            GlanceModifier.size(TinyGlyphSize),
-        )
-    } else {
-        Image(
-            provider = ImageProvider(R.drawable.ic_power_standby),
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(ColorProvider(R.color.widget_power_off_ink)),
-            modifier = GlanceModifier.size(TinyGlyphSize),
-        )
+        if (state.active) {
+            // 底层常驻呼吸电源图标，过渡期间被面纱覆盖并同步亮起，过渡结束后无人打扰地继续呼吸
+            Image(
+                provider = ImageProvider(R.drawable.widget_tiny_breath_anim),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(fg),
+                modifier = GlanceModifier.size(40.dp),
+            )
+            if (transitionFrom != null) {
+                // 关闭 → 开启：中性底面纱淡出 + 旧 ic_power 内收淡出
+                Image(
+                    provider = ImageProvider(R.drawable.widget_tiny_bg_veil_anim),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(GlanceTheme.colors.surfaceVariant),
+                    modifier = GlanceModifier.fillMaxSize(),
+                )
+                Image(
+                    provider = ImageProvider(R.drawable.widget_tiny_off_glyph_fade_anim),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant),
+                    modifier = GlanceModifier.fillMaxSize(),
+                )
+            }
+        } else {
+            Image(
+                provider = ImageProvider(R.drawable.ic_power),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(fg),
+                modifier = GlanceModifier.size(34.dp),
+            )
+            if (transitionFrom == true) {
+                // 开启 → 关闭：主色面纱淡出 + 旧开启电源图标内收淡出，露出下方静态 ic_power
+                Image(
+                    provider = ImageProvider(R.drawable.widget_tiny_bg_veil_anim),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
+                    modifier = GlanceModifier.fillMaxSize(),
+                )
+                Image(
+                    provider = ImageProvider(R.drawable.widget_tiny_on_glyph_fade_anim),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimary),
+                    modifier = GlanceModifier.fillMaxSize(),
+                )
+            }
+        }
     }
 }
 

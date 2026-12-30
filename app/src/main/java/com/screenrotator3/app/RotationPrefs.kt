@@ -1,7 +1,6 @@
 package com.screenrotator3.app
 
 import android.content.Context
-import android.content.SharedPreferences
 
 /** 记录用户最后一次选择的方向与全局暂停标记，供服务被系统重启后恢复。 */
 object RotationPrefs {
@@ -11,9 +10,6 @@ object RotationPrefs {
     private const val KEY_SEQ = "seq"
     private const val KEY_GLOBAL_BASELINE = "global_baseline"
     private const val KEY_LAST_ACTIVE = "last_active"
-
-    /** 开 / 关真的翻转的那一次的时间戳，1×1 小部件据此播一次性的开关过渡动画。 */
-    private const val KEY_TOGGLE_STAMP = "toggle_stamp"
 
     /**
      * 保存方向及写入它的请求序号。
@@ -34,7 +30,6 @@ object RotationPrefs {
         val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
         val saved = prefs.getLong(KEY_SEQ, 0L)
         if (seq < saved) return
-        val wasActive = isActive(prefs)
         val editor = prefs.edit()
             .putString(KEY_MODE, mode.key)
             .putBoolean(KEY_PAUSED, paused)
@@ -43,9 +38,6 @@ object RotationPrefs {
         // 「跟随系统」以及按应用规则 / 自动触发条件临时套用的方向不写进来
         if (recordLastActive && mode != RotationMode.AUTO) {
             editor.putString(KEY_LAST_ACTIVE, mode.key)
-        }
-        if (wasActive != (!paused && mode != RotationMode.AUTO)) {
-            editor.putLong(KEY_TOGGLE_STAMP, System.currentTimeMillis())
         }
         editor.apply()
     }
@@ -60,32 +52,11 @@ object RotationPrefs {
         val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
         val saved = prefs.getLong(KEY_SEQ, 0L)
         if (seq < saved) return
-        val wasActive = isActive(prefs)
-        val mode = RotationMode.fromKey(prefs.getString(KEY_MODE, null))
-        val editor = prefs.edit()
+        prefs.edit()
             .putBoolean(KEY_PAUSED, paused)
             .putLong(KEY_SEQ, maxOf(seq, saved))
-        if (wasActive != (!paused && mode != RotationMode.AUTO)) {
-            editor.putLong(KEY_TOGGLE_STAMP, System.currentTimeMillis())
-        }
-        editor.apply()
+            .apply()
     }
-
-    /** 落盘里的「此刻是否真的在强制某个方向」，与 `RotationWidgetState.active` 同一套判定。 */
-    private fun isActive(prefs: SharedPreferences): Boolean {
-        if (prefs.getBoolean(KEY_PAUSED, false)) return false
-        val mode = RotationMode.fromKey(prefs.getString(KEY_MODE, null))
-        return mode != RotationMode.AUTO
-    }
-
-    /**
-     * 最近一次开 / 关翻转的时间，供 1×1 小部件的开关过渡动画使用。
-     *
-     * 只在 `active` 真的翻转时才写：同一个方向的重复请求（规则回放、界面重进）不会让符号
-     * 每次渲染都重播一遍动画。没有记录（全新安装）返回 0。
-     */
-    fun loadToggleStamp(context: Context): Long =
-        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getLong(KEY_TOGGLE_STAMP, 0L)
 
     fun load(context: Context): RotationMode =
         RotationMode.fromKey(

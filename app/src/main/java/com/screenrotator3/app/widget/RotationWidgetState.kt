@@ -49,42 +49,6 @@ data class RotationWidgetState(
     val active: Boolean get() = !paused && mode != RotationMode.AUTO
 }
 
-/** 1×1 电源符号的两种一次性过渡：点亮（关 → 开）与熄灭（开 → 关）。 */
-enum class WidgetTogglePhase {
-    IGNITE,
-    RELEASE,
-}
-
-/**
- * 「刚刚切换过开 / 关」这件事，只在切换后的一小段时间里成立。
- *
- * 1×1 小部件的过渡动画不是连续动画：切换后的第一次渲染放一段一次性的帧动画（点亮 / 熄灭），
- * 800ms 后的兜底刷新再换成稳态外观（呼吸 / 静置）。这两次渲染由
- * [RotationWidgetUpdater.requestUpdate] 现成提供，这里只需要回答「切换是不是刚发生」——
- * 不必为了动画额外增加任何高频刷新。
- *
- * 判断依据是 [RotationPrefs] 在状态**真的翻转**时写下的时间戳：
- * 进程刚被拉起（甚至服务是由这次点击才启动的）也能读到，不会漏掉第一下动画。
- */
-object WidgetTogglePulse {
-
-    /** 点亮序列共 580ms，熄灭序列共 510ms；窗口留一点余量，两者都必须短于 800ms 的兜底刷新。 */
-    private const val IGNITE_WINDOW_MS = 620L
-    private const val RELEASE_WINDOW_MS = 560L
-
-    /** 此刻该播哪段过渡；窗口之外（或系统时间被调过）返回 null，直接用稳态外观。 */
-    fun phase(context: Context, active: Boolean): WidgetTogglePhase? {
-        val stamp = RotationPrefs.loadToggleStamp(context)
-        val age = System.currentTimeMillis() - stamp
-        if (stamp <= 0L || age < 0L) return null
-        return when {
-            active && age <= IGNITE_WINDOW_MS -> WidgetTogglePhase.IGNITE
-            !active && age <= RELEASE_WINDOW_MS -> WidgetTogglePhase.RELEASE
-            else -> null
-        }
-    }
-}
-
 object RotationWidgetRepository {
 
     /**
@@ -101,13 +65,53 @@ object RotationWidgetRepository {
     @Volatile
     private var sharedState: MutableStateFlow<RotationWidgetState>? = null
 
+    /** 当前处于存活组合中的 1×1 小部件会话数量（用于避免对存活会话做冗余 widget.update 重推 RemoteViews）。 */
+    private val activeTinySessions = java.util.concurrent.atomic.AtomicInteger(0)
+
+    /** 最近一次 active 翻转前的状态与时间（用于 1×1 组合恰在点击后被 Glance 重建时补上首轮过渡）。 */
+    @Volatile
+    private var lastTinySwitchFrom: Boolean? = null
+
+    @Volatile
+    private var lastTinySwitchAtMs: Long = 0L
+
+    internal fun onTinySessionStarted() {
+        val n = activeTinySessions.incrementAndGet()
+        Log.d(TAG_LOG, "1x1 会话组合开始，存活计数=$n")
+    }
+
+    internal fun onTinySessionStopped() {
+        val n = activeTinySessions.updateAndGet { current -> maxOf(0, current - 1) }
+        Log.d(TAG_LOG, "1x1 会话组合结束，存活计数=$n")
+    }
+
+    internal fun hasActiveTinySession(): Boolean = activeTinySessions.get() > 0
+
+    /** 若当前状态翻转发生在最近 3 秒内（用户点击开关引发的冷启动过渡），返回翻转前的 active 值，否则返回 null。 */
+    internal fun recentTinySwitchFrom(currentActive: Boolean): Boolean? {
+        val from = lastTinySwitchFrom ?: return null
+        if (from == currentActive) return null
+        val age = android.os.SystemClock.elapsedRealtime() - lastTinySwitchAtMs
+        return if (age in 0..3_000L) from else null
+    }
+
+    private fun recordActiveSwitch(newState: RotationWidgetState) {
+        val old = sharedState?.value ?: return
+        if (old.active != newState.active) {
+            lastTinySwitchFrom = old.active
+            lastTinySwitchAtMs = android.os.SystemClock.elapsedRealtime()
+        }
+    }
+
     /** 持有监听器强引用：SharedPreferences 内部只弱引用监听器，交给进程级变量保存最稳妥。 */
     private var stateListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
 
     internal fun notifyRefresh(context: Context) {
         // 同步把最新偏好写入共享状态流：即使回调滞后或会话刚重建，下一次重组也能读到最新值
         val app = context.applicationContext
-        sharedState?.value = read(app)
+        val newState = read(app)
+        recordActiveSwitch(newState)
+        sharedState?.value = newState
         refreshSignals.tryEmit(Unit)
     }
 
@@ -133,7 +137,9 @@ object RotationWidgetRepository {
             val prefs: SharedPreferences = RotationPrefs.observed(app)
             val state = MutableStateFlow(read(app))
             val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-                state.value = read(app)
+                val next = read(app)
+                recordActiveSwitch(next)
+                state.value = next
             }
             prefs.registerOnSharedPreferenceChangeListener(listener)
             stateListener = listener
@@ -219,6 +225,9 @@ object RotationWidgetUpdater {
      */
     private const val SETTLE_DELAY_MS = 800L
 
+    /** 开关一次可能触发多处连续 requestUpdate（间隔百毫秒级），合并为一轮刷新避免重复推 RemoteViews。 */
+    private const val DEBOUNCE_MS = 120L
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /** 合并连续刷新请求：处理期间新到的请求只保留最新一个，由单一协程顺序消化。 */
@@ -228,8 +237,15 @@ object RotationWidgetUpdater {
         scope.launch {
             for (context in requests) {
                 val appContext = context
+                delay(DEBOUNCE_MS)
+                while (requests.tryReceive().isSuccess) {
+                    // 清空防抖窗口内积压的重复请求
+                }
                 refreshAll(appContext)
                 delay(SETTLE_DELAY_MS)
+                while (requests.tryReceive().isSuccess) {
+                    // 尾随补刷已包含最新状态，其前积压的同批次请求一并消化，避免连续重刷
+                }
                 refreshAll(appContext)
             }
         }
@@ -249,7 +265,12 @@ object RotationWidgetUpdater {
         val appWidgetManager = AppWidgetManager.getInstance(appContext)
         // 五个固定尺寸对应五个不同的 Receiver：逐个按 ComponentName 取实例并 update，
         // 避免 Glance updateAll 只按单一 provider 查找而漏掉其它尺寸的桌面实例。
+        val tinyAlive = RotationWidgetRepository.hasActiveTinySession()
+        Log.d(TAG, "refreshAll 开始，1x1 存活会话标记=$tinyAlive")
         WidgetCatalog.entries.forEach { entry ->
+            // 存活的 1×1 会话已通过 sharedState 与 refreshSignals 实时订阅状态/权限；再调 widget.update()
+            // 会让 Glance 重推全量 RemoteViews 并重载 ImageView Drawable，打断 RenderThread 过渡/呼吸动画。
+            if (entry.variant == WidgetVariant.TINY_1X1 && tinyAlive) return@forEach
             runCatching {
                 val widget = RotationWidget(entry.variant)
                 val ids = appWidgetManager.getAppWidgetIds(

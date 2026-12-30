@@ -200,6 +200,7 @@
 
 - **固定尺寸，删除桌面拖动拉伸**：五种尺寸各由独立 Provider 承载，provider XML 全部 `resizeMode="none"`（去掉 `minResizeWidth/Height`），布局按 `WidgetVariant` 固定渲染（`SizeMode.Single`），不再按 `LocalSize` 跨档切换，也不会在横屏把 2×2 重排成一行模式按钮。历史 `RotationWidgetReceiver` 类名保留并固定为 2×1，已有桌面实例继续有效。
 - **尺寸内容**：1×1 是开关（点按开/关，开启恢复上次主动锁定的方向）；2×1 三个常用模式（关闭/竖屏/横屏）；4×1 全部五个模式；2×2 是状态栏（当前状态 + 电源总开关）+ 2×2 四方向网格；4×2 是状态栏 + 一行四个方向。
+- **1×1 的电源符号与动效**：关闭态是 `ic_power` 电源符号落在 `surfaceVariant` 方块上，开启态是同一枚符号的「能量环」版本落在 `primary` 方块上 —— `widget_tiny_breath.webp`（28 帧 × 105ms ≈ 2.9s 一轮，无限循环）叠在底图上缓慢呼吸；开关切换时再叠一层 720ms 的一次性过渡（新底色面纱淡开 + 旧图标内收淡出，`widget_tiny_bg_veil.webp` / `widget_tiny_{off,on}_glyph_fade.webp`，帧时长本身带缓动），播完停在透明末帧、不做事后移除重组，所以底层的呼吸只会继续、不会重头开始。四段动效都用 `<animated-image>`（`AnimatedImageDrawable`）：`autoStart` 在**构造时**就 `start()`，帧由 RenderThread 推进，既不需要任何 View 调 `start()`，也不需要 UI 线程逐帧 `invalidate` —— 这正是 `AnimationDrawable`（必须有人 `start()`，否则永远停在第 1 帧）和 `ProgressBar + indeterminateDrawable`（`startAnimation()` 要求窗口已可见，桌面上的时序打不中就再没有补救）在桌面小部件里跑不起来的原因。
 - **模式对应**：应用现有的五种模式直接上墙——「跟随系统」在小部件上显示为「关闭 / Off」，固定方向为竖屏、横屏、反向竖屏、反向横屏；当前生效方向用 primary 色高亮并同步改变图标，其余弱化显示。
 - **权限缺失**：没有悬浮窗权限时整个小部件变为「点按授权」，点击跳到该应用的悬浮窗设置页；权限流式观察（AppOps 回调 + 主动刷新 + 低频轮询兜底），授权/撤销后小部件即时切换。
 - **刷新**：`updatePeriodMillis="0"`，状态由事件驱动；服务每次状态变更、App `onResume` 都触发会话内状态流，并由 `RotationWidgetUpdater` 遍历五个 Receiver 的全部实例逐个 `update`。

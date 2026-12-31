@@ -37,7 +37,6 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
-import androidx.glance.LocalSize
 import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.semantics.contentDescription
@@ -68,25 +67,29 @@ enum class WidgetVariant {
     GRID_2X1,
 }
 
-/** 小部件尺寸表：改外观只动这一组常量。 */
+/**
+ * 小部件尺寸表：改外观只动这一组常量。
+ *
+ * 这里全是「呼吸」而不是图标边长——图标边长交给布局算（`fillMaxSize()` + `padding()`，
+ * ImageView 拿 `ContentScale.Fit` 自己缩到可用空间），因为桌面给的宿主尺寸取不到：
+ * Glance 的 `LocalSize` 在 HyperOS 上返回的是 provider 声明的 `minWidth`/`minHeight`（110×40dp 之类），
+ * 与宿主实际大小无关，按它反推只会把图标算小。改成布局驱动后，宿主给多大就用多大。
+ */
 private object WidgetMetrics {
-    /** 兜底图标边长（[LocalSize] 给不出可用高度时使用）。 */
-    val icon: Dp = 26.dp
-
-    /**
-     * 柔光比图标每边多出的一圈：这一圈就是选中态可见的光晕（柔光直径 = 图标边长 + 2 × 本值）。
-     * 图标想再大只能从这里和 [contentInset] 里抠，两者都是「图标到霓虹描边」的呼吸。
-     */
-    val glowPad: Dp = 3.dp
-
-    /** 模式按钮之间的横向间距。 */
-    val gap: Dp = 4.dp
-
     /** 霓虹底板与宿主格子之间的留白：太贴边会被系统圆角裁掉描边。 */
     val panelInset: Dp = 5.dp
 
-    /** 图标与霓虹描边之间的呼吸（不含 [glowPad] 那圈光晕）。 */
+    /** 图标区与霓虹描边之间的呼吸（和 [glowPad] 一起构成图标到描边的距离）。 */
     val contentInset: Dp = 4.dp
+
+    /** 柔光比图标每边多出的一圈：既是选中态可见的光晕，也是图标到格边的呼吸。 */
+    val glowPad: Dp = 3.dp
+
+    /** 模式按钮之间的间距（方向网格里的图标呼吸取其一半）。 */
+    val gap: Dp = 4.dp
+
+    /** 1×1 电源符号与底板边缘的呼吸。 */
+    val glyphInset: Dp = 4.dp
 }
 
 /**
@@ -199,9 +202,7 @@ private fun widgetIconRes(mode: RotationMode): Int =
 
 @androidx.compose.runtime.Composable
 private fun WidgetContent(variant: WidgetVariant, state: RotationWidgetState, hasPermission: Boolean) {
-    val size = LocalSize.current
     val isTiny = variant == WidgetVariant.TINY_1X1
-    val side = minOf(size.width, size.height).coerceAtMost(80.dp)
     // 底板铺满宿主格子（1×1 满铺，其它档位留 5dp 呼吸避免描边被系统圆角裁掉），内容再叠在底板之上。
     Box(
         modifier = if (isTiny) {
@@ -225,62 +226,39 @@ private fun WidgetContent(variant: WidgetVariant, state: RotationWidgetState, ha
             contentScale = ContentScale.FillBounds,
             modifier = GlanceModifier.fillMaxSize(),
         )
-        if (!hasPermission) {
-            PermissionPrompt(
-                short = isTiny,
-                modifier = GlanceModifier.fillMaxSize(),
-            )
-        } else if (isTiny) {
-            // 字形直径跟着格子走：格子小的时候不能让电源符号顶着霓虹描边
-            val glyph = (side - 10.dp).coerceIn(38.dp, 66.dp)
-            TinyToggle(
-                state,
-                glyphSize = glyph,
-                // 点按区铺满整块底板，字形只是里面的一枚符号
-                modifier = GlanceModifier.fillMaxSize(),
-            )
-        } else {
-            // 去了下划线，图标不必再给底部留槽位：内容区扣掉底板留白与上下呼吸后，
-            // 剩下的高度全部交给图标，只留 [WidgetMetrics.glowPad] 那圈当选中态柔光的可见光晕。
-            // 宿主实际高度可能比标称小（HyperOS 2×1 实测 ~63dp），因此按高度 / 宽度中较小的那个兜底。
-            val availableHeight =
-                (size.height - WidgetMetrics.panelInset * 2f - WidgetMetrics.contentInset * 2f)
-                    .coerceIn(30.dp, 62.dp)
-            val availableWidth =
-                size.width - WidgetMetrics.panelInset * 2f - WidgetMetrics.contentInset * 2f
-            when (variant) {
-                WidgetVariant.ROW_2X1, WidgetVariant.ROW_4X1 -> {
-                    val modes = if (variant == WidgetVariant.ROW_2X1) {
+
+        // 内容区：不自己算 dp，全部交给布局。外层 [WidgetMetrics.contentInset] 是图标到霓虹描边的呼吸，
+        // 行列 / 按钮内部再用 fillMaxSize() + padding 让 ImageView 按 Fit 缩到「格子减呼吸」，
+        // 宿主给多大就用多大（桌面宿主尺寸取不到，见 [WidgetMetrics] 的说明）。
+        Box(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .padding(if (isTiny) 0.dp else WidgetMetrics.contentInset),
+            contentAlignment = Alignment.Center,
+        ) {
+            when {
+                !hasPermission -> PermissionPrompt(
+                    short = isTiny,
+                    modifier = GlanceModifier.fillMaxSize(),
+                )
+                isTiny -> TinyToggle(
+                    state,
+                    // 点按区铺满整块底板，字形只是里面的一枚符号
+                    modifier = GlanceModifier.fillMaxSize(),
+                )
+                variant == WidgetVariant.GRID_2X1 -> ModeGrid(
+                    state,
+                    modifier = GlanceModifier.fillMaxSize(),
+                )
+                else -> ModeRow(
+                    state,
+                    modes = if (variant == WidgetVariant.ROW_2X1) {
                         WidgetModes.compact
                     } else {
                         WidgetModes.wide
-                    }
-                    // 单格可用宽度 = 扣掉间距后的等分；图标取「可用高度」与「单格宽度」较小的那个，
-                    // 4×1 五格 / 窄屏时不会互相顶到，宿主给得多就跟着变大。
-                    val cellWidth =
-                        (availableWidth - WidgetMetrics.gap * (modes.size - 1)) / modes.size
-                    val iconSize =
-                        (minOf(availableHeight, cellWidth) - WidgetMetrics.glowPad * 2f)
-                            .coerceIn(20.dp, 52.dp)
-                    ModeRow(
-                        state,
-                        modes = modes,
-                        iconSize = iconSize,
-                        modifier = GlanceModifier.fillMaxWidth().height(availableHeight),
-                    )
-                }
-                WidgetVariant.GRID_2X1 -> {
-                    // 2×1 方向网格：两行两列，格子小、不画柔光，图标直接撑到格子边界再留 4dp 呼吸。
-                    val cellHeight = (availableHeight - WidgetMetrics.gap) / 2f
-                    val cellWidth = (availableWidth - WidgetMetrics.gap) / 2f
-                    ModeGrid(
-                        state,
-                        iconSize = (minOf(cellHeight, cellWidth) - WidgetMetrics.gap)
-                            .coerceIn(16.dp, 34.dp),
-                        modifier = GlanceModifier.fillMaxWidth().height(availableHeight),
-                    )
-                }
-                WidgetVariant.TINY_1X1 -> Unit
+                    },
+                    modifier = GlanceModifier.fillMaxSize(),
+                )
             }
         }
     }
@@ -308,7 +286,6 @@ private class TinyTransitionTracker(var active: Boolean, var fromActive: Boolean
 @androidx.compose.runtime.Composable
 private fun TinyToggle(
     state: RotationWidgetState,
-    glyphSize: Dp,
     modifier: GlanceModifier = GlanceModifier.fillMaxSize(),
 ) {
     val ctx = LocalContext.current
@@ -332,6 +309,8 @@ private fun TinyToggle(
         tracker.active = state.active
     }
     val transitionFrom = tracker.fromActive
+    // 字形框：铺满底板内边距，Image 的 Fit 会把它缩到 min(宽, 高)，宿主给多少就用多少
+    val glyphModifier = GlanceModifier.fillMaxSize().padding(WidgetMetrics.glyphInset)
 
     Box(
         modifier = modifier
@@ -346,7 +325,7 @@ private fun TinyToggle(
                 provider = ImageProvider(R.drawable.widget_tiny_breath_anim),
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(fg),
-                modifier = GlanceModifier.size(glyphSize),
+                modifier = glyphModifier,
             )
             if (transitionFrom != null) {
                 // 关闭 → 开启：旧待机字形淡出（无底色后不再有底色面纱层）
@@ -354,7 +333,7 @@ private fun TinyToggle(
                     provider = ImageProvider(R.drawable.widget_tiny_off_glyph_fade_anim),
                     contentDescription = null,
                     colorFilter = ColorFilter.tint(NeonIdle),
-                    modifier = GlanceModifier.size(glyphSize),
+                    modifier = glyphModifier,
                 )
             }
         } else {
@@ -362,7 +341,7 @@ private fun TinyToggle(
                 provider = ImageProvider(R.drawable.ic_power_standby),
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(fg),
-                modifier = GlanceModifier.size(glyphSize),
+                modifier = glyphModifier,
             )
             if (transitionFrom == true) {
                 // 开启 → 关闭：旧开启电源图标淡出，露出下方静态待机字形
@@ -370,7 +349,7 @@ private fun TinyToggle(
                     provider = ImageProvider(R.drawable.widget_tiny_on_glyph_fade_anim),
                     contentDescription = null,
                     colorFilter = ColorFilter.tint(NeonAccent),
-                    modifier = GlanceModifier.size(glyphSize),
+                    modifier = glyphModifier,
                 )
             }
         }
@@ -382,12 +361,11 @@ private fun TinyToggle(
 private fun ModeRow(
     state: RotationWidgetState,
     modes: List<RotationMode>,
-    iconSize: Dp = WidgetMetrics.icon,
     modifier: GlanceModifier = GlanceModifier.fillMaxSize(),
 ) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         modes.forEachIndexed { i, mode ->
-            if (i > 0) Spacer(GlanceModifier.width(4.dp))
+            if (i > 0) Spacer(GlanceModifier.width(WidgetMetrics.gap))
             ModeButton(
                 mode = mode,
                 // AUTO 即「关闭」：未锁定（含全局暂停）时它本身就是当前档位，必须同样高亮；
@@ -397,7 +375,6 @@ private fun ModeRow(
                 } else {
                     state.active && state.mode == mode
                 },
-                iconSize = iconSize,
                 modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
             )
         }
@@ -408,21 +385,21 @@ private fun ModeRow(
 @androidx.compose.runtime.Composable
 private fun ModeGrid(
     state: RotationWidgetState,
-    iconSize: Dp,
     modifier: GlanceModifier = GlanceModifier.fillMaxSize(),
 ) {
     Column(modifier) {
-        // 网格：Glance 没有固定列数的简单网格，用 Column + Row 拼
+        // 网格：Glance 没有固定列数的简单网格，用 Column + Row 拼；每行 defaultWeight 均分高度
         WidgetModes.grid.chunked(2).forEachIndexed { index, rowModes ->
-            if (index > 0) Spacer(GlanceModifier.height(4.dp))
+            if (index > 0) Spacer(GlanceModifier.height(WidgetMetrics.gap))
             Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
                 rowModes.forEachIndexed { i, mode ->
-                    if (i > 0) Spacer(GlanceModifier.width(4.dp))
+                    if (i > 0) Spacer(GlanceModifier.width(WidgetMetrics.gap))
                     ModeButton(
                         mode = mode,
                         selected = state.active && state.mode == mode,
-                        iconSize = iconSize,
                         showGlow = false,
+                        // 网格不画柔光，图标只留一半间距当呼吸，尽量撑满小格子
+                        iconPadding = WidgetMetrics.gap / 2f,
                         modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
                     )
                 }
@@ -434,16 +411,17 @@ private fun ModeGrid(
 /**
  * 通用模式按钮：图标居中，选中态在图标背后叠一圈柔光（亮青 vs 冷灰蓝区分选中 / 未选中）。
  *
- * 不再画格子底部的霓虹下划线：图标因此能吃掉整格高度（见 [WidgetContent] 的 iconSize 计算），
- * 光晕只留 [WidgetMetrics.glowPad] 一圈，其它位置都是图标本身。
+ * 图标边长不写死：`fillMaxSize()` + `padding(iconPadding)` 交给 ImageView 自己按 Fit 缩放，
+ * 于是永远等于「格子短边 - 2 × iconPadding」，宿主给多大就是多大；柔光同样 fillMaxSize，
+ * 比图标每边多出那一圈就是可见光晕。
  */
 @androidx.compose.runtime.Composable
 private fun ModeButton(
     mode: RotationMode,
     selected: Boolean,
     modifier: GlanceModifier,
-    iconSize: Dp = WidgetMetrics.icon,
     showGlow: Boolean = true,
+    iconPadding: Dp = WidgetMetrics.glowPad,
 ) {
     val ctx = LocalContext.current
     // 选中 = 亮青，未选中 = 冷灰蓝：两态只差明暗与冷暖，与底板的霓虹描边同一套色
@@ -468,18 +446,18 @@ private fun ModeButton(
         contentAlignment = Alignment.Center,
     ) {
         if (selected && showGlow) {
-            // 柔光直径 = 图标 + 2 × glowPad：多出来的这一圈就是看得见的光晕
+            // 柔光铺满整格，图标再按 iconPadding 内缩：多出来的这一圈就是看得见的光晕
             Image(
                 provider = ImageProvider(R.drawable.widget_cyber_glow),
                 contentDescription = null,
-                modifier = GlanceModifier.size(iconSize + WidgetMetrics.glowPad * 2f),
+                modifier = GlanceModifier.fillMaxSize(),
             )
         }
         Image(
             provider = ImageProvider(widgetIconRes(mode)),
             contentDescription = null,
             colorFilter = ColorFilter.tint(fg),
-            modifier = GlanceModifier.size(iconSize),
+            modifier = GlanceModifier.fillMaxSize().padding(iconPadding),
         )
     }
 }

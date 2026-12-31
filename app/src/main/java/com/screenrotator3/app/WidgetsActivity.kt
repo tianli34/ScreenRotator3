@@ -30,6 +30,8 @@ private const val PANEL_INSET = 5
 private const val CONTENT_INSET = 4
 private const val GLOW_PAD = 3
 private const val GAP = 4
+private const val TINY_PANEL_INSET = 2
+private const val GLYPH_INSET = 4
 
 /**
  * 「桌面小部件」管理页：用两张卡片展示固定尺寸样式。
@@ -162,12 +164,16 @@ class WidgetsActivity : Activity() {
         stage.addView(view, FrameLayout.LayoutParams(wPx, hPx, Gravity.CENTER))
     }
 
-    /** 预览舞台尺寸（dp）：按真机常见宿主尺寸摆，2×1 取 172×66 这种偏高的值以免图标挤在一起。 */
+    /**
+     * 预览舞台尺寸（dp）：取真机（23049RAD8C / HyperOS，440dpi）实测宿主尺寸，
+     * 这样预览里的图标和桌面实物是同一套算法算出来的同一个大小。
+     * 4×1 的宿主实测约 333dp 宽，舞台放不下，按 [wideWidgetWidthDp] 收到 ~300dp。
+     */
     private fun previewSizeDp(variant: WidgetVariant): Pair<Int, Int> = when (variant) {
-        WidgetVariant.TINY_1X1 -> 72 to 72
-        WidgetVariant.ROW_2X1 -> 172 to 66
-        WidgetVariant.ROW_4X1 -> wideWidgetWidthDp() to 68
-        WidgetVariant.GRID_2X1 -> 152 to 76
+        WidgetVariant.TINY_1X1 -> 55 to 75
+        WidgetVariant.ROW_2X1 -> 148 to 75
+        WidgetVariant.ROW_4X1 -> wideWidgetWidthDp() to 75
+        WidgetVariant.GRID_2X1 -> 148 to 75
     }
 
     private fun previewSizePx(variant: WidgetVariant): Pair<Int, Int> =
@@ -188,8 +194,12 @@ class WidgetsActivity : Activity() {
 
         when (variant) {
             WidgetVariant.TINY_1X1 -> {
-                // 与桌面开启态一致：底板铺满 + 带呼吸柔光的电源符号（静态帧，56dp 图标框）
-                outer.setPadding(0, 0, 0, 0)
+                // 与桌面开启态一致：底板留 2dp，符号按「底板短边 - 2 × glyphInset」自适应（静态帧）
+                outer.setPadding(
+                    dp(TINY_PANEL_INSET), dp(TINY_PANEL_INSET),
+                    dp(TINY_PANEL_INSET), dp(TINY_PANEL_INSET),
+                )
+                val glyphDp = minOf(stageW, stageH) - TINY_PANEL_INSET * 2 - GLYPH_INSET * 2
                 val neon = ContextCompat.getColor(this, R.color.widget_neon)
                 val powerButton = FrameLayout(this).apply {
                     addView(
@@ -198,7 +208,7 @@ class WidgetsActivity : Activity() {
                             imageTintList = ColorStateList.valueOf(neon)
                             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                         },
-                        FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER),
+                        FrameLayout.LayoutParams(dp(glyphDp), dp(glyphDp), Gravity.CENTER),
                     )
                 }
                 outer.addView(

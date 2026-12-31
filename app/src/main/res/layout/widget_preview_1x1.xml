@@ -1,14 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 1×1 简洁开关静态预览：开启态电源符号（柔光），透明底不铺背景色块 -->
+<!-- 1×1 赛博反应堆开关静态预览 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="72dp">
+    android:layout_width="56dp"
+    android:layout_height="77dp"
+    android:background="@drawable/widget_cyber_chassis_tiny_on">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="7dp"
+        android:orientation="horizontal">
+
+        <View android:layout_width="12dp" android:layout_height="2dp" android:background="#FF00F0FF" />
+        <View android:layout_width="3dp" android:layout_height="2dp" />
+        <View android:layout_width="5dp" android:layout_height="2dp" android:background="#FFFF2E93" />
+    </LinearLayout>
 
     <ImageView
-        android:layout_width="56dp"
-        android:layout_height="56dp"
+        android:layout_width="50dp"
+        android:layout_height="50dp"
         android:layout_gravity="center"
         android:contentDescription="@null"
         android:src="@drawable/widget_tiny_on_static"
-        android:tint="#FF4368FF" />
+        android:tint="#FF00F0FF" />
+
+    <View
+        android:layout_width="20dp"
+        android:layout_height="3dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="7dp"
+        android:background="#FF00F0FF" />
 </FrameLayout>

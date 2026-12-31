@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1×1 开启态底盘：外层青色能量光晕 + 内层高亮青边与深青装甲渐变 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="14dp" />
+            <solid android:color="#FF0B3C4B" />
+            <stroke
+                android:width="2dp"
+                android:color="#3D00F0FF" />
+        </shape>
+    </item>
+    <item
+        android:left="1dp"
+        android:top="1dp"
+        android:right="1dp"
+        android:bottom="1dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="13dp" />
+            <gradient
+                android:angle="90"
+                android:startColor="#FF133649"
+                android:centerColor="#FF0B2233"
+                android:endColor="#FF081522"
+                android:type="linear" />
+            <stroke
+                android:width="1dp"
+                android:color="#FF00F0FF" />
+        </shape>
+    </item>
+</layer-list>

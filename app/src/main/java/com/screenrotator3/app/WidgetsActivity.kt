@@ -23,6 +23,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import com.screenrotator3.app.databinding.ActivityWidgetsBinding
 import com.screenrotator3.app.widget.WidgetCatalog
+import com.screenrotator3.app.widget.WidgetCyberPalette
 import com.screenrotator3.app.widget.WidgetVariant
 
 /**
@@ -157,95 +158,137 @@ class WidgetsActivity : Activity() {
     }
 
     private fun previewSizePx(variant: WidgetVariant): Pair<Int, Int> = when (variant) {
-        WidgetVariant.TINY_1X1 -> dp(56) to dp(56)
-        WidgetVariant.ROW_2X1 -> dp(172) to dp(66)
-        WidgetVariant.ROW_4X1 -> dp(wideWidgetWidthDp()) to dp(68)
-        WidgetVariant.GRID_2X1 -> dp(152) to dp(76)
+        WidgetVariant.TINY_1X1 -> dp(56) to dp(77)
+        WidgetVariant.ROW_2X1 -> dp(149) to dp(77)
+        WidgetVariant.ROW_4X1 -> dp(wideWidgetWidthDp()) to dp(77)
+        WidgetVariant.GRID_2X1 -> dp(149) to dp(77)
     }
 
-    /** 按比例画出与真实 Glance 布局一致的小部件示意图（跟随 App 主题与选中色）。 */
+    /** 按比例画出与真实 Glance 布局一致的赛博朋克小部件示意图（固定霓虹色板）。 */
     private fun buildWidgetPreview(variant: WidgetVariant): View {
-        val outer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            // 与桌面小部件一致：不铺底色（透明背景），只保留图标
-            background = null
-            setPadding(dp(6), dp(6), dp(6), dp(6))
+        val isTiny = variant == WidgetVariant.TINY_1X1
+        val root = FrameLayout(this).apply {
+            setBackgroundResource(
+                if (isTiny) R.drawable.widget_cyber_chassis_tiny_on else R.drawable.widget_cyber_chassis
+            )
         }
 
+        if (isTiny) {
+            root.addView(
+                ImageView(this).apply {
+                    setImageResource(R.drawable.widget_tiny_on_static)
+                    imageTintList = ColorStateList.valueOf(WidgetCyberPalette.CYAN)
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                },
+                FrameLayout.LayoutParams(dp(50), dp(50), Gravity.CENTER),
+            )
+            val topRail = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            addBar(topRail, 12, 2, WidgetCyberPalette.CYAN)
+            addBar(topRail, 3, 2, 0, transparentSpacer = true)
+            addBar(topRail, 5, 2, WidgetCyberPalette.MAGENTA)
+            root.addView(
+                topRail,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Gravity.TOP or Gravity.CENTER_HORIZONTAL,
+                ).apply { topMargin = dp(7) },
+            )
+            root.addView(
+                solidBar(WidgetCyberPalette.CYAN),
+                FrameLayout.LayoutParams(
+                    dp(20),
+                    dp(3),
+                    Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
+                ).apply { bottomMargin = dp(7) },
+            )
+            return root
+        }
+
+        val grid = variant == WidgetVariant.GRID_2X1
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val padH = dp(7)
+            val padV = dp(6)
+            setPadding(padH, padV, padH, padV)
+        }
+        content.addView(
+            hudRail(grid),
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(4)),
+        )
+        content.addView(View(this), LinearLayout.LayoutParams(1, dp(if (grid) 3 else 5)))
+
         when (variant) {
-            WidgetVariant.TINY_1X1 -> {
-                // 与桌面开启态一致：透明底 + 带呼吸柔光的电源符号（静态帧，56dp 图标框）。
-                outer.background = null
-                outer.setPadding(0, 0, 0, 0)
-                val accent = ContextCompat.getColor(this, R.color.accent)
-                val powerButton = FrameLayout(this).apply {
-                    addView(
-                        ImageView(this@WidgetsActivity).apply {
-                            setImageResource(R.drawable.widget_tiny_on_static)
-                            imageTintList = ColorStateList.valueOf(accent)
-                            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                        },
-                        FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER),
+            WidgetVariant.ROW_2X1 -> content.addView(
+                horizontalModes(listOf(RotationMode.AUTO, RotationMode.PORTRAIT, RotationMode.LANDSCAPE)),
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
+            )
+            WidgetVariant.ROW_4X1 -> content.addView(
+                horizontalModes(
+                    listOf(
+                        RotationMode.AUTO,
+                        RotationMode.PORTRAIT,
+                        RotationMode.LANDSCAPE,
+                        RotationMode.REVERSE_PORTRAIT,
+                        RotationMode.REVERSE_LANDSCAPE,
                     )
-                }
-                outer.addView(
-                    powerButton,
-                    LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                    )
-                )
-            }
-
-            WidgetVariant.ROW_2X1 -> {
-                outer.addView(
-                    horizontalModes(
-                        listOf(RotationMode.AUTO, RotationMode.PORTRAIT, RotationMode.LANDSCAPE),
-                        iconDp = 26,
-                    ),
-                    LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                    )
-                )
-            }
-
-            WidgetVariant.ROW_4X1 -> {
-                outer.addView(
-                    horizontalModes(
-                        listOf(
-                            RotationMode.AUTO,
-                            RotationMode.PORTRAIT,
-                            RotationMode.LANDSCAPE,
-                            RotationMode.REVERSE_PORTRAIT,
-                            RotationMode.REVERSE_LANDSCAPE,
-                        ),
-                        iconDp = 26,
-                    ),
-                    LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                    )
-                )
-            }
-
+                ),
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
+            )
             WidgetVariant.GRID_2X1 -> {
-                // 无电源开关：两行 30dp 方向按钮 + 4dp 间距（与桌面实物一致）
+                addGridRow(content, listOf(RotationMode.PORTRAIT, RotationMode.LANDSCAPE), marginTop = 0)
                 addGridRow(
-                    outer,
-                    listOf(RotationMode.PORTRAIT, RotationMode.LANDSCAPE),
-                    iconDp = 26,
-                    marginTop = 0,
-                )
-                addGridRow(
-                    outer,
+                    content,
                     listOf(RotationMode.REVERSE_PORTRAIT, RotationMode.REVERSE_LANDSCAPE),
-                    iconDp = 26,
                     marginTop = 4,
                 )
             }
+            WidgetVariant.TINY_1X1 -> Unit
         }
-        return outer
+        root.addView(
+            content,
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
+        )
+        return root
+    }
+
+    private fun hudRail(compact: Boolean): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        addBar(row, if (compact) 12 else 16, 2, WidgetCyberPalette.CYAN)
+        addBar(row, 3, 2, 0, transparentSpacer = true)
+        addBar(row, 4, 2, WidgetCyberPalette.MAGENTA)
+        row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        addBar(row, 3, 2, WidgetCyberPalette.RAIL_DIM)
+        addBar(row, 2, 2, 0, transparentSpacer = true)
+        addBar(row, 3, 2, WidgetCyberPalette.RAIL_DIM)
+        addBar(row, 3, 2, 0, transparentSpacer = true)
+        addBar(row, if (compact) 10 else 14, 2, WidgetCyberPalette.RAIL_DIM)
+        return row
+    }
+
+    private fun addBar(
+        row: LinearLayout,
+        wDp: Int,
+        hDp: Int,
+        color: Int,
+        transparentSpacer: Boolean = false,
+    ) {
+        row.addView(
+            solidBar(color, transparentSpacer),
+            LinearLayout.LayoutParams(dp(wDp), dp(hDp)),
+        )
+    }
+
+    private fun solidBar(color: Int, transparentSpacer: Boolean = false): View {
+        return View(this).apply {
+            if (!transparentSpacer) setBackgroundColor(color)
+        }
     }
 
     /** 4 格宽的小部件贴近真机占宽，同时在窄屏手机上也能完整放进预览舞台。 */
@@ -258,19 +301,19 @@ class WidgetsActivity : Activity() {
     private fun addGridRow(
         parent: LinearLayout,
         modes: List<RotationMode>,
-        iconDp: Int,
         marginTop: Int,
     ) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
         modes.forEachIndexed { index, mode ->
             if (index > 0) {
-                row.addView(View(this), LinearLayout.LayoutParams(dp(4), 1))
+                row.addView(View(this), LinearLayout.LayoutParams(dp(5), 1))
             }
             row.addView(
-                modeButton(mode, mode == RotationMode.PORTRAIT, iconDp),
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+                modeButton(mode, mode == RotationMode.PORTRAIT, grid = true),
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f),
             )
         }
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
@@ -278,52 +321,78 @@ class WidgetsActivity : Activity() {
         parent.addView(row, lp)
     }
 
-    private fun horizontalModes(
-        modes: List<RotationMode>,
-        iconDp: Int,
-    ): View {
+    private fun horizontalModes(modes: List<RotationMode>): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
         modes.forEachIndexed { index, mode ->
             if (index > 0) {
-                row.addView(View(this), LinearLayout.LayoutParams(dp(4), 1))
+                row.addView(View(this), LinearLayout.LayoutParams(dp(5), 1))
             }
             row.addView(
-                modeButton(mode, mode == RotationMode.PORTRAIT, iconDp),
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+                modeButton(mode, mode == RotationMode.PORTRAIT, grid = false),
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f),
             )
         }
         return row
     }
 
-    private fun modeButton(
-        mode: RotationMode,
-        selected: Boolean,
-        iconDp: Int,
-    ): LinearLayout {
+    private fun modeButton(mode: RotationMode, selected: Boolean, grid: Boolean): FrameLayout {
         @DrawableRes val iconRes =
             if (mode == RotationMode.AUTO) R.drawable.ic_power_standby_mode else mode.tileIconRes
-        val fgColor = ContextCompat.getColor(
-            this,
-            if (selected) R.color.accent else R.color.text_secondary
-        )
+        val iconDp = if (grid) 18 else 23
 
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(1), 0, dp(1), 0)
-            // 透明底：选中 / 未选中只靠图标颜色区分
-            background = null
-
-            // 只用图标表示状态（不显示文字标签）
-            val icon = ImageView(this@WidgetsActivity).apply {
-                setImageResource(iconRes)
-                imageTintList = ColorStateList.valueOf(fgColor)
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        return FrameLayout(this).apply {
+            setBackgroundResource(
+                if (grid) {
+                    if (selected) R.drawable.widget_cyber_key_grid_on else R.drawable.widget_cyber_key_grid_off
+                } else {
+                    if (selected) R.drawable.widget_cyber_key_on else R.drawable.widget_cyber_key_off
+                }
+            )
+            addView(
+                ImageView(this@WidgetsActivity).apply {
+                    setImageResource(iconRes)
+                    imageTintList = ColorStateList.valueOf(
+                        if (selected) WidgetCyberPalette.ICON_ON else WidgetCyberPalette.ICON_OFF
+                    )
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                },
+                FrameLayout.LayoutParams(dp(iconDp), dp(iconDp), Gravity.CENTER),
+            )
+            if (grid) {
+                addView(
+                    solidBar(if (selected) WidgetCyberPalette.CYAN else WidgetCyberPalette.LED_OFF),
+                    FrameLayout.LayoutParams(
+                        dp(2),
+                        dp(10),
+                        Gravity.END or Gravity.CENTER_VERTICAL,
+                    ).apply { marginEnd = dp(7) },
+                )
+            } else {
+                addView(
+                    solidBar(
+                        if (selected) WidgetCyberPalette.CYAN else WidgetCyberPalette.LED_OFF,
+                    ),
+                    FrameLayout.LayoutParams(
+                        dp(if (selected) 16 else 8),
+                        dp(2),
+                        Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
+                    ).apply { bottomMargin = dp(5) },
+                )
+                addView(
+                    solidBar(if (selected) WidgetCyberPalette.MAGENTA else WidgetCyberPalette.RAIL_DIM),
+                    FrameLayout.LayoutParams(
+                        dp(4),
+                        dp(2),
+                        Gravity.TOP or Gravity.END,
+                    ).apply {
+                        topMargin = dp(5)
+                        marginEnd = dp(5)
+                    },
+                )
             }
-            addView(icon, LinearLayout.LayoutParams(dp(iconDp), dp(iconDp)))
         }
     }
 

@@ -1,16 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 静态预览复用格子：横屏（未选中态，仅图标） -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="0dp"
     android:layout_height="match_parent"
     android:layout_weight="1"
-    android:gravity="center"
-    android:orientation="vertical">
+    android:background="@drawable/widget_cyber_key_grid_off">
 
     <ImageView
-        android:layout_width="26dp"
-        android:layout_height="26dp"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:layout_gravity="center"
         android:contentDescription="@null"
         android:src="@drawable/ic_phone_landscape"
-        android:tint="#FF6B7280" />
-</LinearLayout>
+        android:tint="#FFA6C0D4" />
+
+    <View
+        android:layout_width="2dp"
+        android:layout_height="10dp"
+        android:layout_gravity="end|center_vertical"
+        android:layout_marginEnd="7dp"
+        android:background="#FF355873" />
+</FrameLayout>

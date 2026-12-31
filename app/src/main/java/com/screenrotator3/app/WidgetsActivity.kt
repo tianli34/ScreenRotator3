@@ -28,11 +28,10 @@ import com.screenrotator3.app.widget.WidgetCatalog
 import com.screenrotator3.app.widget.WidgetVariant
 
 /**
- * 「桌面小部件」管理页：用三张卡片展示三种固定尺寸样式。
+ * 「桌面小部件」管理页：用两张卡片展示固定尺寸样式。
  *
  * - 简洁开关：1×1
- * - 快捷模式：2×1 / 4×1（卡片内分段切换预览）
- * - 方向网格：2×1 / 4×2（卡片内分段切换预览）
+ * - 快捷模式与方向网格（同一张卡片内分段切换预览）：2×1 快捷模式 / 2×1 方向网格 / 4×1 快捷模式
  *
  * 小部件本身全部是固定尺寸（`resizeMode="none"`），不能在桌面拖动拉伸；
  * 每张卡片直接请求桌面把所选固定尺寸钉上去，桌面不支持时回退到手动添加引导弹窗。
@@ -40,8 +39,7 @@ import com.screenrotator3.app.widget.WidgetVariant
 class WidgetsActivity : Activity() {
 
     private lateinit var binding: ActivityWidgetsBinding
-    private var rowVariant = WidgetVariant.ROW_2X1
-    private var gridVariant = WidgetVariant.GRID_2X1
+    private var mergedVariant = WidgetVariant.ROW_2X1
     private var widgetHelpDialog: WidgetHelpDialog? = null
 
     override fun attachBaseContext(newBase: Context) {
@@ -59,8 +57,7 @@ class WidgetsActivity : Activity() {
         binding.btnBack.setOnClickListener { closePage() }
 
         renderStage(binding.stageTiny, WidgetVariant.TINY_1X1)
-        bindRowCard()
-        bindGridCard()
+        bindMergedCard()
 
         binding.btnAddTiny.setOnClickListener { requestPin(WidgetVariant.TINY_1X1, it) }
     }
@@ -83,54 +80,31 @@ class WidgetsActivity : Activity() {
 
     // ---------------------------------------------------------------- 卡片绑定
 
-    private fun bindRowCard() {
-        binding.segRow2x1.setOnClickListener { selectRowVariant(WidgetVariant.ROW_2X1, it) }
-        binding.segRow4x1.setOnClickListener { selectRowVariant(WidgetVariant.ROW_4X1, it) }
-        binding.btnAddRow.setOnClickListener { requestPin(rowVariant, it) }
-        renderRowSelection()
+    private fun bindMergedCard() {
+        binding.segRow2x1.setOnClickListener { selectMergedVariant(WidgetVariant.ROW_2X1, it) }
+        binding.segGrid2x1.setOnClickListener { selectMergedVariant(WidgetVariant.GRID_2X1, it) }
+        binding.segRow4x1.setOnClickListener { selectMergedVariant(WidgetVariant.ROW_4X1, it) }
+        binding.btnAddMerged.setOnClickListener { requestPin(mergedVariant, it) }
+        renderMergedSelection()
     }
 
-    private fun selectRowVariant(variant: WidgetVariant, view: View) {
-        if (rowVariant != variant) {
+    private fun selectMergedVariant(variant: WidgetVariant, view: View) {
+        if (mergedVariant != variant) {
             view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-            rowVariant = variant
-            renderRowSelection()
+            mergedVariant = variant
+            renderMergedSelection()
         }
     }
 
-    private fun renderRowSelection() {
-        renderSegment(binding.segRow2x1, rowVariant == WidgetVariant.ROW_2X1)
-        renderSegment(binding.segRow4x1, rowVariant == WidgetVariant.ROW_4X1)
-        binding.badgeRowSize.setText(
-            if (rowVariant == WidgetVariant.ROW_2X1) R.string.widget_size_2x1
-            else R.string.widget_size_4x1
+    private fun renderMergedSelection() {
+        renderSegment(binding.segRow2x1, mergedVariant == WidgetVariant.ROW_2X1)
+        renderSegment(binding.segGrid2x1, mergedVariant == WidgetVariant.GRID_2X1)
+        renderSegment(binding.segRow4x1, mergedVariant == WidgetVariant.ROW_4X1)
+        binding.badgeMergedSize.setText(
+            if (mergedVariant == WidgetVariant.ROW_4X1) R.string.widget_size_4x1
+            else R.string.widget_size_2x1
         )
-        renderStage(binding.stageRow, rowVariant)
-    }
-
-    private fun bindGridCard() {
-        binding.segGrid2x2.setOnClickListener { selectGridVariant(WidgetVariant.GRID_2X1, it) }
-        binding.segGrid4x2.setOnClickListener { selectGridVariant(WidgetVariant.GRID_4X2, it) }
-        binding.btnAddGrid.setOnClickListener { requestPin(gridVariant, it) }
-        renderGridSelection()
-    }
-
-    private fun selectGridVariant(variant: WidgetVariant, view: View) {
-        if (gridVariant != variant) {
-            view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-            gridVariant = variant
-            renderGridSelection()
-        }
-    }
-
-    private fun renderGridSelection() {
-        renderSegment(binding.segGrid2x2, gridVariant == WidgetVariant.GRID_2X1)
-        renderSegment(binding.segGrid4x2, gridVariant == WidgetVariant.GRID_4X2)
-        binding.badgeGridSize.setText(
-            if (gridVariant == WidgetVariant.GRID_2X1) R.string.widget_size_2x1
-            else R.string.widget_size_4x2
-        )
-        renderStage(binding.stageGrid, gridVariant)
+        renderStage(binding.stageMerged, mergedVariant)
     }
 
     private fun renderSegment(view: TextView, active: Boolean) {
@@ -189,7 +163,6 @@ class WidgetsActivity : Activity() {
         WidgetVariant.ROW_2X1 -> dp(172) to dp(66)
         WidgetVariant.ROW_4X1 -> dp(wideWidgetWidthDp()) to dp(68)
         WidgetVariant.GRID_2X1 -> dp(152) to dp(76)
-        WidgetVariant.GRID_4X2 -> dp(wideWidgetWidthDp()) to dp(142)
     }
 
     /** 按比例画出与真实 Glance 布局一致的小部件示意图（跟随 App 主题与选中色）。 */
@@ -274,24 +247,6 @@ class WidgetsActivity : Activity() {
                     marginTop = 4,
                 )
             }
-
-            WidgetVariant.GRID_4X2 -> {
-                outer.addView(
-                    gridHeader(),
-                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(28))
-                )
-                addGridRow(
-                    outer,
-                    listOf(
-                        RotationMode.PORTRAIT,
-                        RotationMode.LANDSCAPE,
-                        RotationMode.REVERSE_PORTRAIT,
-                        RotationMode.REVERSE_LANDSCAPE,
-                    ),
-                    iconDp = 26,
-                    marginTop = 4,
-                )
-            }
         }
         return outer
     }
@@ -301,24 +256,6 @@ class WidgetsActivity : Activity() {
         val screenWidthDp = resources.configuration.screenWidthDp.takeIf { it > 0 }
             ?: (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt()
         return (screenWidthDp - 84).coerceIn(230, 300)
-    }
-
-    /** 完整面板 4×2 顶部：仅右侧电源总开关图标（与桌面一致，不显示状态文字）。 */
-    private fun gridHeader(): View {
-        val row = FrameLayout(this).apply {
-            setPadding(dp(4), 0, dp(2), 0)
-        }
-        val power = ImageView(this).apply {
-            setImageResource(R.drawable.ic_power)
-            imageTintList = ColorStateList.valueOf(
-                ContextCompat.getColor(this@WidgetsActivity, R.color.accent)
-            )
-        }
-        row.addView(
-            power,
-            FrameLayout.LayoutParams(dp(24), dp(24), Gravity.END or Gravity.CENTER_VERTICAL)
-        )
-        return row
     }
 
     private fun addGridRow(
@@ -370,7 +307,7 @@ class WidgetsActivity : Activity() {
         iconDp: Int,
     ): LinearLayout {
         @DrawableRes val iconRes =
-            if (mode == RotationMode.AUTO) R.drawable.ic_rotation_off else mode.tileIconRes
+            if (mode == RotationMode.AUTO) R.drawable.ic_power_standby_mode else mode.tileIconRes
         val bgColor = ContextCompat.getColor(
             this,
             if (selected) R.color.accent else R.color.surface_variant

@@ -127,7 +127,7 @@
 
         <!--
             桌面小部件：Jetpack Glance（按钮直接拉起 RotationService 前台服务，不打开界面）。
-            五种固定尺寸各一个 Provider，resizeMode=none 不支持在桌面拖动拉伸；
+            四种固定尺寸各一个 Provider，resizeMode=none 不支持在桌面拖动拉伸；
             不设单独 android:label，让桌面选择器把它们归在同一应用名下，尺寸说明由各自 description 展示。
             android:enabled 取 Gradle widgetsEnabled（默认 false）：功能未完成时整体从桌面选择器隐藏。
         -->
@@ -174,17 +174,6 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/rotation_widget_grid_2x1_info" />
-        </receiver>
-        <receiver
-            android:name=".widget.WidgetWideGridReceiver"
-            android:enabled="${widgetsEnabled}"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/rotation_widget_4x2_info" />
         </receiver>
 
         <!-- 桌面小部件按钮的中转页：透明无界面，点击后启动 RotationService 前台服务再立即结束。

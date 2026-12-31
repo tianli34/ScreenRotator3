@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  模式按钮里的「关闭」（待机）符号：与 1×1 关闭态 ic_power_standby 同一套圆环 + 竖杆几何，
+  按 24dp 视口等比缩放并居中，使其在 26dp 图框里与方向图标（手机轮廓）的视觉大小、笔画粗细一致。
+  颜色由使用处的 tint 给出。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:pivotX="28"
+        android:pivotY="28"
+        android:scaleX="0.68"
+        android:scaleY="0.68"
+        android:translateX="-16.374"
+        android:translateY="-15.986">
+        <path
+            android:pathData="M33.584,17.441A12.3,12.3 0 1 1 22.416,17.441"
+            android:strokeWidth="2.4"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="butt"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M28,15.25L28,29.4"
+            android:strokeWidth="2.4"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

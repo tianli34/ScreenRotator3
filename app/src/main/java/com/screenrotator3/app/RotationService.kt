@@ -415,7 +415,7 @@ class RotationService : Service() {
      *
      * 桌面小部件点击经 [com.screenrotator3.app.widget.WidgetActionActivity] 以独立任务启动，
      * 它 finish 后空任务被系统回收同样会回调 [onTaskRemoved]；若不在此放行，刚在 onStartCommand
-     * 里锁定的方向会被立刻当成「划卡」释放（真机实测：4×2 网格点方向按钮毫无反应）。
+     * 里锁定的方向会被立刻当成「划卡」释放（真机实测：方向网格小部件点方向按钮毫无反应）。
      */
     private fun isTransientTask(rootIntent: Intent?): Boolean {
         val className = rootIntent?.component?.className ?: return false

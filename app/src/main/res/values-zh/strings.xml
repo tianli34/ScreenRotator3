@@ -131,14 +131,14 @@
     <string name="widget_desc_row_2x1">快捷模式 2×1：关闭、竖屏、横屏一键切换</string>
     <string name="widget_desc_row_4x1">快捷模式 4×1：全部五种方向模式一排切换</string>
     <string name="widget_desc_grid_2x1">方向网格 2×1：四个固定方向一键切换（无总开关）</string>
-    <string name="widget_desc_grid_4x2">完整面板 4×2：宽版总开关与一排四个方向</string>
     <string name="widget_page_intro">选择固定尺寸的桌面小部件，一键添加到桌面。添加后不可拖动拉伸，所有样式共用同一份锁定状态。</string>
     <string name="widget_style_tiny_title">简洁开关</string>
     <string name="widget_style_tiny_desc">点按开关旋转锁定，开启时恢复上次主动锁定的方向。</string>
-    <string name="widget_style_row_title">快捷模式</string>
-    <string name="widget_style_row_desc">一排直达常用方向：2×1 放三个常用模式，4×1 放全部五个。</string>
-    <string name="widget_style_grid_title">方向网格</string>
-    <string name="widget_style_grid_desc">四个固定方向：2×1 为两行两列（无开关），4×2 为一行四列并带顶部电源总开关。</string>
+    <string name="widget_style_merged_title">快捷模式与方向网格</string>
+    <string name="widget_style_merged_desc">同一张卡片切换三种样式：2×1 快捷模式（三个常用模式）、2×1 方向网格（两行两列四个方向、无开关）、4×1 快捷模式（全部五个模式）。</string>
+    <string name="widget_seg_row_2x1">2×1 快捷</string>
+    <string name="widget_seg_grid_2x1">2×1 网格</string>
+    <string name="widget_seg_row_4x1" translatable="false">4×1</string>
     <string name="widget_add_to_home">添加到桌面</string>
     <string name="widget_pin_requested">已发送到桌面，可返回桌面查看</string>
     <string name="widget_page_footer_note">提示：小部件为固定尺寸，添加到桌面后不能拖动拉伸；需要其它样式时可从上方对应卡片添加。若缺少悬浮窗权限，小部件会显示警告图标，点按授权后自动恢复。</string>
@@ -211,7 +211,7 @@
     <string name="widget_help_manual_title">1. 在桌面小部件列表里找到它</string>
     <string name="widget_help_manual_body">长按桌面空白处（或双指捏合）→ 小部件（窗口小工具）→ 找到「%1$s」→ 拖到桌面。</string>
     <string name="widget_help_size_title">2. 选个合适的尺寸</string>
-    <string name="widget_help_size_body">提供五种固定尺寸：1×1 简洁开关；2×1 / 4×1 快捷模式；2×1 方向网格（四方向、无开关）；4×2 完整面板（带总开关）。每种尺寸添加后固定，不支持拖动拉伸。</string>
+    <string name="widget_help_size_body">提供四种固定尺寸：1×1 简洁开关；2×1 / 4×1 快捷模式；2×1 方向网格（四方向、无开关）。每种尺寸添加后固定，不支持拖动拉伸。</string>
     <string name="widget_help_permission_title">3. 悬浮窗权限</string>
     <string name="widget_help_permission_body">缺少悬浮窗权限时，整个小部件会显示警告图标，点一下即可前往授予。</string>
     <string name="widget_help_close">知道了</string>

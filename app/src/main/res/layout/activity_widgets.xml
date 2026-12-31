@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    「桌面小部件」页：用三张卡片展示三种固定尺寸样式的预览。
+    「桌面小部件」页：用两张卡片展示固定尺寸样式的预览。
     小部件不支持在桌面拖动拉伸（resizeMode=none），用户在这里选好样式与尺寸后直接添加。
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -163,117 +163,7 @@
                     android:textSize="14sp" />
             </LinearLayout>
 
-            <!-- 卡片二：快捷模式 2×1 / 4×1 -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_row"
-                android:orientation="vertical"
-                android:padding="14dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <FrameLayout
-                        android:layout_width="38dp"
-                        android:layout_height="38dp"
-                        android:background="@drawable/bg_icon_tile">
-
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:layout_gravity="center"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_rotation"
-                            android:tint="@color/accent" />
-                    </FrameLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_marginEnd="8dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif-medium"
-                            android:text="@string/widget_style_row_title"
-                            android:textColor="@color/text_primary"
-                            android:textSize="14sp" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:lineSpacingExtra="1dp"
-                            android:text="@string/widget_style_row_desc"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/badgeRowSize"
-                        android:layout_width="wrap_content"
-                        android:layout_height="28dp"
-                        android:background="@drawable/bg_pill_chip"
-                        android:gravity="center"
-                        android:minWidth="44dp"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:text="@string/widget_size_2x1"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_segment_track"
-                    android:orientation="horizontal"
-                    android:padding="3dp">
-
-                    <TextView
-                        android:id="@+id/segRow2x1"
-                        style="@style/Widget.ScreenRotator.Segment"
-                        android:text="@string/widget_size_2x1" />
-
-                    <TextView
-                        android:id="@+id/segRow4x1"
-                        style="@style/Widget.ScreenRotator.Segment"
-                        android:text="@string/widget_size_4x1" />
-                </LinearLayout>
-
-                <FrameLayout
-                    android:id="@+id/stageRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="118dp"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_widget_preview_stage" />
-
-                <TextView
-                    android:id="@+id/btnAddRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="46dp"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_button_primary"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:fontFamily="sans-serif-medium"
-                    android:gravity="center"
-                    android:text="@string/widget_add_to_home"
-                    android:textColor="@color/on_accent"
-                    android:textSize="14sp" />
-            </LinearLayout>
-
-            <!-- 卡片三：方向网格 2×1 / 4×2 -->
+            <!-- 卡片二：快捷模式与方向网格（2×1 快捷 / 2×1 方向网格 / 4×1 快捷，同一张卡片分段切换） -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -314,7 +204,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="sans-serif-medium"
-                            android:text="@string/widget_style_grid_title"
+                            android:text="@string/widget_style_merged_title"
                             android:textColor="@color/text_primary"
                             android:textSize="14sp" />
 
@@ -323,13 +213,13 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:lineSpacingExtra="1dp"
-                            android:text="@string/widget_style_grid_desc"
+                            android:text="@string/widget_style_merged_desc"
                             android:textColor="@color/text_secondary"
                             android:textSize="11sp" />
                     </LinearLayout>
 
                     <TextView
-                        android:id="@+id/badgeGridSize"
+                        android:id="@+id/badgeMergedSize"
                         android:layout_width="wrap_content"
                         android:layout_height="28dp"
                         android:background="@drawable/bg_pill_chip"
@@ -351,25 +241,30 @@
                     android:padding="3dp">
 
                     <TextView
-                        android:id="@+id/segGrid2x2"
+                        android:id="@+id/segRow2x1"
                         style="@style/Widget.ScreenRotator.Segment"
-                        android:text="@string/widget_size_2x1" />
+                        android:text="@string/widget_seg_row_2x1" />
 
                     <TextView
-                        android:id="@+id/segGrid4x2"
+                        android:id="@+id/segGrid2x1"
                         style="@style/Widget.ScreenRotator.Segment"
-                        android:text="@string/widget_size_4x2" />
+                        android:text="@string/widget_seg_grid_2x1" />
+
+                    <TextView
+                        android:id="@+id/segRow4x1"
+                        style="@style/Widget.ScreenRotator.Segment"
+                        android:text="@string/widget_seg_row_4x1" />
                 </LinearLayout>
 
                 <FrameLayout
-                    android:id="@+id/stageGrid"
+                    android:id="@+id/stageMerged"
                     android:layout_width="match_parent"
-                    android:layout_height="188dp"
+                    android:layout_height="118dp"
                     android:layout_marginTop="12dp"
                     android:background="@drawable/bg_widget_preview_stage" />
 
                 <TextView
-                    android:id="@+id/btnAddGrid"
+                    android:id="@+id/btnAddMerged"
                     android:layout_width="match_parent"
                     android:layout_height="46dp"
                     android:layout_marginTop="12dp"

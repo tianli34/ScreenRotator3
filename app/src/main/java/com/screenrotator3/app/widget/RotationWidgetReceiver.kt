@@ -26,9 +26,6 @@ class WidgetWideRowReceiver : BaseRotationWidgetReceiver(WidgetVariant.ROW_4X1)
 /** 方向网格 2×1（四方向、无开关；沿用历史类名，桌面上已有的 2×2 旧实例升级后仍能正常渲染）。 */
 class WidgetGridReceiver : BaseRotationWidgetReceiver(WidgetVariant.GRID_2X1)
 
-/** 完整面板 4×2。 */
-class WidgetWideGridReceiver : BaseRotationWidgetReceiver(WidgetVariant.GRID_4X2)
-
 /** 全部固定尺寸小部件的注册表：刷新、添加与展示顺序的唯一数据源。 */
 object WidgetCatalog {
     data class Entry(
@@ -43,7 +40,6 @@ object WidgetCatalog {
         Entry(WidgetVariant.ROW_2X1, RotationWidgetReceiver::class.java, 2, 1),
         Entry(WidgetVariant.ROW_4X1, WidgetWideRowReceiver::class.java, 4, 1),
         Entry(WidgetVariant.GRID_2X1, WidgetGridReceiver::class.java, 2, 1),
-        Entry(WidgetVariant.GRID_4X2, WidgetWideGridReceiver::class.java, 4, 2),
     )
 
     fun entryFor(variant: WidgetVariant): Entry =

@@ -47,7 +47,7 @@ import com.screenrotator3.app.RotationMode
 import com.screenrotator3.app.RotationService
 
 /**
- * 五种固定尺寸的小部件档位。
+ * 四种固定尺寸的小部件档位。
  *
  * 小部件不再支持在桌面拖动把手拉伸（各 provider 的 `resizeMode` 均为 `none`），
  * 每个尺寸由独立 Receiver 提供，添加时是什么格子数、之后就固定是什么布局，
@@ -65,9 +65,6 @@ enum class WidgetVariant {
 
     /** 方向网格：2×1，两行两列四个固定方向（无电源开关；HyperOS 实测单行宿主高约 76dp，正好放下两行 30dp 按钮）。 */
     GRID_2X1,
-
-    /** 完整面板：4×2，顶部电源开关 + 一行四个方向。 */
-    GRID_4X2,
 }
 
 /**
@@ -128,7 +125,7 @@ internal object WidgetModes {
         RotationMode.REVERSE_LANDSCAPE,
     )
 
-    /** 2×1 / 4×2：网格里放四个固定方向（2×1 没有顶部电源开关，开关交给 1×1；4×2 顶部仍带开关）。 */
+    /** 2×1 方向网格：网格里放四个固定方向（无电源开关，开关交给 1×1）。 */
     val grid = listOf(
         RotationMode.PORTRAIT,
         RotationMode.LANDSCAPE,
@@ -162,7 +159,7 @@ private fun widgetClickAction(ctx: Context, serviceIntent: Intent): Action {
 
 @DrawableRes
 private fun widgetIconRes(mode: RotationMode): Int =
-    if (mode == RotationMode.AUTO) R.drawable.ic_rotation_off else mode.tileIconRes
+    if (mode == RotationMode.AUTO) R.drawable.ic_power_standby_mode else mode.tileIconRes
 
 @androidx.compose.runtime.Composable
 private fun WidgetContent(variant: WidgetVariant, state: RotationWidgetState, hasPermission: Boolean) {
@@ -217,17 +214,12 @@ private fun WidgetContent(variant: WidgetVariant, state: RotationWidgetState, ha
                         modifier = GlanceModifier.fillMaxWidth().height(rowHeight),
                     )
                 }
-                WidgetVariant.GRID_2X1, WidgetVariant.GRID_4X2 -> {
-                    val isGrid2x1 = variant == WidgetVariant.GRID_2X1
+                WidgetVariant.GRID_2X1 -> {
                     // 2×1 方向网格：两行 30dp 按钮 + 4dp 间距 = 64dp（与 2×2 里的方向按钮同高），
                     // 居中放在 2×1 宿主卡片里（HyperOS 实测单行宿主约 76dp 高，扣掉上下 6dp 内边距正好 64dp）。
-                    // 4×2 完整面板：仍是顶部电源开关 + 一行四方向，沿用 LocalSize 约束高度。
-                    val gridHeight = if (isGrid2x1) 64.dp else size.height.coerceIn(112.dp, 170.dp)
                     ModeGrid(
                         state,
-                        columns = if (isGrid2x1) 2 else 4,
-                        showHeader = !isGrid2x1,
-                        modifier = GlanceModifier.fillMaxWidth().height(gridHeight),
+                        modifier = GlanceModifier.fillMaxWidth().height(64.dp),
                     )
                 }
                 WidgetVariant.TINY_1X1 -> Unit
@@ -361,51 +353,15 @@ private fun ModeRow(
     }
 }
 
-/** 2×1 / 4×2：四方向网格；4×2 顶部带电源总开关，2×1 无开关（showHeader = false） */
+/** 2×1 方向网格：两行两列四个固定方向（无电源开关，开关交给 1×1） */
 @androidx.compose.runtime.Composable
 private fun ModeGrid(
     state: RotationWidgetState,
-    columns: Int,
-    showHeader: Boolean,
     modifier: GlanceModifier = GlanceModifier.fillMaxSize(),
 ) {
-    val ctx = LocalContext.current
     Column(modifier) {
-        if (showHeader) {
-            // 顶部：仅电源总开关图标（不再显示状态文字）
-            Row(
-                GlanceModifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Spacer(GlanceModifier.defaultWeight())
-                Box(
-                    modifier = GlanceModifier
-                        .size(36.dp)
-                        .cornerRadius(18.dp)
-                        .clickable(widgetClickAction(ctx, RotationService.widgetToggleIntent(ctx)))
-                        .semantics {
-                            contentDescription = ctx.getString(
-                                if (state.active) R.string.widget_power_off_desc
-                                else R.string.widget_power_on_desc
-                            )
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Image(
-                        provider = ImageProvider(R.drawable.ic_power),
-                        contentDescription = null,
-                        colorFilter = ColorFilter.tint(
-                            if (state.active) GlanceTheme.colors.primary else GlanceTheme.colors.outline
-                        ),
-                        modifier = GlanceModifier.size(26.dp),
-                    )
-                }
-            }
-            Spacer(GlanceModifier.height(4.dp))
-        }
-
         // 网格：Glance 没有固定列数的简单网格，用 Column + Row 拼
-        WidgetModes.grid.chunked(columns).forEachIndexed { index, rowModes ->
+        WidgetModes.grid.chunked(2).forEachIndexed { index, rowModes ->
             if (index > 0) Spacer(GlanceModifier.height(4.dp))
             Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
                 rowModes.forEachIndexed { i, mode ->

@@ -131,21 +131,20 @@
     <string name="widget_desc_row_2x1">Quick modes 2×1: Off, Portrait, and Landscape</string>
     <string name="widget_desc_row_4x1">Quick modes 4×1: all five rotation modes in one row</string>
     <string name="widget_desc_grid_2x1">Orientation grid 2×1: all four orientations, no power switch</string>
-    <string name="widget_desc_grid_4x2">Full panel 4×2: wide power switch and four orientation buttons</string>
     <string name="widget_page_intro">Choose a fixed-size widget and add it straight to your home screen. Sizes stay fixed after adding, and all styles share the same rotation state.</string>
     <string name="widget_style_tiny_title">Simple toggle</string>
     <string name="widget_style_tiny_desc">Tap to toggle rotation lock, restoring your last active orientation when turned on.</string>
-    <string name="widget_style_row_title">Quick modes</string>
-    <string name="widget_style_row_desc">One-tap access to modes: three essentials in 2×1, all five in 4×1.</string>
-    <string name="widget_style_grid_title">Orientation grid</string>
-    <string name="widget_style_grid_desc">The four fixed orientations: 2×1 in two rows of two (no power switch); 4×2 in one row with a power switch on top.</string>
+    <string name="widget_style_merged_title">Quick modes &amp; orientation grid</string>
+    <string name="widget_style_merged_desc">Switch styles in one card: 2×1 Quick modes (three essentials), 2×1 Orientation grid (four fixed orientations in two rows, no power switch), 4×1 Quick modes (all five modes).</string>
+    <string name="widget_seg_row_2x1">2×1 Quick</string>
+    <string name="widget_seg_grid_2x1">2×1 Grid</string>
+    <string name="widget_seg_row_4x1" translatable="false">4×1</string>
     <string name="widget_add_to_home">Add to Home screen</string>
     <string name="widget_pin_requested">Widget request sent — check your home screen (or follow the system prompt)</string>
     <string name="widget_page_footer_note">Note: widgets have fixed sizes and can\'t be resized by dragging on the home screen. Add other styles from the cards above. Without display-over-other-apps permission, the widget shows a warning icon; tap it to grant and it recovers automatically.</string>
     <string name="widget_size_1x1" translatable="false">1×1</string>
     <string name="widget_size_2x1" translatable="false">2×1</string>
     <string name="widget_size_4x1" translatable="false">4×1</string>
-    <string name="widget_size_4x2" translatable="false">4×2</string>
 
     <!-- Auto triggers: lock a chosen direction while charging or a wired headset is plugged in -->
     <string name="auto_triggers_title">Auto triggers</string>
@@ -215,7 +214,7 @@
     <string name="widget_help_manual_title">1. Find it in the widget list</string>
     <string name="widget_help_manual_body">Long-press an empty area on the home screen (or pinch with two fingers) → Widgets → find \"%1$s\" → drag it onto the home screen.</string>
     <string name="widget_help_size_title">2. Pick a size</string>
-    <string name="widget_help_size_body">Five fixed sizes are available: 1×1 Simple toggle, 2×1 / 4×1 Quick modes, 2×1 Orientation grid (four orientations, no power switch), and 4×2 Full panel with a power switch. Each size is fixed and can\'t be resized by dragging.</string>
+    <string name="widget_help_size_body">Four fixed sizes are available: 1×1 Simple toggle, 2×1 / 4×1 Quick modes, and 2×1 Orientation grid (four orientations, no power switch). Each size is fixed and can\'t be resized by dragging.</string>
     <string name="widget_help_permission_title">3. Overlay permission</string>
     <string name="widget_help_permission_body">If display over other apps isn\'t allowed, the whole widget shows a warning icon; tap it to go straight to the permission screen.</string>
     <string name="widget_help_close">Got it</string>

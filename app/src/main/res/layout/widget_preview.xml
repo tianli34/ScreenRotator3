@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 桌面小部件选择器里的静态预览：2×1 一排模式按钮（仅图标，竖屏为选中态） -->
+<!-- 桌面小部件选择器里的静态预览：2×1 一排模式按钮（仅图标，关闭(待机) / 竖屏选中 / 横屏） -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="57dp"
@@ -7,6 +7,26 @@
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:padding="6dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="@drawable/widget_preview_item_bg"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <ImageView
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_power_standby_mode"
+            android:tint="#FF1C2B5A" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="4dp"
+        android:layout_height="1dp" />
 
     <LinearLayout
         android:layout_width="0dp"
@@ -41,26 +61,6 @@
             android:layout_height="26dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_phone_landscape"
-            android:tint="#FF1C2B5A" />
-    </LinearLayout>
-
-    <FrameLayout
-        android:layout_width="4dp"
-        android:layout_height="1dp" />
-
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:background="@drawable/widget_preview_item_bg"
-        android:gravity="center"
-        android:orientation="vertical">
-
-        <ImageView
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_phone_reverse_landscape"
             android:tint="#FF1C2B5A" />
     </LinearLayout>
 </LinearLayout>

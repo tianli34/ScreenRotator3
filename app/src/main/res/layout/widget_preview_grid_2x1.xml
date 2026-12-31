@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   2×1 方向网格静态预览：无开关，两行两列四个方向（竖屏为选中态）。
-  格子比快捷模式矮，因此不放柔光与下划线，选中只靠亮青图标区分。
+  格子比快捷模式矮，因此不画柔光，选中只靠亮青图标区分；图标按格子大小铺到最大。
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="72dp"
     android:background="@drawable/widget_cyber_panel"
     android:orientation="vertical"
-    android:padding="8dp">
+    android:padding="5dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -24,8 +24,8 @@
             android:orientation="vertical">
 
             <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_phone_portrait"
                 android:tint="@color/widget_neon" />
@@ -43,8 +43,8 @@
             android:orientation="vertical">
 
             <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_phone_landscape"
                 android:tint="@color/widget_neon_dim" />
@@ -66,8 +66,8 @@
             android:orientation="vertical">
 
             <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_phone_reverse_portrait"
                 android:tint="@color/widget_neon_dim" />
@@ -85,8 +85,8 @@
             android:orientation="vertical">
 
             <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_phone_reverse_landscape"
                 android:tint="@color/widget_neon_dim" />

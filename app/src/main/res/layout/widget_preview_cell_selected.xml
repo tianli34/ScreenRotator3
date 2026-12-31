@@ -1,42 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   静态预览复用格子：竖屏（选中态）。
-  选中态 = 图标背后的霓虹柔光 + 亮青图标 + 格子底部一条霓虹下划线。
+  选中态 = 图标背后一圈霓虹柔光 + 亮青图标（柔光直径 = 图标 38dp + 每边 3dp 光晕）。
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="0dp"
     android:layout_height="match_parent"
-    android:layout_weight="1"
-    android:gravity="center"
-    android:orientation="vertical">
-
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
-
-        <ImageView
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_gravity="center"
-            android:contentDescription="@null"
-            android:src="@drawable/widget_cyber_glow" />
-
-        <ImageView
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:layout_gravity="center"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_phone_portrait"
-            android:tint="@color/widget_neon" />
-    </FrameLayout>
+    android:layout_weight="1">
 
     <ImageView
-        android:layout_width="22dp"
-        android:layout_height="6dp"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginTop="1dp"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_gravity="center"
         android:contentDescription="@null"
-        android:scaleType="fitXY"
-        android:src="@drawable/widget_cyber_underline" />
-</LinearLayout>
+        android:src="@drawable/widget_cyber_glow" />
+
+    <ImageView
+        android:layout_width="38dp"
+        android:layout_height="38dp"
+        android:layout_gravity="center"
+        android:contentDescription="@null"
+        android:src="@drawable/ic_phone_portrait"
+        android:tint="@color/widget_neon" />
+</FrameLayout>

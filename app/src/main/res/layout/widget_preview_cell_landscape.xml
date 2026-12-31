@@ -1,28 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 静态预览复用格子：横屏（未选中态，仅图标 + 下划线空位） -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 静态预览复用格子：landscape（未选中态，只有图标，吃满整格高度） -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="0dp"
     android:layout_height="match_parent"
-    android:layout_weight="1"
-    android:gravity="center"
-    android:orientation="vertical">
+    android:layout_weight="1">
 
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
-
-        <ImageView
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:layout_gravity="center"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_phone_landscape"
-            android:tint="@color/widget_neon_dim" />
-    </FrameLayout>
-
-    <View
-        android:layout_width="22dp"
-        android:layout_height="6dp"
-        android:layout_marginTop="1dp" />
-</LinearLayout>
+    <ImageView
+        android:layout_width="38dp"
+        android:layout_height="38dp"
+        android:layout_gravity="center"
+        android:contentDescription="@null"
+        android:src="@drawable/ic_phone_landscape"
+        android:tint="@color/widget_neon_dim" />
+</FrameLayout>

@@ -1,32 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   静态预览复用格子：关闭（待机符号，未选中态）。
-  与真实小部件一致：图标竖直居中在「图标区」里，下面固定留出 6dp 的下划线空位，
-  这样选中 / 未选中的格子图标停在同一水平线上；柔光与下划线只出现在选中格子里。
+  与真实小部件一致：去了底部下划线槽位，图标在整格高度里居中、并尽量放大。
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="0dp"
     android:layout_height="match_parent"
-    android:layout_weight="1"
-    android:gravity="center"
-    android:orientation="vertical">
+    android:layout_weight="1">
 
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
-
-        <ImageView
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:layout_gravity="center"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_power_standby_mode"
-            android:tint="@color/widget_neon_dim" />
-    </FrameLayout>
-
-    <View
-        android:layout_width="22dp"
-        android:layout_height="6dp"
-        android:layout_marginTop="1dp" />
-</LinearLayout>
+    <ImageView
+        android:layout_width="38dp"
+        android:layout_height="38dp"
+        android:layout_gravity="center"
+        android:contentDescription="@null"
+        android:src="@drawable/ic_power_standby_mode"
+        android:tint="@color/widget_neon_dim" />
+</FrameLayout>

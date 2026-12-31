@@ -2,14 +2,13 @@
 """烘焙赛博朋克风格小部件的位图素材（nine-patch + 柔光）。
 
 Glance / RemoteViews 只摆得下现成的 Drawable，画不了描边渐变、模糊光晕、切角、走线这些效果，
-所以把「底板 / 选中下划线 / 图标柔光」在离屏位图上画好，交给 ImageView 去拉伸：
+所以把「底板 / 图标柔光」在离屏位图上画好，交给 ImageView 去拉伸：
 
   - widget_cyber_panel.9.png      HUD 底板：半透明深色玻璃 + 青→紫→洋红霓虹描边 + 45° 切角
                                   + 内层发丝线 + 顶部贯穿走线 + 右下角数据刻度。
                                   九宫格：四角各固定 20dp（切角与装饰都在里面），中间 16dp 可拉伸，
                                   中段只有渐变底色与直线描边，横竖拉伸都不会露出变形痕迹；
                                   最小可渲染尺寸 40dp（1×1 宿主实测量级 48–76dp）。
-  - widget_cyber_underline.9.png  选中态下划线：青色霓虹线 + 上下柔光，九宫格只横向拉伸。
   - widget_cyber_glow.png         选中图标背后的径向柔光（方形，不拉伸，按 38dp 铺开）。
 
 素材都按 xxhdpi（1dp = 3px）绘制：nine-patch 的切角、描边、圆角在设备上按密度换算成 dp，
@@ -247,46 +246,7 @@ def build_panel():
 
 
 # ---------------------------------------------------------------------------
-# 2. 选中态下划线
-# ---------------------------------------------------------------------------
-UL_W_DP = 64.0
-UL_H_DP = 6.0
-
-
-def build_underline():
-    w, h = int(px(UL_W_DP)), int(px(UL_H_DP))
-    canvas = blank(w, h)
-    line_w = px(1.6)
-    cy = h / 2.0
-    x0, x1 = px(5.0), w - px(5.0)
-
-    # 底座：很淡的横线，未点亮区域也有一点 HUD 结构
-    track = Image.new("L", (w, h), 0)
-    ImageDraw.Draw(track).rounded_rectangle(
-        [x0, cy - px(0.3), x1, cy + px(0.3)], radius=px(0.3), fill=255
-    )
-    canvas = over(canvas, CYAN, np.asarray(track, np.float32) / 255.0 * 0.10)
-
-    bar = Image.new("L", (w, h), 0)
-    ImageDraw.Draw(bar).rounded_rectangle(
-        [x0, cy - line_w / 2, x1, cy + line_w / 2], radius=line_w / 2, fill=255
-    )
-    bar_mask = np.asarray(bar, np.float32) / 255.0
-
-    # 两端更亮一点（灯管端头）
-    yy, xx = np.mgrid[0:h, 0:w]
-    span = max(1.0, x1 - x0)
-    edge = np.clip(1.0 - np.minimum(xx - x0, x1 - xx) / (0.30 * span), 0, 1) ** 1.6
-    bright = 0.70 + 0.30 * edge
-
-    glow = np.asarray(bar.filter(ImageFilter.GaussianBlur(px(1.5))), np.float32) / 255.0
-    canvas = over(canvas, CYAN, glow * 0.72)
-    canvas = over(canvas, (150, 252, 255), bar_mask * bright)
-    return downsample(canvas, (fx(UL_W_DP), fx(UL_H_DP)))
-
-
-# ---------------------------------------------------------------------------
-# 3. 选中图标背后的柔光（方形，不拉伸）
+# 2. 选中图标背后的柔光（方形，不拉伸）
 # ---------------------------------------------------------------------------
 GLOW_DP = 40.0
 
@@ -346,16 +306,6 @@ def main():
         panel,
         h_stretch=(fx(CORNER_DP), pw - fx(CORNER_DP)),
         v_stretch=(fx(CORNER_DP), ph - fx(CORNER_DP)),
-    )
-
-    underline = build_underline()
-    uw, uh = underline.shape[1], underline.shape[0]
-    # 左右各 8dp 固定（保住灯管端头）+ 中间可拉伸；竖向固定 2dp：实际展示高度取 6dp，竖向上不缩放
-    save_ninepatch(
-        "widget_cyber_underline.9.png",
-        underline,
-        h_stretch=(fx(8.0), uw - fx(8.0)),
-        v_stretch=(fx(2.0), uh - fx(2.0)),
     )
 
     save_png("widget_cyber_glow.png", build_glow())

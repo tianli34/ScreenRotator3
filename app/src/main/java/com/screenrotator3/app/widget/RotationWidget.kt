@@ -70,21 +70,23 @@ enum class WidgetVariant {
 
 /** 小部件尺寸表：改外观只动这一组常量。 */
 private object WidgetMetrics {
-    /** 模式图标的边长。 */
+    /** 兜底图标边长（[LocalSize] 给不出可用高度时使用）。 */
     val icon: Dp = 26.dp
 
-    /** 选中图标背后的柔光直径（略大于图标，多出来的一圈就是光晕）。 */
-    val glow: Dp = 40.dp
+    /**
+     * 柔光比图标每边多出的一圈：这一圈就是选中态可见的光晕（柔光直径 = 图标边长 + 2 × 本值）。
+     * 图标想再大只能从这里和 [contentInset] 里抠，两者都是「图标到霓虹描边」的呼吸。
+     */
+    val glowPad: Dp = 3.dp
 
-    /** 选中态下划线。 */
-    val indicatorWidth: Dp = 22.dp
-    val indicatorHeight: Dp = 6.dp
+    /** 模式按钮之间的横向间距。 */
+    val gap: Dp = 4.dp
 
     /** 霓虹底板与宿主格子之间的留白：太贴边会被系统圆角裁掉描边。 */
     val panelInset: Dp = 5.dp
 
-    /** 图标与霓虹描边之间的呼吸。 */
-    val contentInset: Dp = 6.dp
+    /** 图标与霓虹描边之间的呼吸（不含 [glowPad] 那圈光晕）。 */
+    val contentInset: Dp = 4.dp
 }
 
 /**
@@ -104,7 +106,7 @@ private val NeonWarn: ColorProvider = ColorProvider(Color(0xFFFFC46B))
  * 外观是「赛博朋克 HUD」：
  * - 每个档位都铺一张四角 45° 切角的霓虹底板（`widget_cyber_panel`，九宫格 PNG：半透明深色玻璃
  *   + 青→紫→洋红渐变描边 + 内层发丝线 + 顶部走线 + 右下角数据刻度），切角与描边按屏幕密度缩放；
- * - 选中态 = 亮青图标 + 背后一圈径向柔光 + 格子底部霓虹下划线；未选中是冷灰蓝，两态只差明暗与冷暖；
+ * - 选中态 = 亮青图标 + 背后一圈径向柔光；未选中是冷灰蓝，两态只差明暗与冷暖；图标吃满整格高度；
  * - 霓虹配色固定（`values/colors.xml` 的 `widget_neon*`），不跟随 Material You 动态取色，
  *   浅色 / 深色壁纸下的观感一致；
  * - 每个按钮通过透明中转页 [WidgetActionActivity] 拉起前台服务 [RotationService]（唯一写入方），
@@ -238,10 +240,14 @@ private fun WidgetContent(variant: WidgetVariant, state: RotationWidgetState, ha
                 modifier = GlanceModifier.fillMaxSize(),
             )
         } else {
-            // 内容区固定扣掉底板留白与上下呼吸，保证图标不会压到霓虹描边上；
-            // 宿主给的实际高度可能比标称小（HyperOS 实测 2×1 只有 ~63dp），因此图标再按下限收缩。
-            val available = (size.height - WidgetMetrics.panelInset * 2f - WidgetMetrics.contentInset * 2f)
-                .coerceIn(30.dp, 60.dp)
+            // 去了下划线，图标不必再给底部留槽位：内容区扣掉底板留白与上下呼吸后，
+            // 剩下的高度全部交给图标，只留 [WidgetMetrics.glowPad] 那圈当选中态柔光的可见光晕。
+            // 宿主实际高度可能比标称小（HyperOS 2×1 实测 ~63dp），因此按高度 / 宽度中较小的那个兜底。
+            val availableHeight =
+                (size.height - WidgetMetrics.panelInset * 2f - WidgetMetrics.contentInset * 2f)
+                    .coerceIn(30.dp, 62.dp)
+            val availableWidth =
+                size.width - WidgetMetrics.panelInset * 2f - WidgetMetrics.contentInset * 2f
             when (variant) {
                 WidgetVariant.ROW_2X1, WidgetVariant.ROW_4X1 -> {
                     val modes = if (variant == WidgetVariant.ROW_2X1) {
@@ -249,20 +255,29 @@ private fun WidgetContent(variant: WidgetVariant, state: RotationWidgetState, ha
                     } else {
                         WidgetModes.wide
                     }
+                    // 单格可用宽度 = 扣掉间距后的等分；图标取「可用高度」与「单格宽度」较小的那个，
+                    // 4×1 五格 / 窄屏时不会互相顶到，宿主给得多就跟着变大。
+                    val cellWidth =
+                        (availableWidth - WidgetMetrics.gap * (modes.size - 1)) / modes.size
+                    val iconSize =
+                        (minOf(availableHeight, cellWidth) - WidgetMetrics.glowPad * 2f)
+                            .coerceIn(20.dp, 52.dp)
                     ModeRow(
                         state,
                         modes = modes,
-                        showIndicator = true,
-                        modifier = GlanceModifier.fillMaxWidth().height(available),
+                        iconSize = iconSize,
+                        modifier = GlanceModifier.fillMaxWidth().height(availableHeight),
                     )
                 }
                 WidgetVariant.GRID_2X1 -> {
-                    // 2×1 方向网格：两行两列，没有下划线也没有柔光（格子太小），
-                    // 图标按下可用高度收缩，宁可小一点也不能被裁掉。
+                    // 2×1 方向网格：两行两列，格子小、不画柔光，图标直接撑到格子边界再留 4dp 呼吸。
+                    val cellHeight = (availableHeight - WidgetMetrics.gap) / 2f
+                    val cellWidth = (availableWidth - WidgetMetrics.gap) / 2f
                     ModeGrid(
                         state,
-                        iconSize = ((available - 4.dp) / 2f - 4.dp).coerceIn(16.dp, 24.dp),
-                        modifier = GlanceModifier.fillMaxWidth().height(available),
+                        iconSize = (minOf(cellHeight, cellWidth) - WidgetMetrics.gap)
+                            .coerceIn(16.dp, 34.dp),
+                        modifier = GlanceModifier.fillMaxWidth().height(availableHeight),
                     )
                 }
                 WidgetVariant.TINY_1X1 -> Unit
@@ -367,7 +382,7 @@ private fun TinyToggle(
 private fun ModeRow(
     state: RotationWidgetState,
     modes: List<RotationMode>,
-    showIndicator: Boolean,
+    iconSize: Dp = WidgetMetrics.icon,
     modifier: GlanceModifier = GlanceModifier.fillMaxSize(),
 ) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
@@ -382,7 +397,7 @@ private fun ModeRow(
                 } else {
                     state.active && state.mode == mode
                 },
-                showIndicator = showIndicator,
+                iconSize = iconSize,
                 modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
             )
         }
@@ -408,7 +423,6 @@ private fun ModeGrid(
                         selected = state.active && state.mode == mode,
                         iconSize = iconSize,
                         showGlow = false,
-                        showIndicator = false,
                         modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
                     )
                 }
@@ -418,10 +432,10 @@ private fun ModeGrid(
 }
 
 /**
- * 通用模式按钮：图标居中，选中态叠一圈柔光并在格子底部点亮一条霓虹下划线。
+ * 通用模式按钮：图标居中，选中态在图标背后叠一圈柔光（亮青 vs 冷灰蓝区分选中 / 未选中）。
  *
- * 未选中时同样占满「下划线高度」的位置，选中 / 未选中的图标才会停在同一水平线上，
- * 点按切换时不会看到图标上下跳。
+ * 不再画格子底部的霓虹下划线：图标因此能吃掉整格高度（见 [WidgetContent] 的 iconSize 计算），
+ * 光晕只留 [WidgetMetrics.glowPad] 一圈，其它位置都是图标本身。
  */
 @androidx.compose.runtime.Composable
 private fun ModeButton(
@@ -430,7 +444,6 @@ private fun ModeButton(
     modifier: GlanceModifier,
     iconSize: Dp = WidgetMetrics.icon,
     showGlow: Boolean = true,
-    showIndicator: Boolean = true,
 ) {
     val ctx = LocalContext.current
     // 选中 = 亮青，未选中 = 冷灰蓝：两态只差明暗与冷暖，与底板的霓虹描边同一套色
@@ -448,46 +461,26 @@ private fun ModeButton(
         )
     }
 
-    Column(
+    Box(
         modifier
             .clickable(widgetClickAction(ctx, RotationService.widgetSetIntent(ctx, mode)))
             .semantics { contentDescription = description },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = GlanceModifier.defaultWeight().fillMaxWidth(),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (selected && showGlow) {
-                Image(
-                    provider = ImageProvider(R.drawable.widget_cyber_glow),
-                    contentDescription = null,
-                    modifier = GlanceModifier.size(WidgetMetrics.glow),
-                )
-            }
+        if (selected && showGlow) {
+            // 柔光直径 = 图标 + 2 × glowPad：多出来的这一圈就是看得见的光晕
             Image(
-                provider = ImageProvider(widgetIconRes(mode)),
+                provider = ImageProvider(R.drawable.widget_cyber_glow),
                 contentDescription = null,
-                colorFilter = ColorFilter.tint(fg),
-                modifier = GlanceModifier.size(iconSize),
+                modifier = GlanceModifier.size(iconSize + WidgetMetrics.glowPad * 2f),
             )
         }
-        if (showIndicator) {
-            if (selected) {
-                Image(
-                    provider = ImageProvider(R.drawable.widget_cyber_underline),
-                    contentDescription = null,
-                    // 同样是九宫格：Fit 会把 64×6dp 的素材等比缩成一条 1px 细线，必须铺满 22×6dp 的槽位
-                    contentScale = ContentScale.FillBounds,
-                    modifier = GlanceModifier
-                        .width(WidgetMetrics.indicatorWidth)
-                        .height(WidgetMetrics.indicatorHeight),
-                )
-            } else {
-                Spacer(GlanceModifier.height(WidgetMetrics.indicatorHeight))
-            }
-        }
+        Image(
+            provider = ImageProvider(widgetIconRes(mode)),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(fg),
+            modifier = GlanceModifier.size(iconSize),
+        )
     }
 }
 

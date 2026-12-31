@@ -25,6 +25,12 @@ import com.screenrotator3.app.databinding.ActivityWidgetsBinding
 import com.screenrotator3.app.widget.WidgetCatalog
 import com.screenrotator3.app.widget.WidgetVariant
 
+/** 与 `RotationWidget.WidgetMetrics` 保持一致的预览版尺寸（dp）。 */
+private const val PANEL_INSET = 5
+private const val CONTENT_INSET = 4
+private const val GLOW_PAD = 3
+private const val GAP = 4
+
 /**
  * 「桌面小部件」管理页：用两张卡片展示固定尺寸样式。
  *
@@ -156,20 +162,28 @@ class WidgetsActivity : Activity() {
         stage.addView(view, FrameLayout.LayoutParams(wPx, hPx, Gravity.CENTER))
     }
 
-    private fun previewSizePx(variant: WidgetVariant): Pair<Int, Int> = when (variant) {
-        WidgetVariant.TINY_1X1 -> dp(72) to dp(72)
-        WidgetVariant.ROW_2X1 -> dp(172) to dp(66)
-        WidgetVariant.ROW_4X1 -> dp(wideWidgetWidthDp()) to dp(68)
-        WidgetVariant.GRID_2X1 -> dp(152) to dp(76)
+    /** 预览舞台尺寸（dp）：按真机常见宿主尺寸摆，2×1 取 172×66 这种偏高的值以免图标挤在一起。 */
+    private fun previewSizeDp(variant: WidgetVariant): Pair<Int, Int> = when (variant) {
+        WidgetVariant.TINY_1X1 -> 72 to 72
+        WidgetVariant.ROW_2X1 -> 172 to 66
+        WidgetVariant.ROW_4X1 -> wideWidgetWidthDp() to 68
+        WidgetVariant.GRID_2X1 -> 152 to 76
     }
 
-    /** 按比例画出与真实 Glance 布局一致的小部件示意图（霓虹底板 + 选中态柔光 / 下划线）。 */
+    private fun previewSizePx(variant: WidgetVariant): Pair<Int, Int> =
+        previewSizeDp(variant).let { (w, h) -> dp(w) to dp(h) }
+
+    /** 按比例画出与真实 Glance 布局一致的小部件示意图（霓虹底板 + 选中态柔光）。 */
     private fun buildWidgetPreview(variant: WidgetVariant): View {
+        val (stageW, stageH) = previewSizeDp(variant)
+        // 与 RotationWidget 的图标算法同一套：icon = min(可用高度, 单格宽度) - 2 × glowPad
+        val availH = stageH - PANEL_INSET * 2 - CONTENT_INSET * 2
+        val availW = stageW - PANEL_INSET * 2 - CONTENT_INSET * 2
         val outer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            // 与桌面实物一致：切角霓虹底板铺满整块，图标区再留一圈呼吸
+            // 与桌面实物一致：切角霓虹底板铺满整块，图标区再留一圈呼吸（= panelInset）
             background = ContextCompat.getDrawable(this@WidgetsActivity, R.drawable.widget_cyber_panel)
-            setPadding(dp(6), dp(6), dp(6), dp(6))
+            setPadding(dp(PANEL_INSET), dp(PANEL_INSET), dp(PANEL_INSET), dp(PANEL_INSET))
         }
 
         when (variant) {
@@ -200,7 +214,7 @@ class WidgetsActivity : Activity() {
                 outer.addView(
                     horizontalModes(
                         listOf(RotationMode.AUTO, RotationMode.PORTRAIT, RotationMode.LANDSCAPE),
-                        iconDp = 26,
+                        iconDp = rowIconDp(availH, availW, 3),
                     ),
                     LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -219,7 +233,7 @@ class WidgetsActivity : Activity() {
                             RotationMode.REVERSE_PORTRAIT,
                             RotationMode.REVERSE_LANDSCAPE,
                         ),
-                        iconDp = 26,
+                        iconDp = rowIconDp(availH, availW, 5),
                     ),
                     LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -229,18 +243,19 @@ class WidgetsActivity : Activity() {
             }
 
             WidgetVariant.GRID_2X1 -> {
-                // 无电源开关：两行两列；格子太矮，不放柔光与下划线，选中只靠亮青图标
+                // 无电源开关：两行两列；格子太矮，不画柔光，选中只靠亮青图标
+                val gridIcon = minOf((availH - GAP) / 2, (availW - GAP) / 2) - GAP
                 addGridRow(
                     outer,
                     listOf(RotationMode.PORTRAIT, RotationMode.LANDSCAPE),
-                    iconDp = 22,
+                    iconDp = gridIcon,
                     marginTop = 0,
                 )
                 addGridRow(
                     outer,
                     listOf(RotationMode.REVERSE_PORTRAIT, RotationMode.REVERSE_LANDSCAPE),
-                    iconDp = 22,
-                    marginTop = 4,
+                    iconDp = gridIcon,
+                    marginTop = GAP,
                 )
             }
         }
@@ -265,10 +280,10 @@ class WidgetsActivity : Activity() {
         }
         modes.forEachIndexed { index, mode ->
             if (index > 0) {
-                row.addView(View(this), LinearLayout.LayoutParams(dp(4), 1))
+                row.addView(View(this), LinearLayout.LayoutParams(dp(GAP), 1))
             }
             row.addView(
-                modeButton(mode, mode == RotationMode.PORTRAIT, iconDp, withChrome = false),
+                modeButton(mode, mode == RotationMode.PORTRAIT, iconDp, showGlow = false),
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
             )
         }
@@ -287,10 +302,10 @@ class WidgetsActivity : Activity() {
         }
         modes.forEachIndexed { index, mode ->
             if (index > 0) {
-                row.addView(View(this), LinearLayout.LayoutParams(dp(4), 1))
+                row.addView(View(this), LinearLayout.LayoutParams(dp(GAP), 1))
             }
             row.addView(
-                modeButton(mode, mode == RotationMode.PORTRAIT, iconDp, withChrome = true),
+                modeButton(mode, mode == RotationMode.PORTRAIT, iconDp, showGlow = true),
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
             )
         }
@@ -298,14 +313,15 @@ class WidgetsActivity : Activity() {
     }
 
     /**
-     * 单个模式格子，与 `RotationWidget.ModeButton` 同构：
-     * 图标区（选中态背后叠一圈柔光）+ 底部 6dp 的下划线槽位（未选中也占位，图标才不会上下跳）。
+     * 单个模式格子，与 `RotationWidget.ModeButton` 同构。
+     *
+     * 去了底部霓虹下划线：图标独占整格高度（选中态只在背后叠一圈柔光，直径 = 图标 + 每边 3dp）。
      */
     private fun modeButton(
         mode: RotationMode,
         selected: Boolean,
         iconDp: Int,
-        withChrome: Boolean,
+        showGlow: Boolean,
     ): LinearLayout {
         @DrawableRes val iconRes =
             if (mode == RotationMode.AUTO) R.drawable.ic_power_standby_mode else mode.tileIconRes
@@ -320,13 +336,15 @@ class WidgetsActivity : Activity() {
             setPadding(dp(1), 0, dp(1), 0)
 
             val iconBox = FrameLayout(this@WidgetsActivity)
-            if (selected && withChrome) {
+            if (selected && showGlow) {
+                // 柔光直径 = 图标 + 2 × glowPad（3dp）
+                val glow = iconDp + GLOW_PAD * 2
                 iconBox.addView(
                     ImageView(this@WidgetsActivity).apply {
                         setImageResource(R.drawable.widget_cyber_glow)
                         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                     },
-                    FrameLayout.LayoutParams(dp(40), dp(40), Gravity.CENTER),
+                    FrameLayout.LayoutParams(dp(glow), dp(glow), Gravity.CENTER),
                 )
             }
             // 只用图标表示状态（不显示文字标签）
@@ -346,28 +364,12 @@ class WidgetsActivity : Activity() {
                     1f,
                 )
             )
-
-            if (withChrome) {
-                val indicator = if (selected) {
-                    ImageView(this@WidgetsActivity).apply {
-                        setImageResource(R.drawable.widget_cyber_underline)
-                        scaleType = ImageView.ScaleType.FIT_XY
-                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    }
-                } else {
-                    // 未选中：占同样大小的空位，选中 / 未选中的图标才会停在同一水平线上
-                    View(this@WidgetsActivity)
-                }
-                addView(
-                    indicator,
-                    LinearLayout.LayoutParams(dp(22), dp(6)).apply {
-                        gravity = Gravity.CENTER_HORIZONTAL
-                        topMargin = dp(1)
-                    }
-                )
-            }
         }
     }
+
+    /** 一排模式按钮的图标边长：与 `RotationWidget.WidgetContent` 的取小逻辑一致。 */
+    private fun rowIconDp(availH: Int, availW: Int, count: Int): Int =
+        minOf(availH, (availW - GAP * (count - 1)) / count) - GLOW_PAD * 2
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density + 0.5f).toInt()

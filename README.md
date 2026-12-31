@@ -200,6 +200,7 @@
 
 - **固定尺寸，删除桌面拖动拉伸**：五种尺寸各由独立 Provider 承载，provider XML 全部 `resizeMode="none"`（去掉 `minResizeWidth/Height`），布局按 `WidgetVariant` 固定渲染（`SizeMode.Single`），不再按 `LocalSize` 跨档切换，也不会在横屏把 2×2 重排成一行模式按钮。历史 `RotationWidgetReceiver` 类名保留并固定为 2×1，已有桌面实例继续有效。
 - **尺寸内容**：1×1 是开关（点按开/关，开启恢复上次主动锁定的方向）；2×1 三个常用模式（关闭/竖屏/横屏）；4×1 全部五个模式；2×2 是状态栏（当前状态 + 电源总开关）+ 2×2 四方向网格；4×2 是状态栏 + 一行四个方向。
+- **1×1 的电源符号与动效**：开 / 关是同一枚电源符号的两个明暗版本（几何与关键帧来自 b721de0 的矢量帧方案，由 `tools/bake_tiny_webp.py` 烘焙成 WebP 动图）—— 关闭态是细笔画的待机符号（`ic_power_standby`）落在 `surfaceVariant` 方块上，开启态是同一枚符号变粗、外面浮着一圈缓慢呼吸的辉光（20 帧 × 120ms，一轮 2.4s）落在 `primary` 方块上；切换时叠一层 720ms 一次性过渡（背景色面纱淡出 + 旧字形收束淡出）。动画全部走 Glance 的 `<animated-image>`（AnimatedImageDrawable，RenderThread 自驱），颜色仍由 `ColorFilter.tint` 取动态色，不占应用进程帧回调。早期 ProgressBar + animation-list 的帧动画驱动在真机上不生效（停在第 1 帧）；点亮过冲 / 熄灭回弹关键帧因末帧不透明、与「过渡遮罩常驻到透明」的结构冲突，未进最终实现。
 - **模式对应**：应用现有的五种模式直接上墙——「跟随系统」在小部件上显示为「关闭 / Off」，固定方向为竖屏、横屏、反向竖屏、反向横屏；当前生效方向用 primary 色高亮并同步改变图标，其余弱化显示。
 - **权限缺失**：没有悬浮窗权限时整个小部件变为「点按授权」，点击跳到该应用的悬浮窗设置页；权限流式观察（AppOps 回调 + 主动刷新 + 低频轮询兜底），授权/撤销后小部件即时切换。
 - **刷新**：`updatePeriodMillis="0"`，状态由事件驱动；服务每次状态变更、App `onResume` 都触发会话内状态流，并由 `RotationWidgetUpdater` 遍历五个 Receiver 的全部实例逐个 `update`。

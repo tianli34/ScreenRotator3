@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 1×1 简洁开关静态预览：开启态电源符号（同心能量圆环），不铺外层卡片 -->
+<!-- 1×1 简洁开关静态预览：开启态电源符号（粗笔画 + 柔光），不铺外层卡片 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="72dp">
@@ -13,10 +13,10 @@
         android:orientation="vertical">
 
         <ImageView
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
             android:contentDescription="@null"
-            android:src="@drawable/ic_power_on"
+            android:src="@drawable/widget_tiny_on_static"
             android:tint="#FFFFFFFF" />
     </LinearLayout>
 </FrameLayout>

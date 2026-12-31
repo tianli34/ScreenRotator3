@@ -239,12 +239,15 @@ private class TinyTransitionTracker(var active: Boolean, var fromActive: Boolean
 /**
  * 1×1：点按开 / 关，打开时恢复上次生效的方向。
  *
- * - 关闭态：低饱和中性底 + 电源符号（`ic_power`）；
- * - 开启态：品牌主色底 + 同心能量圆环电源符号，外环透明度/半径与柔光缓慢呼吸
- *   （`animated-image` WebP 由桌面进程 RenderThread 自驱播放，不耗应用侧常驻 CPU/Binder）；
+ * 开 / 关是同一枚电源符号的两个明暗版本（几何与关键帧取自 b721de0，见 tools/bake_tiny_webp.py）：
+ * - 关闭态：低饱和中性底（surfaceVariant）+ 细笔画待机符号（`ic_power_standby`，56dp）；
+ * - 开启态：品牌主色底（primary）+ 同一枚符号变粗，外面浮着一圈缓慢呼吸的辉光
+ *   （`widget_tiny_breath`，20 帧 × 120ms，由 `animated-image` WebP 在桌面进程 RenderThread 自驱播放，
+ *   不耗应用侧常驻 CPU/Binder；颜色仍由 ColorFilter.tint 取动态色）；
  * - 开关切换：当 `active` 翻转（或翻转后 3 秒内组合被 Glance 冷重建）时叠一层一次性原生过渡
- *   （背景色面纱淡开 + 旧图标提前收束淡出），底层新状态图标从 t=0 就连续运行。720ms 播完停在全透明末帧，
+ *   （背景色面纱淡开 + 旧字形收束淡出），底层新状态图标从 t=0 就连续运行。720ms 播完停在全透明末帧，
  *   遮罩常驻组合内不做定时移除重组，避免 `setImageResource` 重载导致呼吸相位跳变或残影重播。
+ *   b721de0 的点亮过冲 / 熄灭回弹关键帧没有烘焙进来：它们末帧不透明，塞不进「常驻到透明」的遮罩结构。
  */
 @androidx.compose.runtime.Composable
 private fun TinyToggle(state: RotationWidgetState, modifier: GlanceModifier = GlanceModifier.fillMaxSize()) {
@@ -279,15 +282,16 @@ private fun TinyToggle(state: RotationWidgetState, modifier: GlanceModifier = Gl
         contentAlignment = Alignment.Center,
     ) {
         if (state.active) {
-            // 底层常驻呼吸电源图标，过渡期间被面纱覆盖并同步亮起，过渡结束后无人打扰地继续呼吸
+            // 底层常驻呼吸电源图标（56dp 方块满铺：与待机字形同一 viewport，开关两态位置完全对齐），
+            // 过渡期间被面纱覆盖并同步亮起，过渡结束后无人打扰地继续呼吸
             Image(
                 provider = ImageProvider(R.drawable.widget_tiny_breath_anim),
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(fg),
-                modifier = GlanceModifier.size(40.dp),
+                modifier = GlanceModifier.size(56.dp),
             )
             if (transitionFrom != null) {
-                // 关闭 → 开启：中性底面纱淡出 + 旧 ic_power 内收淡出
+                // 关闭 → 开启：中性底面纱淡出 + 旧待机字形内收淡出
                 Image(
                     provider = ImageProvider(R.drawable.widget_tiny_bg_veil_anim),
                     contentDescription = null,
@@ -303,13 +307,13 @@ private fun TinyToggle(state: RotationWidgetState, modifier: GlanceModifier = Gl
             }
         } else {
             Image(
-                provider = ImageProvider(R.drawable.ic_power),
+                provider = ImageProvider(R.drawable.ic_power_standby),
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(fg),
-                modifier = GlanceModifier.size(34.dp),
+                modifier = GlanceModifier.size(56.dp),
             )
             if (transitionFrom == true) {
-                // 开启 → 关闭：主色面纱淡出 + 旧开启电源图标内收淡出，露出下方静态 ic_power
+                // 开启 → 关闭：主色面纱淡出 + 旧开启电源图标内收淡出，露出下方静态待机字形
                 Image(
                     provider = ImageProvider(R.drawable.widget_tiny_bg_veil_anim),
                     contentDescription = null,

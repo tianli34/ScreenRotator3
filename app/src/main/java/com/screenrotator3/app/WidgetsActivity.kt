@@ -202,7 +202,7 @@ class WidgetsActivity : Activity() {
 
         when (variant) {
             WidgetVariant.TINY_1X1 -> {
-                // 与桌面开启态一致：56dp 主色圆角按钮 + 同心能量圆环电源符号（40dp 图标框）。
+                // 与桌面开启态一致：56dp 主色圆角按钮 + 带呼吸辉光的电源符号（静态帧，56dp 图标框）。
                 outer.background = null
                 outer.setPadding(0, 0, 0, 0)
                 val accent = ContextCompat.getColor(this, R.color.accent)
@@ -211,11 +211,11 @@ class WidgetsActivity : Activity() {
                     background = roundedRect(accent, 18f)
                     addView(
                         ImageView(this@WidgetsActivity).apply {
-                            setImageResource(R.drawable.ic_power_on)
+                            setImageResource(R.drawable.widget_tiny_on_static)
                             imageTintList = ColorStateList.valueOf(onAccent)
                             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                         },
-                        FrameLayout.LayoutParams(dp(40), dp(40), Gravity.CENTER),
+                        FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER),
                     )
                 }
                 outer.addView(

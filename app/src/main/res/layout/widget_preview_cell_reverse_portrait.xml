@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 静态预览复用格子：反向竖屏（未选中态，仅图标） -->
+<!-- 静态预览复用格子：反向竖屏（未选中态，仅图标 + 下划线空位） -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="0dp"
     android:layout_height="match_parent"
@@ -7,10 +7,22 @@
     android:gravity="center"
     android:orientation="vertical">
 
-    <ImageView
-        android:layout_width="26dp"
-        android:layout_height="26dp"
-        android:contentDescription="@null"
-        android:src="@drawable/ic_phone_reverse_portrait"
-        android:tint="#FF6B7280" />
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <ImageView
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_gravity="center"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_phone_reverse_portrait"
+            android:tint="@color/widget_neon_dim" />
+    </FrameLayout>
+
+    <View
+        android:layout_width="22dp"
+        android:layout_height="6dp"
+        android:layout_marginTop="1dp" />
 </LinearLayout>

@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 2×1 方向网格静态预览：无开关，两行两列四个方向（竖屏为选中态） -->
+<!--
+  2×1 方向网格静态预览：无开关，两行两列四个方向（竖屏为选中态）。
+  格子比快捷模式矮，因此不放柔光与下划线，选中只靠亮青图标区分。
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="72dp"
+    android:background="@drawable/widget_cyber_panel"
     android:orientation="vertical"
-    android:padding="6dp">
+    android:padding="8dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -12,11 +16,39 @@
         android:layout_weight="1"
         android:orientation="horizontal">
 
-        <include layout="@layout/widget_preview_cell_selected" />
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
 
-        <FrameLayout android:layout_width="4dp" android:layout_height="1dp" />
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_phone_portrait"
+                android:tint="@color/widget_neon" />
+        </LinearLayout>
 
-        <include layout="@layout/widget_preview_cell_landscape" />
+        <FrameLayout
+            android:layout_width="4dp"
+            android:layout_height="1dp" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_phone_landscape"
+                android:tint="@color/widget_neon_dim" />
+        </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
@@ -26,10 +58,38 @@
         android:layout_weight="1"
         android:orientation="horizontal">
 
-        <include layout="@layout/widget_preview_cell_reverse_portrait" />
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
 
-        <FrameLayout android:layout_width="4dp" android:layout_height="1dp" />
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_phone_reverse_portrait"
+                android:tint="@color/widget_neon_dim" />
+        </LinearLayout>
 
-        <include layout="@layout/widget_preview_cell_reverse_landscape" />
+        <FrameLayout
+            android:layout_width="4dp"
+            android:layout_height="1dp" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_phone_reverse_landscape"
+                android:tint="@color/widget_neon_dim" />
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

@@ -157,32 +157,31 @@ class WidgetsActivity : Activity() {
     }
 
     private fun previewSizePx(variant: WidgetVariant): Pair<Int, Int> = when (variant) {
-        WidgetVariant.TINY_1X1 -> dp(56) to dp(56)
+        WidgetVariant.TINY_1X1 -> dp(72) to dp(72)
         WidgetVariant.ROW_2X1 -> dp(172) to dp(66)
         WidgetVariant.ROW_4X1 -> dp(wideWidgetWidthDp()) to dp(68)
         WidgetVariant.GRID_2X1 -> dp(152) to dp(76)
     }
 
-    /** 按比例画出与真实 Glance 布局一致的小部件示意图（跟随 App 主题与选中色）。 */
+    /** 按比例画出与真实 Glance 布局一致的小部件示意图（霓虹底板 + 选中态柔光 / 下划线）。 */
     private fun buildWidgetPreview(variant: WidgetVariant): View {
         val outer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            // 与桌面小部件一致：不铺底色（透明背景），只保留图标
-            background = null
+            // 与桌面实物一致：切角霓虹底板铺满整块，图标区再留一圈呼吸
+            background = ContextCompat.getDrawable(this@WidgetsActivity, R.drawable.widget_cyber_panel)
             setPadding(dp(6), dp(6), dp(6), dp(6))
         }
 
         when (variant) {
             WidgetVariant.TINY_1X1 -> {
-                // 与桌面开启态一致：透明底 + 带呼吸柔光的电源符号（静态帧，56dp 图标框）。
-                outer.background = null
+                // 与桌面开启态一致：底板铺满 + 带呼吸柔光的电源符号（静态帧，56dp 图标框）
                 outer.setPadding(0, 0, 0, 0)
-                val accent = ContextCompat.getColor(this, R.color.accent)
+                val neon = ContextCompat.getColor(this, R.color.widget_neon)
                 val powerButton = FrameLayout(this).apply {
                     addView(
                         ImageView(this@WidgetsActivity).apply {
                             setImageResource(R.drawable.widget_tiny_on_static)
-                            imageTintList = ColorStateList.valueOf(accent)
+                            imageTintList = ColorStateList.valueOf(neon)
                             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                         },
                         FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER),
@@ -230,17 +229,17 @@ class WidgetsActivity : Activity() {
             }
 
             WidgetVariant.GRID_2X1 -> {
-                // 无电源开关：两行 30dp 方向按钮 + 4dp 间距（与桌面实物一致）
+                // 无电源开关：两行两列；格子太矮，不放柔光与下划线，选中只靠亮青图标
                 addGridRow(
                     outer,
                     listOf(RotationMode.PORTRAIT, RotationMode.LANDSCAPE),
-                    iconDp = 26,
+                    iconDp = 22,
                     marginTop = 0,
                 )
                 addGridRow(
                     outer,
                     listOf(RotationMode.REVERSE_PORTRAIT, RotationMode.REVERSE_LANDSCAPE),
-                    iconDp = 26,
+                    iconDp = 22,
                     marginTop = 4,
                 )
             }
@@ -269,7 +268,7 @@ class WidgetsActivity : Activity() {
                 row.addView(View(this), LinearLayout.LayoutParams(dp(4), 1))
             }
             row.addView(
-                modeButton(mode, mode == RotationMode.PORTRAIT, iconDp),
+                modeButton(mode, mode == RotationMode.PORTRAIT, iconDp, withChrome = false),
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
             )
         }
@@ -291,39 +290,82 @@ class WidgetsActivity : Activity() {
                 row.addView(View(this), LinearLayout.LayoutParams(dp(4), 1))
             }
             row.addView(
-                modeButton(mode, mode == RotationMode.PORTRAIT, iconDp),
+                modeButton(mode, mode == RotationMode.PORTRAIT, iconDp, withChrome = true),
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
             )
         }
         return row
     }
 
+    /**
+     * 单个模式格子，与 `RotationWidget.ModeButton` 同构：
+     * 图标区（选中态背后叠一圈柔光）+ 底部 6dp 的下划线槽位（未选中也占位，图标才不会上下跳）。
+     */
     private fun modeButton(
         mode: RotationMode,
         selected: Boolean,
         iconDp: Int,
+        withChrome: Boolean,
     ): LinearLayout {
         @DrawableRes val iconRes =
             if (mode == RotationMode.AUTO) R.drawable.ic_power_standby_mode else mode.tileIconRes
         val fgColor = ContextCompat.getColor(
             this,
-            if (selected) R.color.accent else R.color.text_secondary
+            if (selected) R.color.widget_neon else R.color.widget_neon_dim
         )
 
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(1), 0, dp(1), 0)
-            // 透明底：选中 / 未选中只靠图标颜色区分
-            background = null
 
-            // 只用图标表示状态（不显示文字标签）
-            val icon = ImageView(this@WidgetsActivity).apply {
-                setImageResource(iconRes)
-                imageTintList = ColorStateList.valueOf(fgColor)
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            val iconBox = FrameLayout(this@WidgetsActivity)
+            if (selected && withChrome) {
+                iconBox.addView(
+                    ImageView(this@WidgetsActivity).apply {
+                        setImageResource(R.drawable.widget_cyber_glow)
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    },
+                    FrameLayout.LayoutParams(dp(40), dp(40), Gravity.CENTER),
+                )
             }
-            addView(icon, LinearLayout.LayoutParams(dp(iconDp), dp(iconDp)))
+            // 只用图标表示状态（不显示文字标签）
+            iconBox.addView(
+                ImageView(this@WidgetsActivity).apply {
+                    setImageResource(iconRes)
+                    imageTintList = ColorStateList.valueOf(fgColor)
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                },
+                FrameLayout.LayoutParams(dp(iconDp), dp(iconDp), Gravity.CENTER),
+            )
+            addView(
+                iconBox,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    0,
+                    1f,
+                )
+            )
+
+            if (withChrome) {
+                val indicator = if (selected) {
+                    ImageView(this@WidgetsActivity).apply {
+                        setImageResource(R.drawable.widget_cyber_underline)
+                        scaleType = ImageView.ScaleType.FIT_XY
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    }
+                } else {
+                    // 未选中：占同样大小的空位，选中 / 未选中的图标才会停在同一水平线上
+                    View(this@WidgetsActivity)
+                }
+                addView(
+                    indicator,
+                    LinearLayout.LayoutParams(dp(22), dp(6)).apply {
+                        gravity = Gravity.CENTER_HORIZONTAL
+                        topMargin = dp(1)
+                    }
+                )
+            }
         }
     }
 

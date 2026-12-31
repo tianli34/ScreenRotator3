@@ -1,92 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 4×1 快捷模式静态预览：关闭 / 竖屏（选中）/ 横屏 / 反向竖屏 / 反向横屏（仅图标） -->
+<!-- 4×1 快捷模式静态预览：关闭 / 竖屏（选中）/ 横屏 / 反向竖屏 / 反向横屏 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="57dp"
+    android:background="@drawable/widget_cyber_panel"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="6dp">
+    android:padding="5dp">
 
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:gravity="center"
-        android:orientation="vertical">
+    <include layout="@layout/widget_preview_cell_off" />
 
-        <ImageView
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_power_standby_mode"
-            android:tint="#FF6B7280" />
-    </LinearLayout>
+    <FrameLayout
+        android:layout_width="4dp"
+        android:layout_height="1dp" />
 
-    <FrameLayout android:layout_width="4dp" android:layout_height="1dp" />
+    <include layout="@layout/widget_preview_cell_selected" />
 
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:gravity="center"
-        android:orientation="vertical">
+    <FrameLayout
+        android:layout_width="4dp"
+        android:layout_height="1dp" />
 
-        <ImageView
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_phone_portrait"
-            android:tint="#FFFFFFFF" />
-    </LinearLayout>
+    <include layout="@layout/widget_preview_cell_landscape" />
 
-    <FrameLayout android:layout_width="4dp" android:layout_height="1dp" />
+    <FrameLayout
+        android:layout_width="4dp"
+        android:layout_height="1dp" />
 
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:gravity="center"
-        android:orientation="vertical">
+    <include layout="@layout/widget_preview_cell_reverse_portrait" />
 
-        <ImageView
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_phone_landscape"
-            android:tint="#FF6B7280" />
-    </LinearLayout>
+    <FrameLayout
+        android:layout_width="4dp"
+        android:layout_height="1dp" />
 
-    <FrameLayout android:layout_width="4dp" android:layout_height="1dp" />
-
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:gravity="center"
-        android:orientation="vertical">
-
-        <ImageView
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_phone_reverse_portrait"
-            android:tint="#FF6B7280" />
-    </LinearLayout>
-
-    <FrameLayout android:layout_width="4dp" android:layout_height="1dp" />
-
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:gravity="center"
-        android:orientation="vertical">
-
-        <ImageView
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_phone_reverse_landscape"
-            android:tint="#FF6B7280" />
-    </LinearLayout>
+    <include layout="@layout/widget_preview_cell_reverse_landscape" />
 </LinearLayout>

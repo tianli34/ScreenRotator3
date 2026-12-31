@@ -1,62 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 桌面小部件选择器里的静态预览：2×1 一排模式按钮（仅图标，关闭(待机) / 竖屏选中 / 横屏） -->
+<!--
+  桌面小部件选择器里的静态预览：2×1 一排模式按钮（关闭(待机) / 竖屏选中 / 横屏）。
+  底板与桌面实物同一张九宫格（切角 + 霓虹描边 + 顶部走线 + 右下角刻度）。
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="57dp"
+    android:background="@drawable/widget_cyber_panel"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="6dp">
+    android:padding="5dp">
 
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:gravity="center"
-        android:orientation="vertical">
-
-        <ImageView
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_power_standby_mode"
-            android:tint="#FF6B7280" />
-    </LinearLayout>
+    <include layout="@layout/widget_preview_cell_off" />
 
     <FrameLayout
         android:layout_width="4dp"
         android:layout_height="1dp" />
 
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:gravity="center"
-        android:orientation="vertical">
-
-        <ImageView
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_phone_portrait"
-            android:tint="#FFFFFFFF" />
-    </LinearLayout>
+    <include layout="@layout/widget_preview_cell_selected" />
 
     <FrameLayout
         android:layout_width="4dp"
         android:layout_height="1dp" />
 
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:gravity="center"
-        android:orientation="vertical">
-
-        <ImageView
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_phone_landscape"
-            android:tint="#FF6B7280" />
-    </LinearLayout>
+    <include layout="@layout/widget_preview_cell_landscape" />
 </LinearLayout>

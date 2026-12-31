@@ -31,7 +31,7 @@ private const val CONTENT_INSET = 4
 private const val GLOW_PAD = 3
 private const val GAP = 4
 private const val TINY_PANEL_INSET = 2
-private const val GLYPH_INSET = 4
+private const val GLYPH_INSET = 1
 
 /**
  * 「桌面小部件」管理页：用两张卡片展示固定尺寸样式。

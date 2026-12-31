@@ -29,6 +29,7 @@ import androidx.glance.appwidget.provideContent
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
+import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxHeight
@@ -213,9 +214,13 @@ private fun WidgetContent(variant: WidgetVariant, state: RotationWidgetState, ha
         contentAlignment = Alignment.Center,
     ) {
         // 赛博朋克底板：九宫格 PNG，切角 / 描边 / 走线都随密度缩放，横竖拉伸不变形。
+        // contentScale 必须显式给 FillBounds：Glance 的 Image 默认是 Fit，会把 56dp 见方的底板
+        // 按 min(宽, 高) 等比缩到宿主正中，非正方形的 2×1 / 4×1 就只剩中间一格，两侧图标溢出到底板外
+        // （九宫格分片本身不受影响：Glance 走 setImageViewResource，ImageView 拿到的是 NinePatchDrawable）。
         Image(
             provider = ImageProvider(R.drawable.widget_cyber_panel),
             contentDescription = null,
+            contentScale = ContentScale.FillBounds,
             modifier = GlanceModifier.fillMaxSize(),
         )
         if (!hasPermission) {
@@ -473,6 +478,8 @@ private fun ModeButton(
                 Image(
                     provider = ImageProvider(R.drawable.widget_cyber_underline),
                     contentDescription = null,
+                    // 同样是九宫格：Fit 会把 64×6dp 的素材等比缩成一条 1px 细线，必须铺满 22×6dp 的槽位
+                    contentScale = ContentScale.FillBounds,
                     modifier = GlanceModifier
                         .width(WidgetMetrics.indicatorWidth)
                         .height(WidgetMetrics.indicatorHeight),

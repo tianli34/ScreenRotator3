@@ -273,7 +273,7 @@
                     android:textSize="14sp" />
             </LinearLayout>
 
-            <!-- 卡片三：完整面板 2×2 / 4×2 -->
+            <!-- 卡片三：方向网格 2×1 / 4×2 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -337,7 +337,7 @@
                         android:minWidth="44dp"
                         android:paddingStart="8dp"
                         android:paddingEnd="8dp"
-                        android:text="@string/widget_size_2x2"
+                        android:text="@string/widget_size_2x1"
                         android:textColor="@color/text_secondary"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -353,7 +353,7 @@
                     <TextView
                         android:id="@+id/segGrid2x2"
                         style="@style/Widget.ScreenRotator.Segment"
-                        android:text="@string/widget_size_2x2" />
+                        android:text="@string/widget_size_2x1" />
 
                     <TextView
                         android:id="@+id/segGrid4x2"

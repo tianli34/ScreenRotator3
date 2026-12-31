@@ -63,10 +63,10 @@ enum class WidgetVariant {
     /** 快捷模式：4×1，全部五种模式。 */
     ROW_4X1,
 
-    /** 完整面板：2×2，状态栏 + 2×2 方向网格。 */
-    GRID_2X2,
+    /** 方向网格：2×1，两行两列四个固定方向（无电源开关；HyperOS 实测单行宿主高约 76dp，正好放下两行 30dp 按钮）。 */
+    GRID_2X1,
 
-    /** 完整面板：4×2，状态栏 + 一行四个方向。 */
+    /** 完整面板：4×2，顶部电源开关 + 一行四个方向。 */
     GRID_4X2,
 }
 
@@ -128,7 +128,7 @@ internal object WidgetModes {
         RotationMode.REVERSE_LANDSCAPE,
     )
 
-    /** 2×2 / 4×2：网格里放四个固定方向，顶部电源键负责开/关（关闭态不占格子）。 */
+    /** 2×1 / 4×2：网格里放四个固定方向（2×1 没有顶部电源开关，开关交给 1×1；4×2 顶部仍带开关）。 */
     val grid = listOf(
         RotationMode.PORTRAIT,
         RotationMode.LANDSCAPE,
@@ -217,11 +217,16 @@ private fun WidgetContent(variant: WidgetVariant, state: RotationWidgetState, ha
                         modifier = GlanceModifier.fillMaxWidth().height(rowHeight),
                     )
                 }
-                WidgetVariant.GRID_2X2, WidgetVariant.GRID_4X2 -> {
-                    val gridHeight = size.height.coerceIn(112.dp, 170.dp)
+                WidgetVariant.GRID_2X1, WidgetVariant.GRID_4X2 -> {
+                    val isGrid2x1 = variant == WidgetVariant.GRID_2X1
+                    // 2×1 方向网格：两行 30dp 按钮 + 4dp 间距 = 64dp（与 2×2 里的方向按钮同高），
+                    // 居中放在 2×1 宿主卡片里（HyperOS 实测单行宿主约 76dp 高，扣掉上下 6dp 内边距正好 64dp）。
+                    // 4×2 完整面板：仍是顶部电源开关 + 一行四方向，沿用 LocalSize 约束高度。
+                    val gridHeight = if (isGrid2x1) 64.dp else size.height.coerceIn(112.dp, 170.dp)
                     ModeGrid(
                         state,
-                        columns = if (variant == WidgetVariant.GRID_2X2) 2 else 4,
+                        columns = if (isGrid2x1) 2 else 4,
+                        showHeader = !isGrid2x1,
                         modifier = GlanceModifier.fillMaxWidth().height(gridHeight),
                     )
                 }
@@ -356,48 +361,52 @@ private fun ModeRow(
     }
 }
 
-/** 2×2 / 4×2：状态栏 + 网格 */
+/** 2×1 / 4×2：四方向网格；4×2 顶部带电源总开关，2×1 无开关（showHeader = false） */
 @androidx.compose.runtime.Composable
 private fun ModeGrid(
     state: RotationWidgetState,
     columns: Int,
+    showHeader: Boolean,
     modifier: GlanceModifier = GlanceModifier.fillMaxSize(),
 ) {
     val ctx = LocalContext.current
     Column(modifier) {
-        // 顶部：仅电源总开关图标（不再显示状态文字）
-        Row(
-            GlanceModifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Spacer(GlanceModifier.defaultWeight())
-            Box(
-                modifier = GlanceModifier
-                    .size(36.dp)
-                    .cornerRadius(18.dp)
-                    .clickable(widgetClickAction(ctx, RotationService.widgetToggleIntent(ctx)))
-                    .semantics {
-                        contentDescription = ctx.getString(
-                            if (state.active) R.string.widget_power_off_desc
-                            else R.string.widget_power_on_desc
-                        )
-                    },
-                contentAlignment = Alignment.Center,
+        if (showHeader) {
+            // 顶部：仅电源总开关图标（不再显示状态文字）
+            Row(
+                GlanceModifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Image(
-                    provider = ImageProvider(R.drawable.ic_power),
-                    contentDescription = null,
-                    colorFilter = ColorFilter.tint(
-                        if (state.active) GlanceTheme.colors.primary else GlanceTheme.colors.outline
-                    ),
-                    modifier = GlanceModifier.size(26.dp),
-                )
+                Spacer(GlanceModifier.defaultWeight())
+                Box(
+                    modifier = GlanceModifier
+                        .size(36.dp)
+                        .cornerRadius(18.dp)
+                        .clickable(widgetClickAction(ctx, RotationService.widgetToggleIntent(ctx)))
+                        .semantics {
+                            contentDescription = ctx.getString(
+                                if (state.active) R.string.widget_power_off_desc
+                                else R.string.widget_power_on_desc
+                            )
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        provider = ImageProvider(R.drawable.ic_power),
+                        contentDescription = null,
+                        colorFilter = ColorFilter.tint(
+                            if (state.active) GlanceTheme.colors.primary else GlanceTheme.colors.outline
+                        ),
+                        modifier = GlanceModifier.size(26.dp),
+                    )
+                }
             }
+            Spacer(GlanceModifier.height(4.dp))
         }
 
         // 网格：Glance 没有固定列数的简单网格，用 Column + Row 拼
-        WidgetModes.grid.chunked(columns).forEach { rowModes ->
-            Spacer(GlanceModifier.height(4.dp))
+        WidgetModes.grid.chunked(columns).forEachIndexed { index, rowModes ->
+            if (index > 0) Spacer(GlanceModifier.height(4.dp))
             Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
                 rowModes.forEachIndexed { i, mode ->
                     if (i > 0) Spacer(GlanceModifier.width(4.dp))

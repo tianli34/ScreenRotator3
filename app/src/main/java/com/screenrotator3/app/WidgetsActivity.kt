@@ -32,7 +32,7 @@ import com.screenrotator3.app.widget.WidgetVariant
  *
  * - 简洁开关：1×1
  * - 快捷模式：2×1 / 4×1（卡片内分段切换预览）
- * - 完整面板：2×2 / 4×2（卡片内分段切换预览）
+ * - 方向网格：2×1 / 4×2（卡片内分段切换预览）
  *
  * 小部件本身全部是固定尺寸（`resizeMode="none"`），不能在桌面拖动拉伸；
  * 每张卡片直接请求桌面把所选固定尺寸钉上去，桌面不支持时回退到手动添加引导弹窗。
@@ -41,7 +41,7 @@ class WidgetsActivity : Activity() {
 
     private lateinit var binding: ActivityWidgetsBinding
     private var rowVariant = WidgetVariant.ROW_2X1
-    private var gridVariant = WidgetVariant.GRID_2X2
+    private var gridVariant = WidgetVariant.GRID_2X1
     private var widgetHelpDialog: WidgetHelpDialog? = null
 
     override fun attachBaseContext(newBase: Context) {
@@ -109,7 +109,7 @@ class WidgetsActivity : Activity() {
     }
 
     private fun bindGridCard() {
-        binding.segGrid2x2.setOnClickListener { selectGridVariant(WidgetVariant.GRID_2X2, it) }
+        binding.segGrid2x2.setOnClickListener { selectGridVariant(WidgetVariant.GRID_2X1, it) }
         binding.segGrid4x2.setOnClickListener { selectGridVariant(WidgetVariant.GRID_4X2, it) }
         binding.btnAddGrid.setOnClickListener { requestPin(gridVariant, it) }
         renderGridSelection()
@@ -124,10 +124,10 @@ class WidgetsActivity : Activity() {
     }
 
     private fun renderGridSelection() {
-        renderSegment(binding.segGrid2x2, gridVariant == WidgetVariant.GRID_2X2)
+        renderSegment(binding.segGrid2x2, gridVariant == WidgetVariant.GRID_2X1)
         renderSegment(binding.segGrid4x2, gridVariant == WidgetVariant.GRID_4X2)
         binding.badgeGridSize.setText(
-            if (gridVariant == WidgetVariant.GRID_2X2) R.string.widget_size_2x2
+            if (gridVariant == WidgetVariant.GRID_2X1) R.string.widget_size_2x1
             else R.string.widget_size_4x2
         )
         renderStage(binding.stageGrid, gridVariant)
@@ -188,7 +188,7 @@ class WidgetsActivity : Activity() {
         WidgetVariant.TINY_1X1 -> dp(56) to dp(56)
         WidgetVariant.ROW_2X1 -> dp(172) to dp(66)
         WidgetVariant.ROW_4X1 -> dp(wideWidgetWidthDp()) to dp(68)
-        WidgetVariant.GRID_2X2 -> dp(152) to dp(142)
+        WidgetVariant.GRID_2X1 -> dp(152) to dp(76)
         WidgetVariant.GRID_4X2 -> dp(wideWidgetWidthDp()) to dp(142)
     }
 
@@ -259,16 +259,13 @@ class WidgetsActivity : Activity() {
                 )
             }
 
-            WidgetVariant.GRID_2X2 -> {
-                outer.addView(
-                    gridHeader(),
-                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(28))
-                )
+            WidgetVariant.GRID_2X1 -> {
+                // 无电源开关：两行 30dp 方向按钮 + 4dp 间距（与桌面实物一致）
                 addGridRow(
                     outer,
                     listOf(RotationMode.PORTRAIT, RotationMode.LANDSCAPE),
                     iconDp = 26,
-                    marginTop = 4,
+                    marginTop = 0,
                 )
                 addGridRow(
                     outer,
@@ -306,7 +303,7 @@ class WidgetsActivity : Activity() {
         return (screenWidthDp - 84).coerceIn(230, 300)
     }
 
-    /** 完整面板顶部：仅右侧电源总开关图标（与桌面一致，不显示状态文字）。 */
+    /** 完整面板 4×2 顶部：仅右侧电源总开关图标（与桌面一致，不显示状态文字）。 */
     private fun gridHeader(): View {
         val row = FrameLayout(this).apply {
             setPadding(dp(4), 0, dp(2), 0)

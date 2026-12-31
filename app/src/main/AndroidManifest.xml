@@ -173,7 +173,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/rotation_widget_2x2_info" />
+                android:resource="@xml/rotation_widget_grid_2x1_info" />
         </receiver>
         <receiver
             android:name=".widget.WidgetWideGridReceiver"

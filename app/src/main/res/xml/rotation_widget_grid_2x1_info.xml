@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 完整面板 2×2：固定尺寸，不支持在桌面拖动拉伸 -->
+<!-- 方向网格 2×1：两行两列四个方向，无电源开关；固定尺寸，不支持在桌面拖动拉伸 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="110dp"
-    android:minHeight="110dp"
+    android:minHeight="40dp"
     android:targetCellWidth="2"
-    android:targetCellHeight="2"
+    android:targetCellHeight="1"
     android:resizeMode="none"
     android:widgetCategory="home_screen"
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/glance_default_loading_layout"
-    android:previewLayout="@layout/widget_preview_2x2"
-    android:description="@string/widget_desc_grid_2x2" />
+    android:previewLayout="@layout/widget_preview_grid_2x1"
+    android:description="@string/widget_desc_grid_2x1" />

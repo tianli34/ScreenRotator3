@@ -1,22 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 1×1 简洁开关静态预览：开启态电源符号（粗笔画 + 柔光），不铺外层卡片 -->
+<!-- 1×1 简洁开关静态预览：开启态电源符号（柔光），透明底不铺背景色块 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="72dp">
 
-    <LinearLayout
+    <ImageView
         android:layout_width="56dp"
         android:layout_height="56dp"
         android:layout_gravity="center"
-        android:background="@drawable/widget_preview_tiny_bg"
-        android:gravity="center"
-        android:orientation="vertical">
-
-        <ImageView
-            android:layout_width="56dp"
-            android:layout_height="56dp"
-            android:contentDescription="@null"
-            android:src="@drawable/widget_tiny_on_static"
-            android:tint="#FFFFFFFF" />
-    </LinearLayout>
+        android:contentDescription="@null"
+        android:src="@drawable/widget_tiny_on_static"
+        android:tint="#FF4368FF" />
 </FrameLayout>

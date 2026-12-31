@@ -24,9 +24,7 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
-import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
-import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -165,9 +163,8 @@ private fun widgetIconRes(mode: RotationMode): Int =
 private fun WidgetContent(variant: WidgetVariant, state: RotationWidgetState, hasPermission: Boolean) {
     val size = LocalSize.current
     val isTiny = variant == WidgetVariant.TINY_1X1
-    // 1×1 只占桌面网格 1 列 × 1 行（targetCellWidth/Height=1）。HyperOS 给 1×1 宿主容器的
-    // 内宽上限约 56dp（实测 minWidth 设 76dp 会被压成 56×76dp 竖条），因此正方形边长取 56dp，
-    // 与桌面图标宽度（约 55dp）齐平；不铺外层卡片背景，避免双层卡片感。其余档位仍铺满卡片背景。
+    // 全部档位都不铺底色（透明背景，直接透出桌面壁纸），只留图标本身；外层只保留 appWidgetBackground()
+    // 让系统按小部件宿主规则排版与圆角裁剪。
     val side = minOf(size.width, size.height).coerceAtMost(80.dp)
     Box(
         modifier = if (isTiny) {
@@ -176,8 +173,6 @@ private fun WidgetContent(variant: WidgetVariant, state: RotationWidgetState, ha
             GlanceModifier
                 .fillMaxSize()
                 .appWidgetBackground()
-                .background(GlanceTheme.colors.widgetBackground)
-                .cornerRadius(android.R.dimen.system_app_widget_background_radius)
                 .padding(6.dp)
         },
         contentAlignment = Alignment.Center,
@@ -186,10 +181,7 @@ private fun WidgetContent(variant: WidgetVariant, state: RotationWidgetState, ha
             PermissionPrompt(
                 short = isTiny,
                 modifier = if (isTiny) {
-                    GlanceModifier
-                        .size(side)
-                        .cornerRadius(16.dp)
-                        .background(GlanceTheme.colors.surfaceVariant)
+                    GlanceModifier.size(side)
                 } else {
                     GlanceModifier.fillMaxSize()
                 },
@@ -250,8 +242,8 @@ private class TinyTransitionTracker(var active: Boolean, var fromActive: Boolean
 private fun TinyToggle(state: RotationWidgetState, modifier: GlanceModifier = GlanceModifier.fillMaxSize()) {
     val ctx = LocalContext.current
     val shown = if (state.active) state.mode else state.lastActive
-    val bg = if (state.active) GlanceTheme.colors.primary else GlanceTheme.colors.surfaceVariant
-    val fg = if (state.active) GlanceTheme.colors.onPrimary else GlanceTheme.colors.onSurfaceVariant
+    // 无底色：开启 / 关闭只靠符号颜色区分（开启 = primary，关闭 = onSurfaceVariant）
+    val fg = if (state.active) GlanceTheme.colors.primary else GlanceTheme.colors.onSurfaceVariant
     val description = if (state.active) {
         ctx.getString(R.string.widget_tiny_on_desc, ctx.getString(widgetTextLabelRes(shown)))
     } else {
@@ -272,15 +264,13 @@ private fun TinyToggle(state: RotationWidgetState, modifier: GlanceModifier = Gl
 
     Box(
         modifier = modifier
-            .cornerRadius(18.dp)
-            .background(bg)
             .clickable(widgetClickAction(ctx, RotationService.widgetToggleIntent(ctx)))
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         if (state.active) {
             // 底层常驻呼吸电源图标（56dp 方块满铺：与待机字形同一 viewport，开关两态位置完全对齐），
-            // 过渡期间被面纱覆盖并同步亮起，过渡结束后无人打扰地继续呼吸
+            // 过渡期间被旧待机字形遮罩层覆盖并同步亮起，过渡结束后无人打扰地继续呼吸
             Image(
                 provider = ImageProvider(R.drawable.widget_tiny_breath_anim),
                 contentDescription = null,
@@ -288,13 +278,7 @@ private fun TinyToggle(state: RotationWidgetState, modifier: GlanceModifier = Gl
                 modifier = GlanceModifier.size(56.dp),
             )
             if (transitionFrom != null) {
-                // 关闭 → 开启：中性底面纱淡出 + 旧待机字形内收淡出
-                Image(
-                    provider = ImageProvider(R.drawable.widget_tiny_bg_veil_anim),
-                    contentDescription = null,
-                    colorFilter = ColorFilter.tint(GlanceTheme.colors.surfaceVariant),
-                    modifier = GlanceModifier.fillMaxSize(),
-                )
+                // 关闭 → 开启：旧待机字形淡出（无底色后不再有底色面纱层）
                 Image(
                     provider = ImageProvider(R.drawable.widget_tiny_off_glyph_fade_anim),
                     contentDescription = null,
@@ -310,17 +294,11 @@ private fun TinyToggle(state: RotationWidgetState, modifier: GlanceModifier = Gl
                 modifier = GlanceModifier.size(56.dp),
             )
             if (transitionFrom == true) {
-                // 开启 → 关闭：主色面纱淡出 + 旧开启电源图标内收淡出，露出下方静态待机字形
-                Image(
-                    provider = ImageProvider(R.drawable.widget_tiny_bg_veil_anim),
-                    contentDescription = null,
-                    colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
-                    modifier = GlanceModifier.fillMaxSize(),
-                )
+                // 开启 → 关闭：旧开启电源图标淡出，露出下方静态待机字形
                 Image(
                     provider = ImageProvider(R.drawable.widget_tiny_on_glyph_fade_anim),
                     contentDescription = null,
-                    colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimary),
+                    colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
                     modifier = GlanceModifier.fillMaxSize(),
                 )
             }
@@ -385,8 +363,8 @@ private fun ModeButton(
     modifier: GlanceModifier,
 ) {
     val ctx = LocalContext.current
-    val bg = if (selected) GlanceTheme.colors.primary else GlanceTheme.colors.secondaryContainer
-    val fg = if (selected) GlanceTheme.colors.onPrimary else GlanceTheme.colors.onSecondaryContainer
+    // 无底色：选中 / 未选中只靠图标颜色区分
+    val fg = if (selected) GlanceTheme.colors.primary else GlanceTheme.colors.onSurfaceVariant
     val description = when {
         selected && mode == RotationMode.AUTO -> ctx.getString(R.string.widget_mode_selected_off_desc)
         selected -> ctx.getString(
@@ -401,8 +379,6 @@ private fun ModeButton(
     }
 
     val clickModifier = modifier
-        .cornerRadius(16.dp)
-        .background(bg)
         .clickable(widgetClickAction(ctx, RotationService.widgetSetIntent(ctx, mode)))
         .semantics { contentDescription = description }
 

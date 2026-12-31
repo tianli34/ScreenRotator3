@@ -4,7 +4,6 @@
     android:layout_width="0dp"
     android:layout_height="match_parent"
     android:layout_weight="1"
-    android:background="@drawable/widget_preview_item_bg"
     android:gravity="center"
     android:orientation="vertical">
 
@@ -13,5 +12,5 @@
         android:layout_height="26dp"
         android:contentDescription="@null"
         android:src="@drawable/ic_phone_landscape"
-        android:tint="#FF1C2B5A" />
+        android:tint="#FF6B7280" />
 </LinearLayout>

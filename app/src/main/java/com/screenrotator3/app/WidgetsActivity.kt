@@ -6,7 +6,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Configuration
-import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -19,7 +18,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
@@ -169,23 +167,22 @@ class WidgetsActivity : Activity() {
     private fun buildWidgetPreview(variant: WidgetVariant): View {
         val outer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = roundedRect(color(R.color.surface), 22f, color(R.color.stroke))
+            // 与桌面小部件一致：不铺底色（透明背景），只保留图标
+            background = null
             setPadding(dp(6), dp(6), dp(6), dp(6))
         }
 
         when (variant) {
             WidgetVariant.TINY_1X1 -> {
-                // 与桌面开启态一致：56dp 主色圆角按钮 + 带呼吸辉光的电源符号（静态帧，56dp 图标框）。
+                // 与桌面开启态一致：透明底 + 带呼吸柔光的电源符号（静态帧，56dp 图标框）。
                 outer.background = null
                 outer.setPadding(0, 0, 0, 0)
                 val accent = ContextCompat.getColor(this, R.color.accent)
-                val onAccent = ContextCompat.getColor(this, R.color.on_accent)
                 val powerButton = FrameLayout(this).apply {
-                    background = roundedRect(accent, 18f)
                     addView(
                         ImageView(this@WidgetsActivity).apply {
                             setImageResource(R.drawable.widget_tiny_on_static)
-                            imageTintList = ColorStateList.valueOf(onAccent)
+                            imageTintList = ColorStateList.valueOf(accent)
                             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                         },
                         FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER),
@@ -308,24 +305,17 @@ class WidgetsActivity : Activity() {
     ): LinearLayout {
         @DrawableRes val iconRes =
             if (mode == RotationMode.AUTO) R.drawable.ic_power_standby_mode else mode.tileIconRes
-        val bgColor = ContextCompat.getColor(
-            this,
-            if (selected) R.color.accent else R.color.surface_variant
-        )
         val fgColor = ContextCompat.getColor(
             this,
-            if (selected) R.color.on_accent else R.color.text_primary
+            if (selected) R.color.accent else R.color.text_secondary
         )
 
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(1), 0, dp(1), 0)
-            background = if (selected) {
-                roundedRect(bgColor, 14f)
-            } else {
-                roundedRect(bgColor, 14f, color(R.color.stroke))
-            }
+            // 透明底：选中 / 未选中只靠图标颜色区分
+            background = null
 
             // 只用图标表示状态（不显示文字标签）
             val icon = ImageView(this@WidgetsActivity).apply {
@@ -334,21 +324,6 @@ class WidgetsActivity : Activity() {
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
             addView(icon, LinearLayout.LayoutParams(dp(iconDp), dp(iconDp)))
-        }
-    }
-
-    private fun color(@ColorRes id: Int): Int = ContextCompat.getColor(this, id)
-
-    private fun roundedRect(
-        fillColor: Int,
-        radiusDp: Float,
-        strokeColor: Int? = null,
-    ): GradientDrawable = GradientDrawable().apply {
-        shape = GradientDrawable.RECTANGLE
-        cornerRadius = radiusDp * resources.displayMetrics.density
-        setColor(fillColor)
-        if (strokeColor != null) {
-            setStroke(dp(1), strokeColor)
         }
     }
 

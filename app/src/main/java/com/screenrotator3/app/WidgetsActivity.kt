@@ -28,6 +28,7 @@ import com.screenrotator3.app.widget.WidgetAppearancePrefs
 import com.screenrotator3.app.widget.WidgetCatalog
 import com.screenrotator3.app.widget.WidgetCyberPalette
 import com.screenrotator3.app.widget.DefaultWidgetHeight
+import com.screenrotator3.app.widget.DefaultWideIconSize
 import com.screenrotator3.app.widget.WidgetDefaultPalette
 import com.screenrotator3.app.widget.WidgetVariant
 
@@ -216,7 +217,7 @@ class WidgetsActivity : Activity() {
             }
         }
         // 默认主题与霓虹键帽同用桌面真实宿主尺寸（56×77 / 149×77dp）：
-        // 默认主题图标是固定 22dp（1×1 随键帽放大到 46dp），只有按真实尺寸预览才能与桌面逐像素核对，
+        // 默认主题图标是固定边长（4×1 放大到 30dp，其余 22dp；1×1 随键帽放大到 46dp），只有按真实尺寸预览才能与桌面逐像素核对，
         // 不能放大画布掩盖窄格缩图问题（dea2cb01 报告 D1）。
         return when (variant) {
             WidgetVariant.TINY_1X1 -> dp(56) to dp(77)
@@ -237,7 +238,7 @@ class WidgetsActivity : Activity() {
 
     /**
      * 默认主题预览：与桌面 `DefaultWidgetContent` 同结构、同尺寸——surface 底盘（固定 [DefaultWidgetHeight] 高、
-     * 在宿主舞台内垂直居中）、5dp 内边距与键间缝、仅选中键画主题色键帽（未选中只留图标）、图标固定 22dp（1×1 随键帽放大到 46dp）。
+     * 在宿主舞台内垂直居中）、5dp 内边距与键间缝、仅选中键画主题色键帽（未选中只留图标）、图标固定边长（2×1 快捷 / 方向网格 22dp、4×1 放大到 30dp；1×1 随键帽放大到 46dp）。
      * 深浅取本页资源夜间位（已由 `DisplayContext` 按应用外观偏好解析），色板走 [WidgetDefaultPalette]，
      * 与桌面完全同源；预览状态沿用其它外观的惯例：开启态 + 竖屏选中。
      */
@@ -311,7 +312,12 @@ class WidgetsActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(5), dp(5), dp(5), dp(5))
             addView(
-                defaultHorizontalModes(modes, palette, isDark),
+                defaultHorizontalModes(
+                    modes,
+                    palette,
+                    isDark,
+                    iconDp = if (variant == WidgetVariant.ROW_4X1) DefaultWideIconSize.value.toInt() else 22,
+                ),
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
             )
         }
@@ -326,6 +332,7 @@ class WidgetsActivity : Activity() {
         modes: List<RotationMode>,
         palette: WidgetDefaultPalette,
         isDark: Boolean,
+        iconDp: Int,
     ): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -336,19 +343,20 @@ class WidgetsActivity : Activity() {
                 row.addView(View(this), LinearLayout.LayoutParams(dp(5), 1))
             }
             row.addView(
-                defaultModeButton(mode, mode == RotationMode.PORTRAIT, palette, isDark),
+                defaultModeButton(mode, mode == RotationMode.PORTRAIT, palette, isDark, iconDp),
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f),
             )
         }
         return row
     }
 
-    /** 默认主题单个键位（预览）：选中为主题色填充 + 白图标，未选中不画边框与背景、只留灰图标，图标固定 22dp。 */
+    /** 默认主题单个键位（预览）：选中为主题色填充 + 白图标，未选中不画边框与背景、只留灰图标，图标固定边长（4×1 30dp、其余 22dp）。 */
     private fun defaultModeButton(
         mode: RotationMode,
         selected: Boolean,
         palette: WidgetDefaultPalette,
         isDark: Boolean,
+        iconDp: Int,
     ): FrameLayout {
         @DrawableRes val iconRes =
             if (mode == RotationMode.AUTO) R.drawable.ic_power_standby_mode else mode.tileIconRes
@@ -368,7 +376,7 @@ class WidgetsActivity : Activity() {
                     )
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 },
-                FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER),
+                FrameLayout.LayoutParams(dp(iconDp), dp(iconDp), Gravity.CENTER),
             )
         }
     }

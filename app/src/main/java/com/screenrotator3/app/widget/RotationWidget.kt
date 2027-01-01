@@ -73,7 +73,7 @@ enum class WidgetVariant {
  * 桌面小部件（Glance）：三套视觉共用同一份状态与点击链路，只切换视觉层。
  *
  * - 默认主题（[WidgetAppearance.DEFAULT]）：底盘 / 选中填充跟随应用主题深浅，卡片高度对齐桌面应用图标（56dp），
- *   选中键以主题色整块填充、未选中键不画边框与背景只留图标，图标固定尺寸（多键 22dp、1×1 随键帽放大到约 46dp），无任何赛博装饰；
+ *   选中键以主题色整块填充、未选中键不画边框与背景只留图标，图标固定尺寸（2×1 快捷 / 方向网格 22dp、4×1 放大到 30dp、1×1 随键帽放大到约 46dp），无任何赛博装饰；
  * - 霓虹键帽 / HUD 面板：深空蓝黑金属底盘 + 电光青主霓虹 + 品红点缀，配色固定走
  *   [WidgetCyberPalette]，不随 Material You 变成浅 pastel 色。
  */
@@ -587,6 +587,12 @@ private fun NeonPermissionPrompt(
 private val DefaultIconSize: Dp = 22.dp
 
 /**
+ * 默认主题 4×1 图标边长：4×1 每键槽位宽约 77dp，22dp 图标在 46dp 键高里显得过小，
+ * 放大到 30dp（手机轮廓墨迹约 25dp 高 ≈ 键高的 54%）；2×1 快捷（键宽约 43dp）与方向网格（约 33dp）仍用 [DefaultIconSize]。
+ */
+internal val DefaultWideIconSize: Dp = 30.dp
+
+/**
  * 默认主题 1×1 电源符号边长（矢量自带留白，实际字形约占框的一半）：随 1×1 键帽放大——
  * 取卡片短边减去两侧 [DefaultWidgetPadding]（56dp 卡片 → 46dp 框、字形 ≈22dp≈60px），
  * 不再是此前固定的 26dp（字形仅 12.4dp≈34px）。上限 [DefaultTinyIconMax]，
@@ -610,7 +616,7 @@ internal val DefaultWidgetHeight: Dp = 56.dp
  *
  * 布局与霓虹键帽同构（底层 [ModeHitRow] 整宽无缝热区 + 上层纯视觉键帽不挂点击），
  * 但没有导轨、灯带与微标：底盘内边距 5dp，四键以 5dp 间距等分；卡片固定 [DefaultWidgetHeight] 高。
- * 多键图标边长写死 [DefaultIconSize]，1×1 符号取卡片短边减两侧内边距（[DefaultTinyIconMin]..[DefaultTinyIconMax]）——
+ * 多键图标边长写死（2×1 快捷 / 方向网格 [DefaultIconSize]，4×1 [DefaultWideIconSize]），1×1 符号取卡片短边减两侧内边距（[DefaultTinyIconMin]..[DefaultTinyIconMax]）——
  * 不能再用 `fillMaxSize().padding()` 反推，
  * 桌面 2×1 实际宽度只有约 148dp，网格四等分后每格只剩约 33dp，层层内缩会把图标缩成小点
  * （dea2cb01 报告 D1），而应用内预览画布较大盖住了这个问题。
@@ -687,6 +693,8 @@ private fun DefaultWidgetContent(
                             state = state,
                             modes = modes,
                             cellHeight = keyHeight,
+                            iconSize = if (variant == WidgetVariant.ROW_4X1) DefaultWideIconSize
+                            else DefaultIconSize,
                             palette = palette,
                             isDark = isDark,
                         )
@@ -703,6 +711,7 @@ private fun DefaultModeVisualRow(
     state: RotationWidgetState,
     modes: List<RotationMode>,
     cellHeight: Dp,
+    iconSize: Dp,
     palette: WidgetDefaultPalette,
     isDark: Boolean,
 ) {
@@ -735,7 +744,7 @@ private fun DefaultModeVisualRow(
                     colorFilter = ColorFilter.tint(
                         ColorProvider(Color(if (selected) palette.onAccent else palette.iconOff))
                     ),
-                    modifier = GlanceModifier.size(DefaultIconSize),
+                    modifier = GlanceModifier.size(iconSize),
                 )
             }
         }

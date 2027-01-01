@@ -1,0 +1,15 @@
+coverage_within_row=100.00%
+span_px=371 sum_touch_width_px=371 touch_gaps_px=[0, 0, 0]
+passed=11/11
+seam12_exact_from_unselected: tap=(192,537) selected=[1] ok=True desc=竖屏，点按切换
+key3_center: tap=(331,537) selected=[2] ok=True desc=已锁定反向竖屏，已选中
+seam12_from3: tap=(192,537) selected=[1] ok=True desc=竖屏，点按切换
+key1_center: tap=(146,537) selected=[0] ok=True desc=已锁定竖屏，已选中
+seam23_from1: tap=(285,537) selected=[2] ok=True desc=横屏，点按切换
+key4_center: tap=(424,537) selected=[3] ok=True desc=已锁定反向横屏，已选中
+seam34_from4: tap=(378,537) selected=[3] ok=True desc=反向竖屏，点按切换
+key2_center: tap=(238,537) selected=[1] ok=True desc=已锁定横屏，已选中
+leftmost_content_edge: tap=(100,537) selected=[0] ok=True desc=已锁定竖屏，已选中
+rightmost_content_edge: tap=(470,537) selected=[3] ok=True desc=已锁定反向横屏，已选中
+back_key1_portrait_final: tap=(146,537) selected=[0] ok=True desc=已锁定竖屏，已选中
+fatal=0

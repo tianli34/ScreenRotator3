@@ -220,7 +220,13 @@ private fun NeonWidgetContent(variant: WidgetVariant, state: RotationWidgetState
                 ) {
                     NeonHudTopRail()
                     Spacer(GlanceModifier.height(5.dp))
-                    NeonModeVisualRow(state, modes = modes, cellHeight = keyHeight)
+                    NeonModeVisualRow(
+                        state,
+                        modes = modes,
+                        cellHeight = keyHeight,
+                        // 4×1 格子较宽，选中框收成 46×46dp 居中（图标位置不变），点击仍由底层整宽热区承接
+                        selectedFrameSize = if (variant == WidgetVariant.ROW_4X1) 46.dp else null,
+                    )
                 }
             }
             else -> Unit
@@ -384,12 +390,15 @@ private fun NeonTinyToggle(state: RotationWidgetState, modifier: GlanceModifier 
 /**
  * 纯视觉键帽行（不挂 clickable / semantics，触摸交给底层 [ModeHitRow]）：
  * 快捷行恢复原来的键间 5dp Spacer 等宽键帽；方向网格保持原来的四格内缩 2.5dp 视觉排布。
+ * [selectedFrameSize] 非空时（4×1 传 46dp），可见选中框与框内底灯/微标一起收进该固定尺寸的内层方框居中，
+ * 外层槽位宽度与图标中心位置不变，热区仍由底层 [ModeHitRow] 整宽无缝覆盖。
  */
 @androidx.compose.runtime.Composable
 private fun NeonModeVisualRow(
     state: RotationWidgetState,
     modes: List<RotationMode>,
     cellHeight: Dp,
+    selectedFrameSize: Dp? = null,
 ) {
     Row(
         modifier = GlanceModifier.fillMaxWidth().height(cellHeight),
@@ -424,15 +433,27 @@ private fun NeonModeVisualRow(
                 Box(
                     modifier = GlanceModifier
                         .defaultWeight()
-                        .height(cellHeight)
-                        .then(
-                            if (selected) GlanceModifier.background(
-                                ImageProvider(R.drawable.widget_cyber_key_on)
-                            ) else GlanceModifier
-                        ),
+                        .height(cellHeight),
                     contentAlignment = Alignment.Center,
                 ) {
-                    NeonKeyCapVisuals(mode, selected)
+                    Box(
+                        modifier = GlanceModifier
+                            .then(
+                                if (selectedFrameSize != null) {
+                                    GlanceModifier.size(selectedFrameSize)
+                                } else {
+                                    GlanceModifier.fillMaxSize()
+                                }
+                            )
+                            .then(
+                                if (selected) GlanceModifier.background(
+                                    ImageProvider(R.drawable.widget_cyber_key_on)
+                                ) else GlanceModifier
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        NeonKeyCapVisuals(mode, selected)
+                    }
                 }
             }
         }

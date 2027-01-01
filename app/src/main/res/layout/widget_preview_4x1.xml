@@ -53,30 +53,36 @@
         <FrameLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/widget_cyber_key_on">
+            android:layout_weight="1">
 
-            <ImageView
-                android:layout_width="23dp"
-                android:layout_height="23dp"
+            <FrameLayout
+                android:layout_width="46dp"
+                android:layout_height="46dp"
                 android:layout_gravity="center"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_phone_portrait"
-                android:tint="#FFE6FDFF" />
+                android:background="@drawable/widget_cyber_key_on">
 
-            <View
-                android:layout_width="16dp"
-                android:layout_height="2dp"
-                android:layout_gravity="bottom|center_horizontal"
-                android:layout_marginBottom="5dp"
-                android:background="#FF00F0FF" />
-            <View
-                android:layout_width="4dp"
-                android:layout_height="2dp"
-                android:layout_gravity="top|end"
-                android:layout_marginTop="5dp"
-                android:layout_marginEnd="5dp"
-                android:background="#FFFF2E93" />
+                <ImageView
+                    android:layout_width="23dp"
+                    android:layout_height="23dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_phone_portrait"
+                    android:tint="#FFE6FDFF" />
+
+                <View
+                    android:layout_width="16dp"
+                    android:layout_height="2dp"
+                    android:layout_gravity="bottom|center_horizontal"
+                    android:layout_marginBottom="5dp"
+                    android:background="#FF00F0FF" />
+                <View
+                    android:layout_width="4dp"
+                    android:layout_height="2dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="5dp"
+                    android:layout_marginEnd="5dp"
+                    android:background="#FFFF2E93" />
+            </FrameLayout>
         </FrameLayout>        <View android:layout_width="5dp" android:layout_height="1dp" />
 
         <FrameLayout

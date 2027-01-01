@@ -289,7 +289,8 @@ class WidgetsActivity : Activity() {
                             RotationMode.LANDSCAPE,
                             RotationMode.REVERSE_PORTRAIT,
                             RotationMode.REVERSE_LANDSCAPE,
-                        )
+                        ),
+                        selectedFrameSizeDp = 46,
                     ),
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
                 )
@@ -598,7 +599,10 @@ class WidgetsActivity : Activity() {
         return (screenWidthDp - 84).coerceIn(230, 300)
     }
 
-    private fun horizontalModes(modes: List<RotationMode>): View {
+    private fun horizontalModes(
+        modes: List<RotationMode>,
+        selectedFrameSizeDp: Int? = null,
+    ): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -607,10 +611,23 @@ class WidgetsActivity : Activity() {
             if (index > 0) {
                 row.addView(View(this), LinearLayout.LayoutParams(dp(5), 1))
             }
-            row.addView(
-                modeButton(mode, mode == RotationMode.PORTRAIT),
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f),
-            )
+            if (selectedFrameSizeDp != null) {
+                // 与桌面 4×1 一致：外层槽位等宽居中，可见选中框收进固定尺寸内框
+                row.addView(
+                    FrameLayout(this).apply {
+                        addView(
+                            modeButton(mode, mode == RotationMode.PORTRAIT),
+                            FrameLayout.LayoutParams(dp(selectedFrameSizeDp), dp(selectedFrameSizeDp), Gravity.CENTER),
+                        )
+                    },
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f),
+                )
+            } else {
+                row.addView(
+                    modeButton(mode, mode == RotationMode.PORTRAIT),
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f),
+                )
+            }
         }
         return row
     }

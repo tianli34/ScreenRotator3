@@ -1,0 +1,331 @@
+{
+  "geometry": {
+    "slots": [
+      [
+        81,
+        220,
+        264,
+        341
+      ],
+      [
+        264,
+        220,
+        447,
+        341
+      ],
+      [
+        447,
+        220,
+        630,
+        341
+      ],
+      [
+        630,
+        220,
+        814,
+        341
+      ],
+      [
+        814,
+        220,
+        998,
+        341
+      ]
+    ],
+    "host": [
+      81,
+      162,
+      998,
+      375
+    ],
+    "selected": 4,
+    "icons": [
+      [
+        181.5,
+        280.5
+      ],
+      [
+        359.5,
+        280.5
+      ],
+      [
+        538.5,
+        280.5
+      ],
+      [
+        717.5,
+        280.5
+      ],
+      [
+        896.5,
+        280.5
+      ]
+    ]
+  },
+  "results": [
+    {
+      "name": "左外边缘 host.left+1 (旧7dp边距内)",
+      "xy": [
+        82,
+        280
+      ],
+      "starts": 1,
+      "post_selected": 0,
+      "expect": [
+        0
+      ],
+      "pass": true
+    },
+    {
+      "name": "左外旧死区带 host.left+5",
+      "xy": [
+        86,
+        280
+      ],
+      "starts": 1,
+      "post_selected": 0,
+      "expect": [
+        0
+      ],
+      "pass": true
+    },
+    {
+      "name": "左视觉外缘内2px slot0.left+2",
+      "xy": [
+        83,
+        280
+      ],
+      "starts": 1,
+      "post_selected": 0,
+      "expect": [
+        0
+      ],
+      "pass": true
+    },
+    {
+      "name": "图标0中心 (穿透测试)",
+      "xy": [
+        182,
+        280
+      ],
+      "starts": 1,
+      "post_selected": 0,
+      "expect": [
+        0
+      ],
+      "pass": true
+    },
+    {
+      "name": "图标1中心 (穿透测试)",
+      "xy": [
+        360,
+        280
+      ],
+      "starts": 1,
+      "post_selected": 1,
+      "expect": [
+        1
+      ],
+      "pass": true
+    },
+    {
+      "name": "图标2中心 (穿透测试)",
+      "xy": [
+        538,
+        280
+      ],
+      "starts": 1,
+      "post_selected": 2,
+      "expect": [
+        2
+      ],
+      "pass": true
+    },
+    {
+      "name": "图标3中心 (穿透测试)",
+      "xy": [
+        718,
+        280
+      ],
+      "starts": 1,
+      "post_selected": 3,
+      "expect": [
+        3
+      ],
+      "pass": true
+    },
+    {
+      "name": "图标4中心 (穿透测试)",
+      "xy": [
+        896,
+        280
+      ],
+      "starts": 1,
+      "post_selected": 4,
+      "expect": [
+        4
+      ],
+      "pass": true
+    },
+    {
+      "name": "视觉键缝0中心 (slot0右/slot1左之间正中)",
+      "xy": [
+        264,
+        280
+      ],
+      "starts": 1,
+      "post_selected": 1,
+      "expect": [
+        0,
+        1
+      ],
+      "pass": true
+    },
+    {
+      "name": "视觉键缝0偏左4px",
+      "xy": [
+        260,
+        280
+      ],
+      "starts": 1,
+      "post_selected": 0,
+      "expect": [
+        0
+      ],
+      "pass": true
+    },
+    {
+      "name": "视觉键缝0偏右4px",
+      "xy": [
+        268,
+        280
+      ],
+      "starts": 1,
+      "post_selected": 1,
+      "expect": [
+        1
+      ],
+      "pass": true
+    },
+    {
+      "name": "视觉键缝1中心 (1/2缝正中)",
+      "xy": [
+        447,
+        280
+      ],
+      "starts": 1,
+      "post_selected": 2,
+      "expect": [
+        1,
+        2
+      ],
+      "pass": true
+    },
+    {
+      "name": "视觉键缝1偏右4px",
+      "xy": [
+        451,
+        280
+      ],
+      "starts": 1,
+      "post_selected": 2,
+      "expect": [
+        2
+      ],
+      "pass": true
+    },
+    {
+      "name": "视觉键缝2中心 (2/3缝正中)",
+      "xy": [
+        630,
+        280
+      ],
+      "starts": 1,
+      "post_selected": 3,
+      "expect": [
+        2,
+        3
+      ],
+      "pass": true
+    },
+    {
+      "name": "视觉键缝3中心 (3/4缝正中)",
+      "xy": [
+        814,
+        280
+      ],
+      "starts": 1,
+      "post_selected": 4,
+      "expect": [
+        3,
+        4
+      ],
+      "pass": true
+    },
+    {
+      "name": "视觉键缝3偏左4px",
+      "xy": [
+        810,
+        280
+      ],
+      "starts": 1,
+      "post_selected": 3,
+      "expect": [
+        3
+      ],
+      "pass": true
+    },
+    {
+      "name": "视觉键缝3偏右4px",
+      "xy": [
+        818,
+        280
+      ],
+      "starts": 1,
+      "post_selected": 4,
+      "expect": [
+        4
+      ],
+      "pass": true
+    },
+    {
+      "name": "右视觉外缘内2px slot4.right-2",
+      "xy": [
+        996,
+        280
+      ],
+      "starts": 1,
+      "post_selected": 4,
+      "expect": [
+        4
+      ],
+      "pass": true
+    },
+    {
+      "name": "右外旧死区带 host.right-5",
+      "xy": [
+        993,
+        280
+      ],
+      "starts": 1,
+      "post_selected": 4,
+      "expect": [
+        4
+      ],
+      "pass": true
+    },
+    {
+      "name": "右外边缘 host.right-1 (旧7dp边距内)",
+      "xy": [
+        997,
+        280
+      ],
+      "starts": 1,
+      "post_selected": 4,
+      "expect": [
+        4
+      ],
+      "pass": true
+    }
+  ]
+}

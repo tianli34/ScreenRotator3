@@ -1,0 +1,249 @@
+[
+  {
+    "name": "左外边缘 host.left+1 (旧9dp边距内)",
+    "xy": [
+      82,
+      268
+    ],
+    "starts": 1,
+    "post_selected": 0,
+    "expect": [
+      0
+    ],
+    "pass": true
+  },
+  {
+    "name": "左外旧死区带 host.left+5",
+    "xy": [
+      86,
+      268
+    ],
+    "starts": 1,
+    "post_selected": 0,
+    "expect": [
+      0
+    ],
+    "pass": true
+  },
+  {
+    "name": "左外旧死区带 host.left+20 (旧9dp内)",
+    "xy": [
+      101,
+      268
+    ],
+    "starts": 1,
+    "post_selected": 0,
+    "expect": [
+      0
+    ],
+    "pass": true
+  },
+  {
+    "name": "图标0中心 (穿透测试)",
+    "xy": [
+      188,
+      268
+    ],
+    "starts": 1,
+    "post_selected": 0,
+    "expect": [
+      0
+    ],
+    "pass": true
+  },
+  {
+    "name": "图标1中心 (穿透测试)",
+    "xy": [
+      364,
+      268
+    ],
+    "starts": 1,
+    "post_selected": 1,
+    "expect": [
+      1
+    ],
+    "pass": true
+  },
+  {
+    "name": "图标2中心 (穿透测试)",
+    "xy": [
+      540,
+      268
+    ],
+    "starts": 1,
+    "post_selected": 2,
+    "expect": [
+      2
+    ],
+    "pass": true
+  },
+  {
+    "name": "图标3中心 (穿透测试)",
+    "xy": [
+      716,
+      268
+    ],
+    "starts": 1,
+    "post_selected": 3,
+    "expect": [
+      3
+    ],
+    "pass": true
+  },
+  {
+    "name": "图标4中心 (穿透测试)",
+    "xy": [
+      892,
+      268
+    ],
+    "starts": 1,
+    "post_selected": 4,
+    "expect": [
+      4
+    ],
+    "pass": true
+  },
+  {
+    "name": "Spacer0正中 (4dp缝)",
+    "xy": [
+      276,
+      268
+    ],
+    "starts": 1,
+    "post_selected": 1,
+    "expect": [
+      1
+    ],
+    "pass": true
+  },
+  {
+    "name": "Spacer0偏左3px",
+    "xy": [
+      272,
+      268
+    ],
+    "starts": 1,
+    "post_selected": 1,
+    "expect": [
+      1
+    ],
+    "pass": true
+  },
+  {
+    "name": "Spacer0偏右3px",
+    "xy": [
+      278,
+      268
+    ],
+    "starts": 1,
+    "post_selected": 1,
+    "expect": [
+      1
+    ],
+    "pass": true
+  },
+  {
+    "name": "Spacer1正中 (4dp缝)",
+    "xy": [
+      452,
+      268
+    ],
+    "starts": 1,
+    "post_selected": 2,
+    "expect": [
+      2
+    ],
+    "pass": true
+  },
+  {
+    "name": "Spacer2正中 (4dp缝)",
+    "xy": [
+      628,
+      268
+    ],
+    "starts": 1,
+    "post_selected": 2,
+    "expect": [
+      2
+    ],
+    "pass": true
+  },
+  {
+    "name": "Spacer3正中 (4dp缝)",
+    "xy": [
+      804,
+      268
+    ],
+    "starts": 1,
+    "post_selected": 3,
+    "expect": [
+      3
+    ],
+    "pass": true
+  },
+  {
+    "name": "Spacer3偏左3px",
+    "xy": [
+      800,
+      268
+    ],
+    "starts": 1,
+    "post_selected": 3,
+    "expect": [
+      3
+    ],
+    "pass": true
+  },
+  {
+    "name": "Spacer3偏右3px",
+    "xy": [
+      806,
+      268
+    ],
+    "starts": 1,
+    "post_selected": 3,
+    "expect": [
+      3
+    ],
+    "pass": true
+  },
+  {
+    "name": "右外旧死区带 host.right-20 (旧9dp内)",
+    "xy": [
+      978,
+      268
+    ],
+    "starts": 1,
+    "post_selected": 4,
+    "expect": [
+      4
+    ],
+    "pass": true
+  },
+  {
+    "name": "右外旧死区带 host.right-5",
+    "xy": [
+      993,
+      268
+    ],
+    "starts": 1,
+    "post_selected": 4,
+    "expect": [
+      4
+    ],
+    "pass": true
+  },
+  {
+    "name": "右外边缘 host.right-1 (旧9dp边距内)",
+    "xy": [
+      997,
+      268
+    ],
+    "starts": 1,
+    "post_selected": 4,
+    "expect": [
+      4
+    ],
+    "pass": true
+  }
+]

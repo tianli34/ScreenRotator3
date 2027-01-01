@@ -31,7 +31,7 @@ private const val CONTENT_INSET = 4
 private const val GLOW_PAD = 3
 private const val GAP = 4
 private const val TINY_PANEL_INSET = 2
-private const val GLYPH_INSET = 4
+private const val GLYPH_INSET = 2
 
 /**
  * 「桌面小部件」管理页：用两张卡片展示固定尺寸样式。
@@ -201,15 +201,20 @@ class WidgetsActivity : Activity() {
                 )
                 val glyphDp = minOf(stageW, stageH) - TINY_PANEL_INSET * 2 - GLYPH_INSET * 2
                 val neon = ContextCompat.getColor(this, R.color.widget_neon)
+                // 与桌面同构：底层呼吸辉光（静态帧）+ 上层矢量粗笔画符号，符号由系统绘制 → 边缘干净
                 val powerButton = FrameLayout(this).apply {
-                    addView(
-                        ImageView(this@WidgetsActivity).apply {
-                            setImageResource(R.drawable.widget_tiny_on_static)
-                            imageTintList = ColorStateList.valueOf(neon)
-                            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                        },
-                        FrameLayout.LayoutParams(dp(glyphDp), dp(glyphDp), Gravity.CENTER),
-                    )
+                    listOf(R.drawable.widget_tiny_glow_static, R.drawable.ic_power_standby_on)
+                        .forEach { res ->
+                            addView(
+                                ImageView(this@WidgetsActivity).apply {
+                                    setImageResource(res)
+                                    imageTintList = ColorStateList.valueOf(neon)
+                                    importantForAccessibility =
+                                        View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                                },
+                                FrameLayout.LayoutParams(dp(glyphDp), dp(glyphDp), Gravity.CENTER),
+                            )
+                        }
                 }
                 outer.addView(
                     powerButton,

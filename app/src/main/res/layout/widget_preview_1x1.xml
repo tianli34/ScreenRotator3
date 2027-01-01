@@ -1,15 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 1×1 简洁开关静态预览：切角霓虹底板 + 开启态电源符号（符号自带呼吸辉光，取一帧静态图） -->
+<!--
+  1×1 简洁开关静态预览：切角霓虹底板 + 开启态电源符号。
+  与桌面实物同构：底层是呼吸辉光（`widget_tiny_glow_static`，只含柔光），上层是矢量粗笔画符号
+  （`ic_power_standby_on`）——符号不烘进位图，选进桌面后和 2×1 / 4×1 的图标一样锐利。
+-->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="72dp"
-    android:background="@drawable/widget_cyber_panel">
+    android:layout_width="55dp"
+    android:layout_height="75dp"
+    android:background="@drawable/widget_cyber_panel"
+    android:padding="2dp">
 
     <ImageView
-        android:layout_width="56dp"
-        android:layout_height="56dp"
+        android:layout_width="47dp"
+        android:layout_height="47dp"
         android:layout_gravity="center"
         android:contentDescription="@null"
-        android:src="@drawable/widget_tiny_on_static"
+        android:src="@drawable/widget_tiny_glow_static"
+        android:tint="@color/widget_neon" />
+
+    <ImageView
+        android:layout_width="47dp"
+        android:layout_height="47dp"
+        android:layout_gravity="center"
+        android:contentDescription="@null"
+        android:src="@drawable/ic_power_standby_on"
         android:tint="@color/widget_neon" />
 </FrameLayout>

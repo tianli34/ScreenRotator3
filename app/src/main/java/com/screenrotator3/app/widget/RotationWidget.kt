@@ -88,8 +88,8 @@ private object WidgetMetrics {
     /** 模式按钮之间的间距（方向网格里的图标呼吸取其一半）。 */
     val gap: Dp = 4.dp
 
-    /** 1×1 电源符号与底板边缘的呼吸。 */
-    val glyphInset: Dp = 4.dp
+    /** 1×1 电源符号与底板边缘的呼吸（1×1 宿主窄，2dp 才能让符号和 v41 的 46dp 一样大）。 */
+    val glyphInset: Dp = 2.dp
 }
 
 /**
@@ -272,12 +272,15 @@ private class TinyTransitionTracker(var active: Boolean, var fromActive: Boolean
 /**
  * 1×1：点按开 / 关，打开时恢复上次生效的方向。
  *
- * 开 / 关是同一枚电源符号的两个明暗版本（几何与关键帧取自 b721de0，见 tools/bake_tiny_webp.py），
+ * 开 / 关是同一枚电源符号的两个粗细版本（几何取自 b721de0，见 tools/bake_tiny_webp.py），
  * 背后统一压着赛博朋克底板（切角霓虹边框 + 顶部走线 + 右下角刻度）：
  * - 关闭态：细笔画待机符号（`ic_power_standby`，直径随格子自适应），冷灰蓝；
- * - 开启态：同一枚符号变粗、亮霓虹青，外面浮着一圈缓慢呼吸的辉光
- *   （`widget_tiny_breath`，20 帧 × 120ms，由 `animated-image` WebP 在桌面进程 RenderThread 自驱播放，
- *   不耗应用侧常驻 CPU/Binder；颜色由 ColorFilter.tint 给出）；
+ * - 开启态：同一枚符号变粗（矢量 `ic_power_standby_on`，与关闭态共用几何），亮霓虹青；
+ *   外面浮着一圈缓慢呼吸的辉光（`widget_tiny_breath`，20 帧 × 120ms，由 `animated-image` WebP
+ *   在桌面进程 RenderThread 自驱播放，不耗应用侧常驻 CPU/Binder；颜色由 ColorFilter.tint 给出）。
+ *   辉光位图里**不含字形**：以前粗笔画也烘在位图里，224px 帧在桌面被缩到约 118px，
+ *   双线性采样没有 mipmap，圆弧边缘会出现阶梯毛刺，且每帧 2.2% 的呼吸缩放会让边缘抖动；
+ *   换成矢量后由系统按实际屏幕尺寸重画，和 2×1 / 4×1 的图标一样干净；
  * - 开关切换：当 `active` 翻转（或翻转后 3 秒内组合被 Glance 冷重建）时叠一层一次性原生过渡
  *   （旧字形收束淡出），底层新状态图标从 t=0 就连续运行。720ms 播完停在全透明末帧，
  *   遮罩常驻组合内不做定时移除重组，避免 `setImageResource` 重载导致呼吸相位跳变或残影重播。
@@ -319,10 +322,16 @@ private fun TinyToggle(
         contentAlignment = Alignment.Center,
     ) {
         if (state.active) {
-            // 底层常驻呼吸电源图标（56dp 方块满铺：与待机字形同一 viewport，开关两态位置完全对齐），
-            // 过渡期间被旧待机字形遮罩层覆盖并同步亮起，过渡结束后无人打扰地继续呼吸
+            // 底层：常驻呼吸辉光（只有柔光，缩放不会露出锯齿），过渡期间被旧待机字形遮罩层覆盖
             Image(
                 provider = ImageProvider(R.drawable.widget_tiny_breath_anim),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(fg),
+                modifier = glyphModifier,
+            )
+            // 上层：粗笔画电源符号，矢量绘制 → 任意密度都是干净的抗锯齿边缘
+            Image(
+                provider = ImageProvider(R.drawable.ic_power_standby_on),
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(fg),
                 modifier = glyphModifier,

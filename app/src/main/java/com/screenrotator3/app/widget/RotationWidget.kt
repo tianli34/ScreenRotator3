@@ -73,7 +73,7 @@ enum class WidgetVariant {
  * 桌面小部件（Glance）：三套视觉共用同一份状态与点击链路，只切换视觉层。
  *
  * - 默认主题（[WidgetAppearance.DEFAULT]）：底盘 / 键帽 / 选中填充跟随应用主题深浅，
- *   选中键以主题色整块填充，图标固定尺寸（多键 22dp、1×1 26dp），无任何赛博装饰；
+ *   选中键以主题色整块填充，图标固定尺寸（多键 22dp、1×1 随键帽放大到约 46dp），无任何赛博装饰；
  * - 霓虹键帽 / HUD 面板：深空蓝黑金属底盘 + 电光青主霓虹 + 品红点缀，配色固定走
  *   [WidgetCyberPalette]，不随 Material You 变成浅 pastel 色。
  */
@@ -586,8 +586,14 @@ private fun NeonPermissionPrompt(
 /** 默认主题多键图标固定边长：不随格子宽高缩放，保证桌面与应用内预览（真实宿主尺寸）逐像素一致。 */
 private val DefaultIconSize: Dp = 22.dp
 
-/** 默认主题 1×1 电源符号固定边长（矢量自带留白，实际字形约占其一半） */
-private val DefaultTinyIconSize: Dp = 26.dp
+/**
+ * 默认主题 1×1 电源符号边长（矢量自带留白，实际字形约占框的一半）：随 1×1 键帽放大——
+ * 取宿主短边减去两侧 [DefaultWidgetPadding]（实测 56×77dp 宿主 → 46dp 框、字形 ≈22dp≈60px），
+ * 不再是此前固定的 26dp（字形仅 12.4dp≈34px）。上限 [DefaultTinyIconMax]，
+ * 部分 ROM 的 LocalSize 异常时回落到旧值 [DefaultTinyIconMin] 兜底。
+ */
+private val DefaultTinyIconMin: Dp = 26.dp
+private val DefaultTinyIconMax: Dp = 46.dp
 
 /** 默认主题底盘内边距：键帽与底盘边缘的留白，键间缝同为此值（底盘色从缝里透出） */
 private val DefaultWidgetPadding: Dp = 5.dp
@@ -597,7 +603,8 @@ private val DefaultWidgetPadding: Dp = 5.dp
  *
  * 布局与霓虹键帽同构（底层 [ModeHitRow] 整宽无缝热区 + 上层纯视觉键帽不挂点击），
  * 但没有导轨、灯带与微标：底盘内边距 5dp，四键以 5dp 间距等分。
- * 图标边长写死 [DefaultIconSize] / [DefaultTinyIconSize]——不能再用 `fillMaxSize().padding()` 反推，
+ * 多键图标边长写死 [DefaultIconSize]，1×1 符号取宿主短边减两侧内边距（[DefaultTinyIconMin]..[DefaultTinyIconMax]）——
+ * 不能再用 `fillMaxSize().padding()` 反推，
  * 桌面 2×1 实际宽度只有约 148dp，网格四等分后每格只剩约 33dp，层层内缩会把图标缩成小点
  * （dea2cb01 报告 D1），而应用内预览画布较大盖住了这个问题。
  */
@@ -739,6 +746,10 @@ private fun DefaultTinyToggle(
     } else {
         ctx.getString(R.string.widget_tiny_off_desc)
     }
+    val size = LocalSize.current
+    // 1×1 符号随键帽放大：宿主短边减两侧 5dp 内边距（56×77dp 宿主 → 46dp 框），与 WidgetsActivity 预览同一公式
+    val tinyIconSize = (minOf(size.width.value, size.height.value) - DefaultWidgetPadding.value * 2f)
+        .coerceIn(DefaultTinyIconMin.value, DefaultTinyIconMax.value).dp
     val keyRes = when {
         state.active && isDark -> R.drawable.widget_default_key_on_dark
         state.active -> R.drawable.widget_default_key_on_light
@@ -767,7 +778,7 @@ private fun DefaultTinyToggle(
                 colorFilter = ColorFilter.tint(
                     ColorProvider(Color(if (state.active) palette.onAccent else palette.iconOff))
                 ),
-                modifier = GlanceModifier.size(DefaultTinyIconSize),
+                modifier = GlanceModifier.size(tinyIconSize),
             )
         }
     }

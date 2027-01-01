@@ -215,7 +215,7 @@ class WidgetsActivity : Activity() {
             }
         }
         // 默认主题与霓虹键帽同用桌面真实宿主尺寸（56×77 / 149×77dp）：
-        // 默认主题图标是固定 22dp（1×1 为 26dp），只有按真实尺寸预览才能与桌面逐像素核对，
+        // 默认主题图标是固定 22dp（1×1 随键帽放大到 46dp），只有按真实尺寸预览才能与桌面逐像素核对，
         // 不能放大画布掩盖窄格缩图问题（dea2cb01 报告 D1）。
         return when (variant) {
             WidgetVariant.TINY_1X1 -> dp(56) to dp(77)
@@ -236,7 +236,7 @@ class WidgetsActivity : Activity() {
 
     /**
      * 默认主题预览：与桌面 `DefaultWidgetContent` 同结构、同尺寸——surface 底盘、
-     * 5dp 内边距与键间缝、surface_variant 未选中键帽、主题色选中键帽，图标固定 22dp（1×1 为 26dp）。
+     * 5dp 内边距与键间缝、surface_variant 未选中键帽、主题色选中键帽，图标固定 22dp（1×1 随键帽放大到 46dp）。
      * 深浅取本页资源夜间位（已由 `DisplayContext` 按应用外观偏好解析），色板走 [WidgetDefaultPalette]，
      * 与桌面完全同源；预览状态沿用其它外观的惯例：开启态 + 竖屏选中。
      */
@@ -252,6 +252,9 @@ class WidgetsActivity : Activity() {
         }
 
         if (variant == WidgetVariant.TINY_1X1) {
+            // 1×1 符号随键帽放大：舞台短边减两侧 5dp 内边距，与桌面 DefaultTinyToggle 同一公式（56×77dp → 46dp）
+            val (stageW, stageH) = previewSizePx(variant)
+            val tinyIconPx = (minOf(stageW, stageH) - dp(10)).coerceIn(dp(26), dp(46))
             val key = FrameLayout(this).apply {
                 setBackgroundResource(
                     if (isDark) R.drawable.widget_default_key_on_dark
@@ -263,7 +266,7 @@ class WidgetsActivity : Activity() {
                         imageTintList = ColorStateList.valueOf(palette.onAccent)
                         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                     },
-                    FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER),
+                    FrameLayout.LayoutParams(tinyIconPx, tinyIconPx, Gravity.CENTER),
                 )
             }
             root.addView(

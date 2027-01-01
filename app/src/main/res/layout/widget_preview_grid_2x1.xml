@@ -2,6 +2,7 @@
 <!--
   2×1 方向网格静态预览：无开关，一行四键四个方向（竖屏为选中态，其余冷灰蓝）。
   不画柔光，选中只靠亮青图标区分；图标在整行高度里垂直居中。
+  四格无缝均分（无间隔 View）：每格约 32.5dp，图标 26dp，与桌面实物（横向呼吸 3.5dp / 纵向 2dp）一致。
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -17,8 +18,8 @@
         android:layout_weight="1">
 
         <ImageView
-            android:layout_width="25dp"
-            android:layout_height="25dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
             android:layout_gravity="center"
             android:contentDescription="@null"
             android:src="@drawable/ic_phone_portrait"
@@ -26,17 +27,13 @@
     </FrameLayout>
 
     <FrameLayout
-        android:layout_width="4dp"
-        android:layout_height="1dp" />
-
-    <FrameLayout
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1">
 
         <ImageView
-            android:layout_width="25dp"
-            android:layout_height="25dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
             android:layout_gravity="center"
             android:contentDescription="@null"
             android:src="@drawable/ic_phone_landscape"
@@ -44,17 +41,13 @@
     </FrameLayout>
 
     <FrameLayout
-        android:layout_width="4dp"
-        android:layout_height="1dp" />
-
-    <FrameLayout
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1">
 
         <ImageView
-            android:layout_width="25dp"
-            android:layout_height="25dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
             android:layout_gravity="center"
             android:contentDescription="@null"
             android:src="@drawable/ic_phone_reverse_portrait"
@@ -62,17 +55,13 @@
     </FrameLayout>
 
     <FrameLayout
-        android:layout_width="4dp"
-        android:layout_height="1dp" />
-
-    <FrameLayout
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1">
 
         <ImageView
-            android:layout_width="25dp"
-            android:layout_height="25dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
             android:layout_gravity="center"
             android:contentDescription="@null"
             android:src="@drawable/ic_phone_reverse_landscape"

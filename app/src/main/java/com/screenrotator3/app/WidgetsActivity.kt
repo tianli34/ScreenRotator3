@@ -30,6 +30,8 @@ private const val PANEL_INSET = 5
 private const val CONTENT_INSET = 4
 private const val GLOW_PAD = 3
 private const val GAP = 4
+/** 方向网格图标横向呼吸（与 `WidgetMetrics.gridIconPadH` 一致）：四格无缝均分，每侧 3.5dp。 */
+private const val GRID_ICON_PAD_H = 3.5f
 private const val TINY_PANEL_INSET = 2
 private const val GLYPH_INSET = 2
 
@@ -258,8 +260,9 @@ class WidgetsActivity : Activity() {
             }
 
             WidgetVariant.GRID_2X1 -> {
-                // 无电源开关：一行四键；格子窄且矮，不画柔光，选中只靠亮青图标
-                // 图标与桌面同一套算法：格宽 = (availW − 3×GAP)/4，图标 = min(格宽, availH) − 2×2dp
+                // 无电源开关：一行四键无缝均分（间距为 0，不留不可触控的竖缝）；不画柔光，选中只靠亮青图标
+                // 图标与桌面同一套算法：格宽 = availW / 4，横向呼吸 3.5dp、纵向 2dp
+                // → 图标 = min(格宽 − 7dp, availH − 4dp)
                 outer.addView(
                     horizontalModes(
                         listOf(
@@ -270,6 +273,7 @@ class WidgetsActivity : Activity() {
                         ),
                         iconDp = gridIconDp(availH, availW, 4),
                         showGlow = false,
+                        gapDp = 0,
                     ),
                     LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -292,14 +296,15 @@ class WidgetsActivity : Activity() {
         modes: List<RotationMode>,
         iconDp: Int,
         showGlow: Boolean = true,
+        gapDp: Int = GAP,
     ): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
         modes.forEachIndexed { index, mode ->
-            if (index > 0) {
-                row.addView(View(this), LinearLayout.LayoutParams(dp(GAP), 1))
+            if (index > 0 && gapDp > 0) {
+                row.addView(View(this), LinearLayout.LayoutParams(dp(gapDp), 1))
             }
             row.addView(
                 modeButton(mode, mode == RotationMode.PORTRAIT, iconDp, showGlow = showGlow),
@@ -369,11 +374,15 @@ class WidgetsActivity : Activity() {
         minOf(availH, (availW - GAP * (count - 1)) / count) - GLOW_PAD * 2
 
     /**
-     * 方向网格的图标边长：与 `RotationWidget.ModeGrid` 一致（无柔光，每格 iconPadding = GAP/2），
-     * 格宽 = (availW − (count−1)×GAP)/count，图标 = min(格宽, availH) − 2×(GAP/2)。
+     * 方向网格的图标边长：与 `RotationWidget.ModeGrid` 一致（无柔光、四格无缝，无 Spacer）。
+     * 格宽 = availW / count，横向呼吸每侧 [GRID_ICON_PAD_H]（3.5dp），纵向每侧 GAP/2（2dp），
+     * 图标 = min(格宽 − 7dp, availH − 4dp)。
      */
-    private fun gridIconDp(availH: Int, availW: Int, count: Int): Int =
-        minOf(availH, (availW - GAP * (count - 1)) / count) - (GAP / 2) * 2
+    private fun gridIconDp(availH: Int, availW: Int, count: Int): Int {
+        val sideByWidth = availW.toFloat() / count - GRID_ICON_PAD_H * 2
+        val sideByHeight = availH - (GAP / 2f) * 2
+        return kotlin.math.round(minOf(sideByWidth, sideByHeight)).toInt()
+    }
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density + 0.5f).toInt()

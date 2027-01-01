@@ -23,7 +23,7 @@ class WidgetTinyReceiver : BaseRotationWidgetReceiver(WidgetVariant.TINY_1X1)
 /** 快捷模式 4×1。 */
 class WidgetWideRowReceiver : BaseRotationWidgetReceiver(WidgetVariant.ROW_4X1)
 
-/** 方向网格 2×1（四方向、无开关；沿用历史类名，桌面上已有的 2×2 旧实例升级后仍能正常渲染）。 */
+/** 方向网格 2×1（四方向一行四键、无开关；沿用历史类名，桌面已有实例升级后仍能正常渲染）。 */
 class WidgetGridReceiver : BaseRotationWidgetReceiver(WidgetVariant.GRID_2X1)
 
 /** 全部固定尺寸小部件的注册表：刷新、添加与展示顺序的唯一数据源。 */

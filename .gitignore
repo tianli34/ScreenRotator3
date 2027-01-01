@@ -16,3 +16,5 @@ gradle/gradle-daemon-jvm.properties
 # .workbuddy 下只跟踪 memory（项目日志与 MEMORY.md），其余本机产物（tools、tmp、screenshots、applications.yaml 等）不入库
 .workbuddy/*
 !.workbuddy/memory/
+__pycache__/
+*.pyc

@@ -35,7 +35,7 @@
     <!--
         桌面小部件 HUD 外观（36c34b88 分支样式）的固定霓虹配色：
         底板与柔光已烘焙进 drawable-xxhdpi/widget_cyber_panel.9.png / widget_cyber_glow.png，
-        这里只留图标与警告用色；亮 / 暗主题共用一套（不随 Material You 动态取色）。
+        这里只留图标与警告用色；亮 / 暗主题共用一套（不随 Material You 动态取色，values-night 不再覆盖）。
     -->
     <color name="widget_neon">#FF8DFBFF</color>
     <color name="widget_neon_dim">#FF8199B4</color>

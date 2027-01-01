@@ -11,12 +11,17 @@ AnimationDrawable 不会被 start，停在第 1 帧）。这里把同样的几�
 RenderThread 自驱）播放，运行时仍由 ColorFilter.tint 上动态色。
 
 仓库里生成的资源（app/src/main/res/drawable-nodpi/）：
-  - widget_tiny_breath.webp           开启态呼吸循环（20 帧 × 120ms，loop）
+  - widget_tiny_breath.webp           开启态呼吸辉光循环（20 帧 × 120ms，loop，**只含辉光不含字形**）
   - widget_tiny_on_glyph_fade.webp    开 → 关：旧开启图标收束淡出（720ms one-shot）
   - widget_tiny_off_glyph_fade.webp   关 → 开：旧待机图标收束淡出（720ms one-shot）
-  - widget_tiny_on_static.webp        应用内 / 小部件选择器静态预览（开启态一帧）
+  - widget_tiny_glow_static.webp      应用内 / 小部件选择器静态预览的辉光（一帧，同样不含字形）
 
 全部是「白 + alpha」的 RGBA，颜色由使用处的 tint 给出，因此 Material You 动态取色不受影响。
+
+注意：呼吸循环与静态辉光里**不再画字形**——粗笔画的开启态电源符号改由矢量 `ic_power_standby_on` 叠在
+辉光之上。位图字形在桌面上要被 ImageView 从 224px 缩到约 118px（43dp × 2.75），双线性采样没有 mipmap，
+圆弧边缘会出现阶梯状毛刺，每帧字形的 2.2% 呼吸缩放还会让边缘抖动；矢量则由系统按实际屏幕尺寸重画，
+和 2×1 / 4×1 的图标一样干净。
 
 用法：`python tools/bake_tiny_webp.py`（只写资源文件，不参与构建；依赖 Pillow + numpy）。
 """
@@ -151,16 +156,20 @@ class FrameRenderer:
         mask = self._over(mask, self._circle_mask(CX, bottom, half))
         return mask
 
-    def render(self, *, scale=1.0, stroke=ON_STROKE, glow=0.0, opacity=1.0):
-        """一帧 → (out_px, out_px, 4) uint8 RGBA（白 + alpha）。"""
+    def render(self, *, scale=1.0, stroke=ON_STROKE, glow=0.0, opacity=1.0, glyph=True):
+        """一帧 → (out_px, out_px, 4) uint8 RGBA（白 + alpha）。
+
+        glyph=False 时只烘辉光层：字形交给矢量 `ic_power_standby_on` 叠在上面（见模块开头的说明）。
+        """
         acc = np.zeros((self.res, self.res), dtype=np.float32)
         if glow > 0:
             # 与矢量方案一致：由外到内逐层叠 24 个半透明实心圆
             for radius, a in glow_layers(glow):
                 if a > 0.001:
                     acc = self._over(acc, self._circle_mask(CX, GLOW_CY, radius), a)
-        acc = self._over(acc, self._arc_mask(scale, stroke))
-        acc = self._over(acc, self._stem_mask(scale, stroke))
+        if glyph:
+            acc = self._over(acc, self._arc_mask(scale, stroke))
+            acc = self._over(acc, self._stem_mask(scale, stroke))
         acc *= opacity
 
         # 块平均降采样（白色 + alpha 时等价于对预乘后的 RGBA 做面积平均）
@@ -241,8 +250,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     r = FrameRenderer()
 
-    # 1. 开启态呼吸循环：20 帧 × 120ms，无限循环
-    frames = [r.render(**breath_params(i)) for i in range(BREATH_FRAMES)]
+    # 1. 开启态呼吸循环：20 帧 × 120ms，无限循环（只有辉光，字形走矢量 ic_power_standby_on）
+    frames = [r.render(**breath_params(i), glyph=False) for i in range(BREATH_FRAMES)]
     save_anim("widget_tiny_breath.webp", frames, [BREATH_FRAME_MS] * BREATH_FRAMES, loop=0)
 
     # 2. 关 → 开：旧待机符号（细笔画、无辉光）收束淡出
@@ -252,8 +261,8 @@ def main():
     off_fade, off_dur = fade_frames(r, base_scale=1.0, stroke=OFF_STROKE, glow=0.0)
     save_anim("widget_tiny_off_glyph_fade.webp", off_fade, off_dur, loop=1)
 
-    # 3. 应用内 / 小部件选择器静态预览：开启态取呼吸偏亮相位（辉光 0.7）
-    save_static("widget_tiny_on_static.webp", r.render(scale=1.0, stroke=ON_STROKE, glow=0.7))
+    # 3. 应用内 / 小部件选择器静态预览：开启态取呼吸偏亮相位（辉光 0.7，同样只有辉光）
+    save_static("widget_tiny_glow_static.webp", r.render(scale=1.0, glow=0.7, glyph=False))
 
 
 if __name__ == "__main__":

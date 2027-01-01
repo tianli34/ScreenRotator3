@@ -64,7 +64,7 @@ enum class WidgetVariant {
     /** 快捷模式：4×1，全部五种模式。 */
     ROW_4X1,
 
-    /** 方向网格：2×1，两行两列四个固定方向（无电源开关）。 */
+    /** 方向网格：2×1，一行四键四个固定方向（无电源开关；HyperOS 实测单行宿主约 148×76.5dp，四键横排刚好放下）。 */
     GRID_2X1,
 }
 
@@ -545,8 +545,15 @@ private object HudWidgetMetrics {
     /** 柔光比图标每边多出的一圈：既是选中态可见的光晕，也是图标到格边的呼吸。 */
     val glowPad: Dp = 3.dp
 
-    /** 模式按钮之间的间距（方向网格里的图标呼吸取其一半）。 */
+    /** 模式按钮之间的间距（2×1 / 4×1 快捷行用；方向网格四格无缝相邻，不再留 Spacer）。 */
     val gap: Dp = 4.dp
+
+    /**
+     * 方向网格图标的横向呼吸：四格无缝均分内容区（130dp → 每格 32.5dp），
+     * 每侧留 3.5dp 后图标仍约 25.5dp；纵向呼吸仍用 [gap] / 2 = 2dp。
+     * 这样按钮之间没有不可触控的 Spacer 缝，热区从 29.5dp 放宽到 32.5dp。
+     */
+    val gridIconPadH: Dp = 3.5.dp
 
     /** 1×1 电源符号与底板边缘的呼吸（1×1 宿主窄，2dp 才能让符号和 v41 的 46dp 一样大）。 */
     val glyphInset: Dp = 2.dp
@@ -754,17 +761,18 @@ private fun HudModeGrid(
     state: RotationWidgetState,
     modifier: GlanceModifier = GlanceModifier.fillMaxSize(),
 ) {
-    // 与快捷行一样是单行 Row：每格 defaultWeight 均分宽度、fillMaxHeight 吃满内容区高度，
-    // 图标用 fillMaxSize + padding(gap/2) 由布局算尺寸；不画柔光，选中只靠亮青图标区分
+    // 单行 Row 无缝四等分：每格 defaultWeight 均分内容区宽度、fillMaxHeight 占满内容区高度，
+    // 图标用 fillMaxSize + padding(横 3.5dp / 纵 2dp) 由布局算尺寸；不画柔光，选中只靠亮青图标区分。
+    // 不插 Spacer：图标两侧的 padding 已经给出视觉间距，用 Spacer 反而会留下点不到的竖缝
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        WidgetModes.grid.forEachIndexed { i, mode ->
-            if (i > 0) Spacer(GlanceModifier.width(HudWidgetMetrics.gap))
+        WidgetModes.grid.forEachIndexed { _, mode ->
             HudModeButton(
                 mode = mode,
                 selected = state.active && state.mode == mode,
                 showGlow = false,
-                // 网格不画柔光，图标只留一半间距当呼吸，尽量撑满小格子
-                iconPadding = HudWidgetMetrics.gap / 2f,
+                iconPaddingH = HudWidgetMetrics.gridIconPadH,
+                // 网格不画柔光，图标纵向只留一半间距当呼吸，尽量撑满格子
+                iconPaddingV = HudWidgetMetrics.gap / 2f,
                 modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
             )
         }
@@ -784,7 +792,8 @@ private fun HudModeButton(
     selected: Boolean,
     modifier: GlanceModifier,
     showGlow: Boolean = true,
-    iconPadding: Dp = HudWidgetMetrics.glowPad,
+    iconPaddingH: Dp = HudWidgetMetrics.glowPad,
+    iconPaddingV: Dp = HudWidgetMetrics.glowPad,
 ) {
     val ctx = LocalContext.current
     // 选中 = 亮青，未选中 = 冷灰蓝：两态只差明暗与冷暖，与底板的霓虹描边同一套色
@@ -820,7 +829,7 @@ private fun HudModeButton(
             provider = ImageProvider(widgetIconRes(mode)),
             contentDescription = null,
             colorFilter = ColorFilter.tint(fg),
-            modifier = GlanceModifier.fillMaxSize().padding(iconPadding),
+            modifier = GlanceModifier.fillMaxSize().padding(horizontal = iconPaddingH, vertical = iconPaddingV),
         )
     }
 }

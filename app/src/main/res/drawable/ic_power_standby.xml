@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  关闭态（待机）电源符号：细笔画版本，与开启态（widget_tiny_breath.webp）共用同一套圆环 + 竖杆几何。
+  关闭态（待机）电源符号：细笔画版本，与开启态 ic_power_standby_on 共用同一套圆环 + 竖杆几何
+  （圆心 28 / 28.4、外缘半径 13.4、顶部 54° 缺口），只有笔画粗细不同（2.2 vs 3.6）。
   几何与 b721de0 的 tools/widget_power_frames.py 一致；颜色由使用处的 tint 给出（1×1 小部件走 GlanceTheme 动态色）。
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"

@@ -354,6 +354,9 @@ class WidgetsActivity : Activity() {
     private val hudContentInset = 4
     private val hudGlowPad = 3
     private val hudGap = 4
+
+    /** 方向网格图标横向呼吸（与 `HudWidgetMetrics.gridIconPadH` 一致）：四格无缝均分，每侧 3.5dp。 */
+    private val hudGridIconPadH = 3.5f
     private val hudTinyPanelInset = 2
     private val hudGlyphInset = 2
 
@@ -439,7 +442,8 @@ class WidgetsActivity : Activity() {
             }
 
             WidgetVariant.GRID_2X1 -> {
-                // 一行四键：格宽 = (availW − 3×GAP)/4，图标 = min(格宽, availH) − 2×2dp
+                // 无电源开关：一行四键无缝均分（间距为 0，不留不可触控的竖缝）；不画柔光，选中只靠亮青图标
+                // 图标与桌面同一套算法：格宽 = availW / 4，横向呼吸 3.5dp、纵向 2dp
                 outer.addView(
                     hudHorizontalModes(
                         listOf(
@@ -450,6 +454,7 @@ class WidgetsActivity : Activity() {
                         ),
                         iconDp = hudGridIconDp(availH, availW, 4),
                         showGlow = false,
+                        gapDp = 0,
                     ),
                     LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -472,14 +477,15 @@ class WidgetsActivity : Activity() {
         modes: List<RotationMode>,
         iconDp: Int,
         showGlow: Boolean = true,
+        gapDp: Int = hudGap,
     ): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
         modes.forEachIndexed { index, mode ->
-            if (index > 0) {
-                row.addView(View(this), LinearLayout.LayoutParams(dp(hudGap), 1))
+            if (index > 0 && gapDp > 0) {
+                row.addView(View(this), LinearLayout.LayoutParams(dp(gapDp), 1))
             }
             row.addView(
                 hudModeButton(mode, mode == RotationMode.PORTRAIT, iconDp, showGlow),
@@ -542,9 +548,15 @@ class WidgetsActivity : Activity() {
     private fun hudRowIconDp(availH: Int, availW: Int, count: Int): Int =
         minOf(availH, (availW - hudGap * (count - 1)) / count) - hudGlowPad * 2
 
-    /** 方向网格图标边长（HUD 版）：min(可用高, 单格宽) - 2 × (gap / 2)。 */
-    private fun hudGridIconDp(availH: Int, availW: Int, count: Int): Int =
-        minOf(availH, (availW - hudGap * (count - 1)) / count) - (hudGap / 2) * 2
+    /**
+     * 方向网格图标边长（HUD 版）：与桌面 `HudModeGrid` 一致（无柔光、四格无缝、无 Spacer）。
+     * 格宽 = availW / count，横向呼吸每侧 [hudGridIconPadH]（3.5dp），纵向每侧 hudGap / 2（2dp）。
+     */
+    private fun hudGridIconDp(availH: Int, availW: Int, count: Int): Int {
+        val sideByWidth = availW.toFloat() / count - hudGridIconPadH * 2
+        val sideByHeight = availH - (hudGap / 2f) * 2
+        return kotlin.math.round(minOf(sideByWidth, sideByHeight)).toInt()
+    }
 
     /** 4 格宽的小部件贴近真机占宽，同时在窄屏手机上也能完整放进预览舞台。 */
     private fun wideWidgetWidthDp(): Int {

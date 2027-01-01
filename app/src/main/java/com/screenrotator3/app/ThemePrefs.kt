@@ -33,6 +33,10 @@ object ThemePrefs {
             .putString(KEY_MODE, mode.key)
             .apply()
     }
+
+    /** 供小部件仓库监听应用主题变化（默认风格小部件须同步换色），与 RotationPrefs.observed 同一惯例。 */
+    internal fun observed(context: Context) =
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 }
 
 // 覆盖 uiMode 的逻辑搬到了 DisplayContext：那里只写外观位，语言始终跟随系统。

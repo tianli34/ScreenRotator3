@@ -695,6 +695,9 @@ class MainActivity : Activity(), SettingsSheet.Host {
     override fun applyTheme(mode: ThemeMode) {
         ThemePrefs.save(this, mode)
         refreshAppearance()
+        // 默认风格桌面小部件跟随应用主题：切换深浅色后立刻刷新桌面实例（存活中的会话另由
+        // 主题色板流同步换色）；用户还在应用内时 onResume 的那次刷新不会再触发，必须在这里推一次。
+        RotationWidgetUpdater.requestUpdate(this)
     }
 
     override fun languageMode(): LanguageMode = LanguagePrefs.load(this)

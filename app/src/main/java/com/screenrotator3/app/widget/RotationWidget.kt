@@ -26,6 +26,7 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
+import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
@@ -69,11 +70,14 @@ enum class WidgetVariant {
 }
 
 /**
- * 赛博朋克 HUD 风格桌面小部件。
+ * 桌面小部件：同一份状态与点击链路，三套可切换视觉——
  *
- * 视觉语言：深空蓝黑金属底盘 + 电光青主霓虹 + 品红微点缀；选中态由「发光双层描边 + 深青渐变
- * 键帽 + 冰青图标 + 底部能量灯带 + 品红微标」共同表达，未选中仅显示钢蓝灰图标（无底、无边框、无灯标）。
- * 配色固定走 [WidgetCyberPalette]，不随 Material You 变成浅 pastel 色。
+ * - [WidgetAppearance.DEFAULT] 默认风格：应用主题色底盘 + 圆角键帽，选中整键填充主题色；
+ * - [WidgetAppearance.NEON] 霓虹键帽：深空金属底盘 + 电光青键帽（见 NeonWidgetContent）；
+ * - [WidgetAppearance.HUD] HUD 面板：切角霓虹底板 + 柔光图标（见 HudWidgetContent）。
+ *
+ * 后两套配色固定走 [WidgetCyberPalette]，不随 Material You 变成浅 pastel 色；
+ * 默认风格则刻意跟随应用主题，色板由 [WidgetThemePalette] 在应用进程里按外观偏好解析。
  */
 class RotationWidget(private val variant: WidgetVariant) : GlanceAppWidget() {
 
@@ -87,6 +91,8 @@ class RotationWidget(private val variant: WidgetVariant) : GlanceAppWidget() {
         val hasPermissionInitial = Settings.canDrawOverlays(appContext)
         val appearanceFlow = RotationWidgetRepository.observeAppearance(appContext)
         val appearanceInitial = appearanceFlow.value
+        val themePaletteFlow = RotationWidgetRepository.observeThemePalette(appContext)
+        val themePaletteInitial = themePaletteFlow.value
 
         provideContent {
             DisposableEffect(variant) {
@@ -98,7 +104,8 @@ class RotationWidget(private val variant: WidgetVariant) : GlanceAppWidget() {
             val state by stateFlow.collectAsState(initial)
             val hasPermission by permissionFlow.collectAsState(hasPermissionInitial)
             val appearance by appearanceFlow.collectAsState(appearanceInitial)
-            WidgetContent(variant, state, hasPermission, appearance)
+            val themePalette by themePaletteFlow.collectAsState(themePaletteInitial)
+            WidgetContent(variant, state, hasPermission, appearance, themePalette)
         }
     }
 }
@@ -128,15 +135,20 @@ private fun widgetTextLabelRes(mode: RotationMode): Int =
     if (mode == RotationMode.AUTO) R.string.widget_mode_off else mode.labelRes
 
 
-/** 外观分发：在 main 的霓虹键帽与 36c34b88 的 HUD 面板两套视觉之间切换，交互与状态完全共用。 */
+/**
+ * 外观分发：在默认风格（跟随应用主题）、main 的霓虹键帽与 36c34b88 的 HUD 面板三套视觉
+ * 之间切换，交互与状态完全共用。
+ */
 @androidx.compose.runtime.Composable
 private fun WidgetContent(
     variant: WidgetVariant,
     state: RotationWidgetState,
     hasPermission: Boolean,
     appearance: WidgetAppearance,
+    themePalette: WidgetThemePalette,
 ) {
     when (appearance) {
+        WidgetAppearance.DEFAULT -> DefaultWidgetContent(variant, state, hasPermission, themePalette)
         WidgetAppearance.NEON -> NeonWidgetContent(variant, state, hasPermission)
         WidgetAppearance.HUD -> HudWidgetContent(variant, state, hasPermission)
     }
@@ -159,6 +171,214 @@ private fun widgetClickAction(ctx: Context, serviceIntent: Intent): Action {
 @DrawableRes
 private fun widgetIconRes(mode: RotationMode): Int =
     if (mode == RotationMode.AUTO) R.drawable.ic_power_standby_mode else mode.tileIconRes
+
+/**
+ * 默认风格小部件：与主界面 Bento 方向卡同一套语言——surface 底盘 + 1dp stroke 描边，
+ * 未选中为 surfaceVariant 键帽 + 次级文字色图标，选中为整键填充主题色 + on_accent 图标。
+ *
+ * 所有颜色来自 [WidgetThemePalette]（应用进程按外观偏好解析好的整数，此处不再按资源名取色），
+ * 圆角由 Glance `cornerRadius(@DimenRes)` 给出（Dp overload 要 Glance 1.2，本项目钉 1.1.1，
+ * 故圆角走 dimens.xml 的常量；API 31+ 才生效，本应用 minSdk 即 31），不烘焙位图；
+ * 底盘与键帽的 1dp 描边用「外层 stroke 色 + 内层 1dp 内缩背景」的嵌套 Box 画出（Glance 没有边框修饰符）。
+ * 多键档位仍是「底层透明热区 [ModeHitRow] + 顶层纯视觉行」双层结构，触摸覆盖与另两套一致。
+ * 本风格不带呼吸动画：电源开关只切换粗 / 细两种字形（与 HUD 的静态部分同构）。
+ */
+@androidx.compose.runtime.Composable
+private fun DefaultWidgetContent(
+    variant: WidgetVariant,
+    state: RotationWidgetState,
+    hasPermission: Boolean,
+    palette: WidgetThemePalette,
+) {
+    val isTiny = variant == WidgetVariant.TINY_1X1
+    Box(
+        modifier = GlanceModifier
+            .fillMaxSize()
+            .appWidgetBackground()
+            .background(palette.strokeColor)
+            .cornerRadius(R.dimen.widget_default_corner_chassis),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .padding(1.dp)
+                .background(palette.surfaceColor)
+                .cornerRadius(R.dimen.widget_default_corner_chassis_inner),
+            contentAlignment = Alignment.Center,
+        ) {
+            when {
+                !hasPermission -> DefaultPermissionPrompt(
+                    palette = palette,
+                    modifier = GlanceModifier.fillMaxSize(),
+                )
+                isTiny -> DefaultTinyToggle(state, palette, modifier = GlanceModifier.fillMaxSize())
+                else -> {
+                    val modes = when (variant) {
+                        WidgetVariant.ROW_2X1 -> WidgetModes.compact
+                        WidgetVariant.GRID_2X1 -> WidgetModes.grid
+                        else -> WidgetModes.wide
+                    }
+                    // 底层无缝热区：纵向与顶层视觉行同边界（上下各 7dp），横向铺满整宽承接点击
+                    ModeHitRow(
+                        state = state,
+                        modes = modes,
+                        modifier = GlanceModifier.fillMaxSize().padding(vertical = 7.dp),
+                    )
+                    Box(
+                        modifier = GlanceModifier
+                            .fillMaxSize()
+                            .padding(horizontal = 8.dp, vertical = 7.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        DefaultModeVisualRow(state, modes, palette)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 纯视觉行（不挂 clickable / semantics，触摸交给底层 [ModeHitRow]）：键间 6dp 间距，键帽撑满行高。 */
+@androidx.compose.runtime.Composable
+private fun DefaultModeVisualRow(
+    state: RotationWidgetState,
+    modes: List<RotationMode>,
+    palette: WidgetThemePalette,
+) {
+    Row(
+        modifier = GlanceModifier.fillMaxSize(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        modes.forEachIndexed { i, mode ->
+            if (i > 0) Spacer(GlanceModifier.width(6.dp))
+            val selected = if (mode == RotationMode.AUTO) {
+                !state.active
+            } else {
+                state.active && state.mode == mode
+            }
+            DefaultKeyTile(
+                selected = selected,
+                palette = palette,
+                modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
+            ) {
+                // 图标边长交给布局（fillMaxSize + 内缩）：宿主给多大就用多大，不按 LocalSize 反推
+                Image(
+                    provider = ImageProvider(widgetIconRes(mode)),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(
+                        if (selected) palette.onAccentColor else palette.iconMutedColor
+                    ),
+                    modifier = GlanceModifier
+                        .fillMaxSize()
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 默认风格键帽：选中整块填充主题色（描边同色，看不出外框），未选中 surfaceVariant 底 + 1dp stroke 边。
+ * 1dp 边靠内层背景内缩 1dp 露出外层 stroke 色实现。
+ */
+@androidx.compose.runtime.Composable
+private fun DefaultKeyTile(
+    selected: Boolean,
+    palette: WidgetThemePalette,
+    modifier: GlanceModifier,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .background(if (selected) palette.accentColor else palette.strokeColor)
+            .cornerRadius(R.dimen.widget_default_corner_key),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .padding(if (selected) 0.dp else 1.dp)
+                .background(if (selected) palette.accentColor else palette.surfaceVariantColor)
+                .cornerRadius(R.dimen.widget_default_corner_key_inner),
+            contentAlignment = Alignment.Center,
+        ) {
+            content()
+        }
+    }
+}
+
+/**
+ * 1×1：整块点按开关，视觉是一枚键帽——开启时填充主题色 + 粗笔画电源符号（on_accent），
+ * 关闭时 surfaceVariant 键帽 + 细笔画待机符号（次级文字色）。语义文案与另两套完全一致。
+ */
+@androidx.compose.runtime.Composable
+private fun DefaultTinyToggle(
+    state: RotationWidgetState,
+    palette: WidgetThemePalette,
+    modifier: GlanceModifier = GlanceModifier.fillMaxSize(),
+) {
+    val ctx = LocalContext.current
+    val shown = if (state.active) state.mode else state.lastActive
+    val description = if (state.active) {
+        ctx.getString(R.string.widget_tiny_on_desc, ctx.getString(widgetTextLabelRes(shown)))
+    } else {
+        ctx.getString(R.string.widget_tiny_off_desc)
+    }
+
+    Box(
+        modifier = modifier
+            .clickable(widgetClickAction(ctx, RotationService.widgetToggleIntent(ctx)))
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        DefaultKeyTile(
+            selected = state.active,
+            palette = palette,
+            modifier = GlanceModifier.fillMaxSize().padding(8.dp),
+        ) {
+            Image(
+                provider = ImageProvider(
+                    if (state.active) R.drawable.ic_power_standby_on else R.drawable.ic_power_standby
+                ),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(
+                    if (state.active) palette.onAccentColor else palette.iconMutedColor
+                ),
+                modifier = GlanceModifier.fillMaxSize().padding(9.dp),
+            )
+        }
+    }
+}
+
+/** 缺少悬浮窗权限：警告色底毯 + 警告图标，点按前往授权（与另两套同一点击链路与语义）。 */
+@androidx.compose.runtime.Composable
+private fun DefaultPermissionPrompt(
+    palette: WidgetThemePalette,
+    modifier: GlanceModifier = GlanceModifier.fillMaxSize(),
+) {
+    val ctx = LocalContext.current
+    val intent = Intent(
+        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+        Uri.parse("package:${ctx.packageName}"),
+    )
+    Box(
+        modifier = modifier
+            .padding(8.dp)
+            .background(palette.warnContainerColor)
+            .cornerRadius(R.dimen.widget_default_corner_key_inner)
+            .clickable(actionStartActivity(intent))
+            .semantics { contentDescription = ctx.getString(R.string.widget_grant_desc) },
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            provider = ImageProvider(R.drawable.ic_alert),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(palette.warnColor),
+            modifier = GlanceModifier.size(24.dp),
+        )
+    }
+}
 
 private val C_CYAN = ColorProvider(Color(WidgetCyberPalette.CYAN))
 private val C_ICON_ON = ColorProvider(Color(WidgetCyberPalette.ICON_ON))

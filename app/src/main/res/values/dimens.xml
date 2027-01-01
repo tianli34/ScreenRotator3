@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        默认风格桌面小部件的圆角（Glance `cornerRadius(@DimenRes)`；Dp overload 要 Glance 1.2，
+        本项目钉在 1.1.1）。dimens 不分 values-night，桌面进程解析结果与应用主题无关，只定形状。
+        数值与底盘 1dp 描边内缩对应：外 18dp、内层 17dp，键帽外 13dp、内层 12dp。
+    -->
+    <dimen name="widget_default_corner_chassis">18dp</dimen>
+    <dimen name="widget_default_corner_chassis_inner">17dp</dimen>
+    <dimen name="widget_default_corner_key">13dp</dimen>
+    <dimen name="widget_default_corner_key_inner">12dp</dimen>
+</resources>

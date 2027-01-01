@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Configuration
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -38,14 +39,16 @@ import com.screenrotator3.app.widget.WidgetVariant
  * 小部件本身全部是固定尺寸（`resizeMode="none"`），不能在桌面拖动拉伸；
  * 每张卡片直接请求桌面把所选固定尺寸钉上去，桌面不支持时回退到手动添加引导弹窗。
  *
- * 页面顶部可在两套外观之间切换：main 的「霓虹键帽」与 36c34b88 的「HUD 面板」。
- * 切换后立即重绘预览、持久化到 [WidgetAppearancePrefs]，并通知桌面所有已有实例刷新。
+ * 页面顶部可在三套外观之间切换：跟随应用主题的默认风格、main 的「霓虹键帽」与
+ * 36c34b88 的「HUD 面板」。切换后立即重绘预览、持久化到 [WidgetAppearancePrefs]，
+ * 并通知桌面所有已有实例刷新。默认风格的预览在本页（已套应用主题的上下文）里取色，
+ * 与桌面上按应用主题解析出的真实显示同源。
  */
 class WidgetsActivity : Activity() {
 
     private lateinit var binding: ActivityWidgetsBinding
     private var mergedVariant = WidgetVariant.ROW_2X1
-    private var appearance = WidgetAppearance.NEON
+    private var appearance = WidgetAppearance.DEFAULT
     private var widgetHelpDialog: WidgetHelpDialog? = null
 
     override fun attachBaseContext(newBase: Context) {
@@ -91,6 +94,9 @@ class WidgetsActivity : Activity() {
     // ---------------------------------------------------------------- 外观切换
 
     private fun bindAppearanceSwitch() {
+        binding.segAppearanceDefault.setOnClickListener {
+            selectAppearance(WidgetAppearance.DEFAULT, it)
+        }
         binding.segAppearanceNeon.setOnClickListener {
             selectAppearance(WidgetAppearance.NEON, it)
         }
@@ -113,6 +119,7 @@ class WidgetsActivity : Activity() {
     }
 
     private fun renderAppearanceSelection() {
+        renderSegment(binding.segAppearanceDefault, appearance == WidgetAppearance.DEFAULT)
         renderSegment(binding.segAppearanceNeon, appearance == WidgetAppearance.NEON)
         renderSegment(binding.segAppearanceHud, appearance == WidgetAppearance.HUD)
     }
@@ -207,6 +214,7 @@ class WidgetsActivity : Activity() {
                 WidgetVariant.GRID_2X1 -> dp(148) to dp(75)
             }
         }
+        // 默认风格与霓虹键帽的实测宿主尺寸相同（56×77 / 149×77dp），共用这一组
         return when (variant) {
             WidgetVariant.TINY_1X1 -> dp(56) to dp(77)
             WidgetVariant.ROW_2X1 -> dp(149) to dp(77)
@@ -217,8 +225,11 @@ class WidgetsActivity : Activity() {
 
     /** 按当前外观分发预览绘制。 */
     private fun buildWidgetPreview(variant: WidgetVariant): View =
-        if (appearance == WidgetAppearance.HUD) buildHudPreview(variant)
-        else buildNeonPreview(variant)
+        when (appearance) {
+            WidgetAppearance.DEFAULT -> buildDefaultPreview(variant)
+            WidgetAppearance.HUD -> buildHudPreview(variant)
+            WidgetAppearance.NEON -> buildNeonPreview(variant)
+        }
 
     /** 按比例画出与真实 Glance 布局一致的霓虹键帽小部件示意图（main 分支外观，固定霓虹色板）。 */
     private fun buildNeonPreview(variant: WidgetVariant): View {
@@ -499,6 +510,114 @@ class WidgetsActivity : Activity() {
             }
         }
         return outer
+    }
+
+    // ---------------------------------------------------------------- 默认风格预览（跟随应用主题）
+
+    /** 圆角填充块：预览底盘 / 键帽共用，颜色在构建时按当前（已套应用主题的）上下文取色。 */
+    private fun roundedRect(color: Int, radiusDp: Int, strokeColor: Int? = null): GradientDrawable =
+        GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(radiusDp).toFloat()
+            setColor(color)
+            if (strokeColor != null) setStroke(dp(1), strokeColor)
+        }
+
+    /**
+     * 默认风格预览：surface 底盘 + 1dp stroke 边，未选中键帽 surface_variant 底 + 同色边、
+     * 选中键帽整块填 accent（图标转白），与桌面 DefaultWidgetContent 同构。
+     * 颜色直接经本页上下文取 `@color`——页面已在 attachBaseContext 套了 DisplayContext，
+     * 应用强制浅 / 深时预览跟桌面真实显示一致变化。
+     */
+    private fun buildDefaultPreview(variant: WidgetVariant): View {
+        val surface = ContextCompat.getColor(this, R.color.surface)
+        val surfaceVariant = ContextCompat.getColor(this, R.color.surface_variant)
+        val stroke = ContextCompat.getColor(this, R.color.stroke)
+        val accent = ContextCompat.getColor(this, R.color.accent)
+        val onAccent = ContextCompat.getColor(this, R.color.on_accent)
+        val muted = ContextCompat.getColor(this, R.color.text_secondary)
+
+        fun keyTile(iconRes: Int, selected: Boolean, iconDp: Int): FrameLayout =
+            FrameLayout(this).apply {
+                background = roundedRect(
+                    color = if (selected) accent else surfaceVariant,
+                    radiusDp = 12,
+                    strokeColor = if (selected) null else stroke,
+                )
+                addView(
+                    ImageView(this@WidgetsActivity).apply {
+                        setImageResource(iconRes)
+                        imageTintList = ColorStateList.valueOf(if (selected) onAccent else muted)
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    },
+                    FrameLayout.LayoutParams(dp(iconDp), dp(iconDp), Gravity.CENTER),
+                )
+            }
+
+        val root = FrameLayout(this).apply {
+            background = roundedRect(surface, radiusDp = 18, strokeColor = stroke)
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            // 与桌面 DefaultWidgetContent 的内边距一致（1dp 描边含在底盘 drawable 的 stroke 里）
+            setPadding(dp(8), dp(7), dp(8), dp(7))
+        }
+
+        when (variant) {
+            WidgetVariant.TINY_1X1 -> {
+                // 1×1 时内容区不叠多键档的 8dp 外边距，键帽只留相对底盘的 8dp 内缩（与桌面一致）
+                content.setPadding(0, 0, 0, 0)
+                // 开启态键帽：整格填充主题色 + 粗笔画电源符号转白（预览固定画开启态，与另两套一致）
+                val tile = keyTile(R.drawable.ic_power_standby_on, selected = true, iconDp = 24)
+                val tileParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                )
+                // 键帽相对底盘再内缩 8dp（桌面 tiny 的 tile padding）
+                tileParams.setMargins(dp(8), dp(8), dp(8), dp(8))
+                content.addView(tile, tileParams)
+            }
+            else -> {
+                val modes = when (variant) {
+                    WidgetVariant.ROW_2X1 -> listOf(
+                        RotationMode.AUTO, RotationMode.PORTRAIT, RotationMode.LANDSCAPE
+                    )
+                    WidgetVariant.GRID_2X1 -> listOf(
+                        RotationMode.PORTRAIT, RotationMode.LANDSCAPE,
+                        RotationMode.REVERSE_PORTRAIT, RotationMode.REVERSE_LANDSCAPE,
+                    )
+                    else -> listOf(
+                        RotationMode.AUTO, RotationMode.PORTRAIT, RotationMode.LANDSCAPE,
+                        RotationMode.REVERSE_PORTRAIT, RotationMode.REVERSE_LANDSCAPE,
+                    )
+                }
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                modes.forEachIndexed { index, mode ->
+                    if (index > 0) {
+                        row.addView(View(this), LinearLayout.LayoutParams(dp(6), 1))
+                    }
+                    @DrawableRes val iconRes =
+                        if (mode == RotationMode.AUTO) R.drawable.ic_power_standby_mode
+                        else mode.tileIconRes
+                    row.addView(
+                        keyTile(iconRes, mode == RotationMode.PORTRAIT, iconDp = 23),
+                        LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f),
+                    )
+                }
+                content.addView(
+                    row,
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
+                )
+            }
+        }
+        root.addView(
+            content,
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
+        )
+        return root
     }
 
     private fun hudPreviewSizeDp(variant: WidgetVariant): Pair<Int, Int> = when (variant) {

@@ -11,6 +11,7 @@ import androidx.glance.appwidget.AppWidgetId
 import com.screenrotator3.app.BuildConfig
 import com.screenrotator3.app.RotationMode
 import com.screenrotator3.app.RotationPrefs
+import com.screenrotator3.app.ThemePrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -106,6 +107,34 @@ object RotationWidgetRepository {
     /** 持有监听器强引用：SharedPreferences 内部只弱引用监听器，交给进程级变量保存最稳妥。 */
     private var stateListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
 
+    /**
+     * 进程内共享的默认风格色板；应用外观偏好变化时重新按新主题解析，已存活的小部件会话立即换色。
+     * （只对 DEFAULT 外观生效；两套赛博外观用固定色，不订阅这一份。）
+     */
+    @Volatile
+    private var sharedThemePaletteFlow: MutableStateFlow<WidgetThemePalette>? = null
+
+    private var themePaletteListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
+
+    fun observeThemePalette(context: Context): StateFlow<WidgetThemePalette> {
+        sharedThemePaletteFlow?.let { return it }
+        synchronized(this) {
+            sharedThemePaletteFlow?.let { return it }
+            val app = context.applicationContext
+            val prefs = ThemePrefs.observed(app)
+            val flow = MutableStateFlow(WidgetThemePalette.resolve(app))
+            val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+                val next = WidgetThemePalette.resolve(app)
+                Log.d(TAG_LOG, "应用主题变化回调 -> 默认风格色板重解析")
+                flow.value = next
+            }
+            prefs.registerOnSharedPreferenceChangeListener(listener)
+            themePaletteListener = listener
+            sharedThemePaletteFlow = flow
+            return flow
+        }
+    }
+
     /** 进程内共享的小部件外观风格；切换外观时已存活的小部件会话立即重组，不必等外部刷新。 */
     @Volatile
     private var sharedAppearanceFlow: MutableStateFlow<WidgetAppearance>? = null
@@ -143,6 +172,17 @@ object RotationWidgetRepository {
             if (flow.value != next) {
                 Log.d(TAG_LOG, "刷新信号更新外观 -> $next")
                 flow.value = next
+            }
+        }
+        // 默认风格色板同理同步：系统深浅色刚翻转（应用主题为跟随系统）时偏好监听不会触发，
+        // 靠 onResume / 服务状态变化走这里重新解析；在外观不是 DEFAULT 时跳过解析省一发 DisplayContext.wrap。
+        if (sharedAppearanceFlow?.value == WidgetAppearance.DEFAULT) {
+            sharedThemePaletteFlow?.let { flow ->
+                val next = WidgetThemePalette.resolve(app)
+                if (flow.value != next) {
+                    Log.d(TAG_LOG, "刷新信号更新默认风格色板")
+                    flow.value = next
+                }
             }
         }
         refreshSignals.tryEmit(Unit)

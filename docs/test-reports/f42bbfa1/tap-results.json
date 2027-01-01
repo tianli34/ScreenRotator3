@@ -1,0 +1,98 @@
+[
+  {
+    "name": "键1左侧旧框内/新框外区域 (slot1.left+8=286, 新内框296左侧)",
+    "x": 286,
+    "y": 280,
+    "starts": 1,
+    "pre": 0,
+    "post": 1,
+    "expect": [
+      1
+    ],
+    "pass": true
+  },
+  {
+    "name": "键1右侧新框外区域 (内框右423右外6px=429, 旧宽框内)",
+    "x": 429,
+    "y": 280,
+    "starts": 1,
+    "pre": 0,
+    "post": 1,
+    "expect": [
+      1
+    ],
+    "pass": true
+  },
+  {
+    "name": "键2右侧新框外区域 (内框右602右外10px=612)",
+    "x": 612,
+    "y": 280,
+    "starts": 1,
+    "pre": 1,
+    "post": 2,
+    "expect": [
+      2
+    ],
+    "pass": true
+  },
+  {
+    "name": "键0左外旧死边 host.left+2 (83)",
+    "x": 83,
+    "y": 280,
+    "starts": 1,
+    "pre": 2,
+    "post": 0,
+    "expect": [
+      0
+    ],
+    "pass": true
+  },
+  {
+    "name": "键4右外旧死边 host.right-2 (996)",
+    "x": 996,
+    "y": 280,
+    "starts": 1,
+    "pre": 0,
+    "post": 4,
+    "expect": [
+      4
+    ],
+    "pass": true
+  },
+  {
+    "name": "视觉键缝1正中 ((264+278)/2=271)",
+    "x": 271,
+    "y": 280,
+    "starts": 1,
+    "pre": 4,
+    "post": 1,
+    "expect": [
+      1
+    ],
+    "pass": true
+  },
+  {
+    "name": "视觉键缝2正中 ((442+456)/2=449)",
+    "x": 449,
+    "y": 280,
+    "starts": 1,
+    "pre": 1,
+    "post": 2,
+    "expect": [
+      2
+    ],
+    "pass": true
+  },
+  {
+    "name": "键3图标中心 (717)",
+    "x": 717,
+    "y": 280,
+    "starts": 1,
+    "pre": 2,
+    "post": 3,
+    "expect": [
+      3
+    ],
+    "pass": true
+  }
+]

@@ -73,6 +73,7 @@ enum class WidgetVariant {
  * 桌面小部件（Glance）：三套视觉共用同一份状态与点击链路，只切换视觉层。
  *
  * - 默认主题（[WidgetAppearance.DEFAULT]）：底盘 / 选中填充跟随应用主题深浅，卡片高度对齐桌面应用图标（56dp），
+ *   1×1 为直径 56dp 的圆形（圆形底盘 + 圆形主题色选中键帽），多键为 18dp 圆角矩形；
  *   选中键以主题色整块填充、未选中键不画边框与背景只留图标，图标固定尺寸（2×1 快捷 / 方向网格 22dp、4×1 放大到 30dp、1×1 随键帽放大到约 46dp），
  *   4×1 相邻两个均未选中的键之间在 5dp 键间缝里画 1×18dp 短竖分隔线（紧挨选中键的间隙不画），无任何赛博装饰；
  * - 霓虹键帽 / HUD 面板：深空蓝黑金属底盘 + 电光青主霓虹 + 品红点缀，配色固定走
@@ -616,7 +617,7 @@ private val DefaultDividerHeight: Dp = 18.dp
 
 /**
  * 默认主题卡片高度：与桌面应用图标等高（HyperOS 实测应用图标 56dp 见方）。
- * 宿主 1 格约 77dp 高，卡片在宿主内垂直居中、上下留白——1×1 由此成为 56×56dp 正方形，
+ * 宿主 1 格约 77dp 高，卡片在宿主内垂直居中、上下留白——1×1 由此成为直径 56dp 的圆（见 [DefaultWidgetContent]），
  * 多键行高也与应用图标一致。
  */
 internal val DefaultWidgetHeight: Dp = 56.dp
@@ -627,8 +628,9 @@ internal val DefaultWidgetHeight: Dp = 56.dp
  * 布局与霓虹键帽同构（底层 [ModeHitRow] 整宽无缝热区 + 上层纯视觉键帽不挂点击），
  * 但没有导轨、灯带与微标：底盘内边距 5dp，四键以 5dp 间距等分；卡片固定 [DefaultWidgetHeight] 高。
  * 多键图标边长写死（2×1 快捷 / 方向网格 [DefaultIconSize]，4×1 [DefaultWideIconSize]），
- * 4×1 选中底色左右各内缩 [DefaultWideKeyBgInset] 居中（约 50×46dp，槽位与热区不变）；1×1 符号取卡片短边减两侧内边距（[DefaultTinyIconMin]..[DefaultTinyIconMax]）——
- * 不能再用 `fillMaxSize().padding()` 反推，
+ * 4×1 选中底色左右各内缩 [DefaultWideKeyBgInset] 居中（约 50×46dp，槽位与热区不变）；
+ * 1×1 底盘 / 选中键帽 / 缺权限提示都换成 oval 圆形 drawable，卡片取正方形（直径 [DefaultWidgetHeight]）居中，
+ * 符号取卡片短边减两侧内边距（[DefaultTinyIconMin]..[DefaultTinyIconMax]）——不能再用 `fillMaxSize().padding()` 反推，
  * 桌面 2×1 实际宽度只有约 148dp，网格四等分后每格只剩约 33dp，层层内缩会把图标缩成小点
  * （dea2cb01 报告 D1），而应用内预览画布较大盖住了这个问题。
  */
@@ -642,10 +644,21 @@ private fun DefaultWidgetContent(
     val size = LocalSize.current
     val palette = WidgetDefaultPalette.forDark(isDark)
     val isTiny = variant == WidgetVariant.TINY_1X1
-    val chassisRes = if (isDark) R.drawable.widget_default_chassis_dark
-    else R.drawable.widget_default_chassis_light
+    // 1×1 为圆形：底盘 / 选中键帽 / 缺权限提示都走 oval drawable；多键仍为 18dp 圆角矩形
+    val chassisRes = when {
+        isTiny && isDark -> R.drawable.widget_default_chassis_circle_dark
+        isTiny -> R.drawable.widget_default_chassis_circle_light
+        isDark -> R.drawable.widget_default_chassis_dark
+        else -> R.drawable.widget_default_chassis_light
+    }
+    // 1×1 卡片取正方形：宿主宽约 56.4dp 略大于 56dp 高，直接 fillMaxWidth 会拉成椭圆。
+    // 直径仍取 DefaultWidgetHeight（56dp，与桌面应用图标同高）；LocalSize 异常（≤0）时回落 56dp。
+    val tinySide = minOf(
+        size.width.value.takeIf { it > 0f } ?: DefaultWidgetHeight.value,
+        DefaultWidgetHeight.value,
+    ).dp
 
-    // 外层铺满宿主只负责 appWidgetBackground 与居中；可见卡片固定 56dp 高，不再纵向撑满 77dp 宿主
+    // 外层铺满宿主只负责 appWidgetBackground 与居中；可见卡片固定 56dp 高（1×1 为 56dp 直径圆），不再纵向撑满 77dp 宿主
     Box(
         modifier = GlanceModifier
             .fillMaxSize()
@@ -653,10 +666,11 @@ private fun DefaultWidgetContent(
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            modifier = GlanceModifier
-                .fillMaxWidth()
-                .height(DefaultWidgetHeight)
-                .background(ImageProvider(chassisRes)),
+            modifier = (if (isTiny) {
+                GlanceModifier.size(tinySide)
+            } else {
+                GlanceModifier.fillMaxWidth().height(DefaultWidgetHeight)
+            }).background(ImageProvider(chassisRes)),
             contentAlignment = Alignment.Center,
         ) {
             when {
@@ -810,8 +824,8 @@ private fun DefaultModeVisualRow(
 }
 
 /**
- * 1×1：开启为主题色键帽 + 粗笔画电源符号（白），关闭不画键帽底与描边、
- * 只在底盘上留细笔画待机符号（text_secondary），与赛博两套的粗细编码一致，但无呼吸动图。
+ * 1×1：开启为主题色圆形键帽 + 粗笔画电源符号（白），关闭不画键帽底与描边、
+ * 只在圆形底盘上留细笔画待机符号（text_secondary），与赛博两套的粗细编码一致，但无呼吸动图。
  */
 @Composable
 private fun DefaultTinyToggle(
@@ -831,8 +845,10 @@ private fun DefaultTinyToggle(
     // 1×1 符号随键帽放大：卡片短边减两侧 5dp 内边距（56dp 卡片 → 46dp 框），与 WidgetsActivity 预览同一公式
     val tinyIconSize = (minOf(size.width.value, DefaultWidgetHeight.value) - DefaultWidgetPadding.value * 2f)
         .coerceIn(DefaultTinyIconMin.value, DefaultTinyIconMax.value).dp
-    val keyOnRes = if (isDark) R.drawable.widget_default_key_on_dark
-    else R.drawable.widget_default_key_on_light
+    // 圆形键帽：与圆形底盘同径同心；Glance 同一节点上 background 不受 padding 影响（padding 只约束子节点图标），
+    // 开启态 accent 圆直接铺满 56dp 底盘（与 v66 起方形版本整块填充一致），应用内预览按同一几何绘制
+    val keyOnRes = if (isDark) R.drawable.widget_default_key_on_circle_dark
+    else R.drawable.widget_default_key_on_circle_light
 
     Box(
         modifier = modifier
@@ -872,14 +888,16 @@ private fun DefaultPermissionPrompt(
         Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
         Uri.parse("package:${ctx.packageName}"),
     )
+    // 1×1（short）为圆形底盘，警告键帽同样用 oval 版本；多键仍是圆角矩形
+    val warnRes = when {
+        short && isDark -> R.drawable.widget_default_key_warn_circle_dark
+        short -> R.drawable.widget_default_key_warn_circle_light
+        isDark -> R.drawable.widget_default_key_warn_dark
+        else -> R.drawable.widget_default_key_warn_light
+    }
     Box(
         modifier = modifier
-            .background(
-                ImageProvider(
-                    if (isDark) R.drawable.widget_default_key_warn_dark
-                    else R.drawable.widget_default_key_warn_light
-                )
-            )
+            .background(ImageProvider(warnRes))
             .clickable(actionStartActivity(intent))
             .semantics { contentDescription = ctx.getString(R.string.widget_grant_desc) },
         contentAlignment = Alignment.Center,

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 默认主题 1×1 圆形底盘·浅色：oval 圆 + stroke 细描边，填充与描边色值镜像 widget_default_chassis_light（见 WidgetDefaultPalette） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="#FFFFFFFF" />
+    <stroke
+        android:width="1dp"
+        android:color="#FFE3E7EF" />
+</shape>

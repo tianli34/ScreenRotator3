@@ -239,7 +239,7 @@ class WidgetsActivity : Activity() {
 
     /**
      * 默认主题预览：与桌面 `DefaultWidgetContent` 同结构、同尺寸——surface 底盘（固定 [DefaultWidgetHeight] 高、
-     * 在宿主舞台内垂直居中）、5dp 内边距与键间缝、仅选中键画主题色键帽（未选中只留图标）、图标固定边长（2×1 快捷 / 方向网格 22dp、4×1 放大到 30dp；1×1 随键帽放大到 46dp）；4×1 选中键帽左右各内缩 5dp 居中（约 50×46dp，槽位与热区不变），相邻两个均未选中的键之间画 1×18dp 短竖分隔线（紧挨选中键的间隙不画）。
+     * 在宿主舞台内垂直居中；1×1 为直径 56dp 的圆，取正方形宽高 + oval 底盘与选中键帽）、5dp 内边距与键间缝、仅选中键画主题色键帽（未选中只留图标）、图标固定边长（2×1 快捷 / 方向网格 22dp、4×1 放大到 30dp；1×1 随键帽放大到 46dp）；4×1 选中键帽左右各内缩 5dp 居中（约 50×46dp，槽位与热区不变），相邻两个均未选中的键之间画 1×18dp 短竖分隔线（紧挨选中键的间隙不画）。
      * 深浅取本页资源夜间位（已由 `DisplayContext` 按应用外观偏好解析），色板走 [WidgetDefaultPalette]，
      * 与桌面完全同源；预览状态沿用其它外观的惯例：开启态 + 竖屏选中。
      */
@@ -247,31 +247,40 @@ class WidgetsActivity : Activity() {
         val isDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
         val palette = WidgetDefaultPalette.forDark(isDark)
-        // 舞台铺满宿主尺寸；可见卡片固定 56dp 高、垂直居中（桌面宿主约 77dp 高，上下留白）
+        val (stageW, _) = previewSizePx(variant)
+        val isTiny = variant == WidgetVariant.TINY_1X1
+        // 舞台铺满宿主尺寸；可见卡片固定 56dp 高、垂直居中（桌面宿主约 77dp 高，上下留白）；
+        // 1×1 是直径 56dp 的圆，宽高都取 min(舞台宽, 56dp) 画成正圆（舞台宽 56dp → 56×56）
+        val cardHeightPx = dp(DefaultWidgetHeight.value.toInt())
         val stage = FrameLayout(this)
         val card = FrameLayout(this).apply {
             setBackgroundResource(
-                if (isDark) R.drawable.widget_default_chassis_dark
-                else R.drawable.widget_default_chassis_light
+                when {
+                    isTiny && isDark -> R.drawable.widget_default_chassis_circle_dark
+                    isTiny -> R.drawable.widget_default_chassis_circle_light
+                    isDark -> R.drawable.widget_default_chassis_dark
+                    else -> R.drawable.widget_default_chassis_light
+                }
             )
         }
         stage.addView(
             card,
             FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(DefaultWidgetHeight.value.toInt()),
+                if (isTiny) minOf(stageW, cardHeightPx) else ViewGroup.LayoutParams.MATCH_PARENT,
+                cardHeightPx,
                 Gravity.CENTER,
             ),
         )
 
-        if (variant == WidgetVariant.TINY_1X1) {
+        if (isTiny) {
             // 1×1 符号随键帽放大：卡片短边减两侧 5dp 内边距，与桌面 DefaultTinyToggle 同一公式（56dp 卡片 → 46dp）
-            val (stageW, _) = previewSizePx(variant)
-            val tinyIconPx = (minOf(stageW, dp(DefaultWidgetHeight.value.toInt())) - dp(10)).coerceIn(dp(26), dp(46))
+            val tinyIconPx = (minOf(stageW, cardHeightPx) - dp(10)).coerceIn(dp(26), dp(46))
             val key = FrameLayout(this).apply {
+                // 圆形键帽：与圆形底盘同径同心。桌面 Glance 的 background 不受同节点 padding 影响，
+                // 开启态 accent 圆直接铺满 56dp 底盘（不留 5dp 边），预览同几何、不加 margin 才与桌面一致
                 setBackgroundResource(
-                    if (isDark) R.drawable.widget_default_key_on_dark
-                    else R.drawable.widget_default_key_on_light
+                    if (isDark) R.drawable.widget_default_key_on_circle_dark
+                    else R.drawable.widget_default_key_on_circle_light
                 )
                 addView(
                     ImageView(this@WidgetsActivity).apply {
@@ -287,7 +296,7 @@ class WidgetsActivity : Activity() {
                 FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                ).apply { setMargins(dp(5), dp(5), dp(5), dp(5)) },
+                ),
             )
             return stage
         }

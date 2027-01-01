@@ -72,8 +72,8 @@ enum class WidgetVariant {
 /**
  * 桌面小部件（Glance）：三套视觉共用同一份状态与点击链路，只切换视觉层。
  *
- * - 默认主题（[WidgetAppearance.DEFAULT]）：底盘 / 键帽 / 选中填充跟随应用主题深浅，
- *   选中键以主题色整块填充，图标固定尺寸（多键 22dp、1×1 随键帽放大到约 46dp），无任何赛博装饰；
+ * - 默认主题（[WidgetAppearance.DEFAULT]）：底盘 / 选中填充跟随应用主题深浅，卡片高度对齐桌面应用图标（56dp），
+ *   选中键以主题色整块填充、未选中键不画边框与背景只留图标，图标固定尺寸（多键 22dp、1×1 随键帽放大到约 46dp），无任何赛博装饰；
  * - 霓虹键帽 / HUD 面板：深空蓝黑金属底盘 + 电光青主霓虹 + 品红点缀，配色固定走
  *   [WidgetCyberPalette]，不随 Material You 变成浅 pastel 色。
  */
@@ -588,7 +588,7 @@ private val DefaultIconSize: Dp = 22.dp
 
 /**
  * 默认主题 1×1 电源符号边长（矢量自带留白，实际字形约占框的一半）：随 1×1 键帽放大——
- * 取宿主短边减去两侧 [DefaultWidgetPadding]（实测 56×77dp 宿主 → 46dp 框、字形 ≈22dp≈60px），
+ * 取卡片短边减去两侧 [DefaultWidgetPadding]（56dp 卡片 → 46dp 框、字形 ≈22dp≈60px），
  * 不再是此前固定的 26dp（字形仅 12.4dp≈34px）。上限 [DefaultTinyIconMax]，
  * 部分 ROM 的 LocalSize 异常时回落到旧值 [DefaultTinyIconMin] 兜底。
  */
@@ -599,11 +599,18 @@ private val DefaultTinyIconMax: Dp = 46.dp
 private val DefaultWidgetPadding: Dp = 5.dp
 
 /**
- * 默认主题：surface 底盘 + surface_variant 未选中键帽 + 主题色选中键帽，图标只靠明暗区分选中态。
+ * 默认主题卡片高度：与桌面应用图标等高（HyperOS 实测应用图标 56dp 见方）。
+ * 宿主 1 格约 77dp 高，卡片在宿主内垂直居中、上下留白——1×1 由此成为 56×56dp 正方形，
+ * 多键行高也与应用图标一致。
+ */
+internal val DefaultWidgetHeight: Dp = 56.dp
+
+/**
+ * 默认主题：surface 底盘 + 主题色选中键帽；未选中键不画边框与背景，只在底盘上留图标。
  *
  * 布局与霓虹键帽同构（底层 [ModeHitRow] 整宽无缝热区 + 上层纯视觉键帽不挂点击），
- * 但没有导轨、灯带与微标：底盘内边距 5dp，四键以 5dp 间距等分。
- * 多键图标边长写死 [DefaultIconSize]，1×1 符号取宿主短边减两侧内边距（[DefaultTinyIconMin]..[DefaultTinyIconMax]）——
+ * 但没有导轨、灯带与微标：底盘内边距 5dp，四键以 5dp 间距等分；卡片固定 [DefaultWidgetHeight] 高。
+ * 多键图标边长写死 [DefaultIconSize]，1×1 符号取卡片短边减两侧内边距（[DefaultTinyIconMin]..[DefaultTinyIconMax]）——
  * 不能再用 `fillMaxSize().padding()` 反推，
  * 桌面 2×1 实际宽度只有约 148dp，网格四等分后每格只剩约 33dp，层层内缩会把图标缩成小点
  * （dea2cb01 报告 D1），而应用内预览画布较大盖住了这个问题。
@@ -621,69 +628,76 @@ private fun DefaultWidgetContent(
     val chassisRes = if (isDark) R.drawable.widget_default_chassis_dark
     else R.drawable.widget_default_chassis_light
 
+    // 外层铺满宿主只负责 appWidgetBackground 与居中；可见卡片固定 56dp 高，不再纵向撑满 77dp 宿主
     Box(
         modifier = GlanceModifier
             .fillMaxSize()
-            .appWidgetBackground()
-            .background(ImageProvider(chassisRes)),
+            .appWidgetBackground(),
         contentAlignment = Alignment.Center,
     ) {
-        when {
-            !hasPermission -> Box(
-                modifier = GlanceModifier.fillMaxSize().padding(DefaultWidgetPadding),
-                contentAlignment = Alignment.Center,
-            ) {
-                DefaultPermissionPrompt(
-                    short = isTiny,
+        Box(
+            modifier = GlanceModifier
+                .fillMaxWidth()
+                .height(DefaultWidgetHeight)
+                .background(ImageProvider(chassisRes)),
+            contentAlignment = Alignment.Center,
+        ) {
+            when {
+                !hasPermission -> Box(
+                    modifier = GlanceModifier.fillMaxSize().padding(DefaultWidgetPadding),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    DefaultPermissionPrompt(
+                        short = isTiny,
+                        palette = palette,
+                        isDark = isDark,
+                        modifier = GlanceModifier.fillMaxSize(),
+                    )
+                }
+
+                isTiny -> DefaultTinyToggle(
+                    state = state,
                     palette = palette,
                     isDark = isDark,
                     modifier = GlanceModifier.fillMaxSize(),
                 )
-            }
 
-            isTiny -> DefaultTinyToggle(
-                state = state,
-                palette = palette,
-                isDark = isDark,
-                modifier = GlanceModifier.fillMaxSize(),
-            )
-
-            else -> {
-                // 无导轨占位，键帽高度吃满底盘内边距之间的空间（上限 67dp 只在真实宿主约 77dp 高时生效；
-                // LocalSize 在部分 ROM 返回声明的 minHeight 时回落到下限 44dp，不撑破格子）
-                val keyHeight = ((size.height.value - 10f).coerceIn(44f, 67f)).dp
-                val modes = when (variant) {
-                    WidgetVariant.ROW_2X1 -> WidgetModes.compact
-                    WidgetVariant.GRID_2X1 -> WidgetModes.grid
-                    else -> WidgetModes.wide
-                }
-                // 底层透明热区与可见键帽同高同位（纵向只有底盘 5dp 内边距，没有霓虹的导轨占位）
-                Column(modifier = GlanceModifier.fillMaxWidth().padding(vertical = DefaultWidgetPadding)) {
-                    ModeHitRow(
-                        state = state,
-                        modes = modes,
-                        modifier = GlanceModifier.fillMaxWidth().height(keyHeight),
-                    )
-                }
-                Column(
-                    modifier = GlanceModifier
-                        .fillMaxWidth()
-                        .padding(horizontal = DefaultWidgetPadding, vertical = DefaultWidgetPadding),
-                ) {
-                    DefaultModeVisualRow(
-                        state = state,
-                        modes = modes,
-                        cellHeight = keyHeight,
-                        palette = palette,
-                        isDark = isDark,
-                    )
+                else -> {
+                    // 键帽高度 = 卡片 56dp - 上下各 5dp 内边距 = 46dp，不依赖 LocalSize（部分 ROM 返回声明 minHeight）
+                    val keyHeight = DefaultWidgetHeight - DefaultWidgetPadding * 2
+                    val modes = when (variant) {
+                        WidgetVariant.ROW_2X1 -> WidgetModes.compact
+                        WidgetVariant.GRID_2X1 -> WidgetModes.grid
+                        else -> WidgetModes.wide
+                    }
+                    // 底层透明热区与可见键帽同高同位（纵向只有底盘 5dp 内边距，没有霓虹的导轨占位）
+                    Column(modifier = GlanceModifier.fillMaxWidth().padding(vertical = DefaultWidgetPadding)) {
+                        ModeHitRow(
+                            state = state,
+                            modes = modes,
+                            modifier = GlanceModifier.fillMaxWidth().height(keyHeight),
+                        )
+                    }
+                    Column(
+                        modifier = GlanceModifier
+                            .fillMaxWidth()
+                            .padding(horizontal = DefaultWidgetPadding, vertical = DefaultWidgetPadding),
+                    ) {
+                        DefaultModeVisualRow(
+                            state = state,
+                            modes = modes,
+                            cellHeight = keyHeight,
+                            palette = palette,
+                            isDark = isDark,
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-/** 纯视觉键帽行（不挂 clickable / semantics，触摸交给底层 [ModeHitRow]）：等分键帽，5dp 间距，图标固定 [DefaultIconSize]。 */
+/** 纯视觉键帽行（不挂 clickable / semantics，触摸交给底层 [ModeHitRow]）：等分槽位，5dp 间距；仅选中键画主题色键帽，未选中只留图标。 */
 @Composable
 private fun DefaultModeVisualRow(
     state: RotationWidgetState,
@@ -694,8 +708,6 @@ private fun DefaultModeVisualRow(
 ) {
     val keyOnRes = if (isDark) R.drawable.widget_default_key_on_dark
     else R.drawable.widget_default_key_on_light
-    val keyOffRes = if (isDark) R.drawable.widget_default_key_off_dark
-    else R.drawable.widget_default_key_off_light
 
     Row(
         modifier = GlanceModifier.fillMaxWidth().height(cellHeight),
@@ -708,13 +720,15 @@ private fun DefaultModeVisualRow(
             } else {
                 state.active && state.mode == mode
             }
-            Box(
-                modifier = GlanceModifier
+            val cellModifier = if (selected) {
+                GlanceModifier
                     .defaultWeight()
                     .height(cellHeight)
-                    .background(ImageProvider(if (selected) keyOnRes else keyOffRes)),
-                contentAlignment = Alignment.Center,
-            ) {
+                    .background(ImageProvider(keyOnRes))
+            } else {
+                GlanceModifier.defaultWeight().height(cellHeight)
+            }
+            Box(modifier = cellModifier, contentAlignment = Alignment.Center) {
                 Image(
                     provider = ImageProvider(widgetIconRes(mode)),
                     contentDescription = null,
@@ -729,8 +743,8 @@ private fun DefaultModeVisualRow(
 }
 
 /**
- * 1×1：底盘内的一枚键帽即开关。开启为主题色键帽 + 粗笔画电源符号（白），关闭为
- * surface_variant 键帽 + 细笔画待机符号（text_secondary），与赛博两套的粗细编码一致，但无呼吸动图。
+ * 1×1：开启为主题色键帽 + 粗笔画电源符号（白），关闭不画键帽底与描边、
+ * 只在底盘上留细笔画待机符号（text_secondary），与赛博两套的粗细编码一致，但无呼吸动图。
  */
 @Composable
 private fun DefaultTinyToggle(
@@ -747,15 +761,11 @@ private fun DefaultTinyToggle(
         ctx.getString(R.string.widget_tiny_off_desc)
     }
     val size = LocalSize.current
-    // 1×1 符号随键帽放大：宿主短边减两侧 5dp 内边距（56×77dp 宿主 → 46dp 框），与 WidgetsActivity 预览同一公式
-    val tinyIconSize = (minOf(size.width.value, size.height.value) - DefaultWidgetPadding.value * 2f)
+    // 1×1 符号随键帽放大：卡片短边减两侧 5dp 内边距（56dp 卡片 → 46dp 框），与 WidgetsActivity 预览同一公式
+    val tinyIconSize = (minOf(size.width.value, DefaultWidgetHeight.value) - DefaultWidgetPadding.value * 2f)
         .coerceIn(DefaultTinyIconMin.value, DefaultTinyIconMax.value).dp
-    val keyRes = when {
-        state.active && isDark -> R.drawable.widget_default_key_on_dark
-        state.active -> R.drawable.widget_default_key_on_light
-        isDark -> R.drawable.widget_default_key_off_dark
-        else -> R.drawable.widget_default_key_off_light
-    }
+    val keyOnRes = if (isDark) R.drawable.widget_default_key_on_dark
+    else R.drawable.widget_default_key_on_light
 
     Box(
         modifier = modifier
@@ -763,13 +773,11 @@ private fun DefaultTinyToggle(
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = GlanceModifier
-                .fillMaxSize()
-                .padding(DefaultWidgetPadding)
-                .background(ImageProvider(keyRes)),
-            contentAlignment = Alignment.Center,
-        ) {
+        val keyModifier = GlanceModifier
+            .fillMaxSize()
+            .padding(DefaultWidgetPadding)
+            .let { if (state.active) it.background(ImageProvider(keyOnRes)) else it }
+        Box(modifier = keyModifier, contentAlignment = Alignment.Center) {
             Image(
                 provider = ImageProvider(
                     if (state.active) R.drawable.ic_power_standby_on else R.drawable.ic_power_standby

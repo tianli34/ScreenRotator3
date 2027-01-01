@@ -3,8 +3,8 @@ package com.screenrotator3.app.widget
 /**
  * 默认主题小部件色板：与应用主题（`values/colors.xml` / `values-night/colors.xml`）一一镜像。
  *
- * - 底盘 = `surface`，未选中键帽 = `surface_variant`，选中填充 = `accent`；
- * - 未选中图标 = `text_secondary`，选中图标 = `on_accent`，描边 = `stroke`；
+ * - 底盘 = `surface`，选中填充 = `accent`（未选中键不画边框与背景，直接露出底盘）；
+ * - 未选中图标 = `text_secondary`，选中图标 = `on_accent`，底盘描边 = `stroke`；
  * - 缺权限警告 = `warn` / `warn_card`。
  *
  * 这里直接写死色值而不是让 Glance 在桌面进程里解析 `@color` 资源：资源解析走的是桌面进程的
@@ -18,8 +18,6 @@ data class WidgetDefaultPalette(
     // 以下均为 ARGB 色值（镜像 colors.xml），改色时与资源同步
     val chassis: Int,
     val chassisStroke: Int,
-    val keyOff: Int,
-    val keyOffStroke: Int,
     val accent: Int,
     val onAccent: Int,
     val iconOff: Int,
@@ -31,8 +29,6 @@ data class WidgetDefaultPalette(
         val LIGHT = WidgetDefaultPalette(
             chassis = 0xFFFFFFFF.toInt(),
             chassisStroke = 0xFFE3E7EF.toInt(),
-            keyOff = 0xFFF7F8FC.toInt(),
-            keyOffStroke = 0xFFE3E7EF.toInt(),
             accent = 0xFF4368FF.toInt(),
             onAccent = 0xFFFFFFFF.toInt(),
             iconOff = 0xFF6B7280.toInt(),
@@ -44,8 +40,6 @@ data class WidgetDefaultPalette(
         val DARK = WidgetDefaultPalette(
             chassis = 0xFF1B1D23.toInt(),
             chassisStroke = 0xFF2C313B.toInt(),
-            keyOff = 0xFF20232B.toInt(),
-            keyOffStroke = 0xFF2C313B.toInt(),
             accent = 0xFF5B78FF.toInt(),
             onAccent = 0xFFFFFFFF.toInt(),
             iconOff = 0xFF9AA1AE.toInt(),

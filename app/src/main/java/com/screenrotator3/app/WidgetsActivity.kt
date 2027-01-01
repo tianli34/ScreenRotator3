@@ -27,6 +27,7 @@ import com.screenrotator3.app.widget.WidgetAppearance
 import com.screenrotator3.app.widget.WidgetAppearancePrefs
 import com.screenrotator3.app.widget.WidgetCatalog
 import com.screenrotator3.app.widget.WidgetCyberPalette
+import com.screenrotator3.app.widget.DefaultWidgetHeight
 import com.screenrotator3.app.widget.WidgetDefaultPalette
 import com.screenrotator3.app.widget.WidgetVariant
 
@@ -235,8 +236,8 @@ class WidgetsActivity : Activity() {
     // ---------------------------------------------------------------- 默认主题外观预览
 
     /**
-     * 默认主题预览：与桌面 `DefaultWidgetContent` 同结构、同尺寸——surface 底盘、
-     * 5dp 内边距与键间缝、surface_variant 未选中键帽、主题色选中键帽，图标固定 22dp（1×1 随键帽放大到 46dp）。
+     * 默认主题预览：与桌面 `DefaultWidgetContent` 同结构、同尺寸——surface 底盘（固定 [DefaultWidgetHeight] 高、
+     * 在宿主舞台内垂直居中）、5dp 内边距与键间缝、仅选中键画主题色键帽（未选中只留图标）、图标固定 22dp（1×1 随键帽放大到 46dp）。
      * 深浅取本页资源夜间位（已由 `DisplayContext` 按应用外观偏好解析），色板走 [WidgetDefaultPalette]，
      * 与桌面完全同源；预览状态沿用其它外观的惯例：开启态 + 竖屏选中。
      */
@@ -244,17 +245,27 @@ class WidgetsActivity : Activity() {
         val isDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
         val palette = WidgetDefaultPalette.forDark(isDark)
-        val root = FrameLayout(this).apply {
+        // 舞台铺满宿主尺寸；可见卡片固定 56dp 高、垂直居中（桌面宿主约 77dp 高，上下留白）
+        val stage = FrameLayout(this)
+        val card = FrameLayout(this).apply {
             setBackgroundResource(
                 if (isDark) R.drawable.widget_default_chassis_dark
                 else R.drawable.widget_default_chassis_light
             )
         }
+        stage.addView(
+            card,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(DefaultWidgetHeight.value.toInt()),
+                Gravity.CENTER,
+            ),
+        )
 
         if (variant == WidgetVariant.TINY_1X1) {
-            // 1×1 符号随键帽放大：舞台短边减两侧 5dp 内边距，与桌面 DefaultTinyToggle 同一公式（56×77dp → 46dp）
-            val (stageW, stageH) = previewSizePx(variant)
-            val tinyIconPx = (minOf(stageW, stageH) - dp(10)).coerceIn(dp(26), dp(46))
+            // 1×1 符号随键帽放大：卡片短边减两侧 5dp 内边距，与桌面 DefaultTinyToggle 同一公式（56dp 卡片 → 46dp）
+            val (stageW, _) = previewSizePx(variant)
+            val tinyIconPx = (minOf(stageW, dp(DefaultWidgetHeight.value.toInt())) - dp(10)).coerceIn(dp(26), dp(46))
             val key = FrameLayout(this).apply {
                 setBackgroundResource(
                     if (isDark) R.drawable.widget_default_key_on_dark
@@ -269,14 +280,14 @@ class WidgetsActivity : Activity() {
                     FrameLayout.LayoutParams(tinyIconPx, tinyIconPx, Gravity.CENTER),
                 )
             }
-            root.addView(
+            card.addView(
                 key,
                 FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT,
                 ).apply { setMargins(dp(5), dp(5), dp(5), dp(5)) },
             )
-            return root
+            return stage
         }
 
         val modes = when (variant) {
@@ -304,11 +315,11 @@ class WidgetsActivity : Activity() {
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
             )
         }
-        root.addView(
+        card.addView(
             content,
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
         )
-        return root
+        return stage
     }
 
     private fun defaultHorizontalModes(
@@ -332,7 +343,7 @@ class WidgetsActivity : Activity() {
         return row
     }
 
-    /** 默认主题单个键帽（预览）：选中为主题色填充 + 白图标，未选中为 surface_variant + 灰图标，图标固定 22dp。 */
+    /** 默认主题单个键位（预览）：选中为主题色填充 + 白图标，未选中不画边框与背景、只留灰图标，图标固定 22dp。 */
     private fun defaultModeButton(
         mode: RotationMode,
         selected: Boolean,
@@ -343,14 +354,12 @@ class WidgetsActivity : Activity() {
             if (mode == RotationMode.AUTO) R.drawable.ic_power_standby_mode else mode.tileIconRes
 
         return FrameLayout(this).apply {
-            setBackgroundResource(
-                when {
-                    selected && isDark -> R.drawable.widget_default_key_on_dark
-                    selected -> R.drawable.widget_default_key_on_light
-                    isDark -> R.drawable.widget_default_key_off_dark
-                    else -> R.drawable.widget_default_key_off_light
-                }
-            )
+            if (selected) {
+                setBackgroundResource(
+                    if (isDark) R.drawable.widget_default_key_on_dark
+                    else R.drawable.widget_default_key_on_light
+                )
+            }
             addView(
                 ImageView(this@WidgetsActivity).apply {
                     setImageResource(iconRes)

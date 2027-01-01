@@ -203,11 +203,16 @@ private fun NeonWidgetContent(variant: WidgetVariant, state: RotationWidgetState
                     WidgetVariant.GRID_2X1 -> WidgetModes.grid
                     else -> WidgetModes.wide
                 }
-                ModeHitRow(
-                    state = state,
-                    modes = modes,
-                    modifier = GlanceModifier.fillMaxWidth().height(keyHeight),
-                )
+                // 用与视觉列相同的纵向结构（9dp = 4dp 导轨 + 5dp 间距，外层纵向各 6dp）把底层热区行
+                // 定位到与可见键帽行完全相同的上下边界，而不是对齐到整个外层 Box 的中心
+                Column(modifier = GlanceModifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                    Spacer(GlanceModifier.height(9.dp))
+                    ModeHitRow(
+                        state = state,
+                        modes = modes,
+                        modifier = GlanceModifier.fillMaxWidth().height(keyHeight),
+                    )
+                }
                 Column(
                     modifier = GlanceModifier
                         .fillMaxWidth()

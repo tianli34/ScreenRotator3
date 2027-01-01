@@ -136,6 +136,14 @@ class FloatingBallView(context: Context) : View(context) {
         invalidate()
     }
 
+    override fun onDetachedFromWindow() {
+        removeCallbacks(longPressRunnable)
+        pressed = null
+        dragging = false
+        longPressFired = false
+        super.onDetachedFromWindow()
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val size = contentSize

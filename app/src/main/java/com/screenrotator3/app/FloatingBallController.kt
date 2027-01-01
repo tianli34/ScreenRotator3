@@ -192,9 +192,11 @@ class FloatingBallController(
                 override fun onSelect(mode: RotationMode) = Unit
 
                 override fun onLongPress() {
-                    if (expanded) return
-                    // 等本次触摸事件分发结束再交给调用方关球：回调里会同步摘掉窗口
-                    handler.post { if (ballView === self) onDismiss() }
+                    // 显式指定外层控制器成员，避免在 apply 作用域内误命中 FloatingBallView 的同名属性
+                    if (this@FloatingBallController.expanded) return
+                    // 等本次触摸事件分发结束再交给调用方关球：回调里会同步摘掉窗口；
+                    // 若误用 View.getHandler()，在视图未附着或已解绑时会返回 null 并引发 NPE
+                    this@FloatingBallController.handler.post { if (ballView === self) onDismiss() }
                 }
             }
         }

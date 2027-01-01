@@ -695,6 +695,8 @@ class MainActivity : Activity(), SettingsSheet.Host {
     override fun applyTheme(mode: ThemeMode) {
         ThemePrefs.save(this, mode)
         refreshAppearance()
+        // 应用主题变化同步到桌面：默认风格小部件跟随应用的亮 / 暗设置
+        RotationWidgetUpdater.requestUpdate(this)
     }
 
     override fun languageMode(): LanguageMode = LanguagePrefs.load(this)

@@ -131,6 +131,20 @@ object RotationWidgetRepository {
         }
     }
 
+    /** 进程内共享的应用主题深浅（跟随应用的外观设置）；默认风格小部件据此选择底盘 / 键帽配色。 */
+    @Volatile
+    private var sharedDarkFlow: MutableStateFlow<Boolean>? = null
+
+    fun observeDarkTheme(context: Context): StateFlow<Boolean> {
+        sharedDarkFlow?.let { return it }
+        synchronized(this) {
+            sharedDarkFlow?.let { return it }
+            val flow = MutableStateFlow(isAppThemeDark(context))
+            sharedDarkFlow = flow
+            return flow
+        }
+    }
+
     internal fun notifyRefresh(context: Context) {
         // 同步把最新偏好写入共享状态流：即使回调滞后或会话刚重建，下一次重组也能读到最新值
         val app = context.applicationContext
@@ -144,6 +158,11 @@ object RotationWidgetRepository {
                 Log.d(TAG_LOG, "刷新信号更新外观 -> $next")
                 flow.value = next
             }
+        }
+        // 应用主题（浅 / 深 / 跟随系统）变化同样经 notifyRefresh 同步到存活会话
+        sharedDarkFlow?.let { flow ->
+            val dark = isAppThemeDark(app)
+            if (flow.value != dark) flow.value = dark
         }
         refreshSignals.tryEmit(Unit)
     }

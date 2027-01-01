@@ -132,7 +132,8 @@
     <string name="widget_desc_row_4x1">快捷模式 4×1：全部五种方向模式一排切换</string>
     <string name="widget_desc_grid_2x1">方向网格 2×1：四个固定方向一键切换（无总开关）</string>
     <string name="widget_appearance_title">外观风格</string>
-    <string name="widget_appearance_desc">在两种赛博朋克外观之间切换，预览与桌面上已有小部件会同步更新。</string>
+    <string name="widget_appearance_desc">在三种外观之间切换：默认风格跟随应用的亮色 / 暗色主题，其余两种为赛博朋克风格。预览与桌面上已有小部件会同步更新。</string>
+    <string name="widget_appearance_default">默认</string>
     <string name="widget_appearance_neon">霓虹键帽</string>
     <string name="widget_appearance_hud">HUD 面板</string>
     <string name="widget_appearance_switched">已切换外观，桌面小部件已同步更新</string>

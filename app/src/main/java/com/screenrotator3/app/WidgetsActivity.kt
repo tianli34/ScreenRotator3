@@ -5,6 +5,8 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -38,14 +40,14 @@ import com.screenrotator3.app.widget.WidgetVariant
  * 小部件本身全部是固定尺寸（`resizeMode="none"`），不能在桌面拖动拉伸；
  * 每张卡片直接请求桌面把所选固定尺寸钉上去，桌面不支持时回退到手动添加引导弹窗。
  *
- * 页面顶部可在两套外观之间切换：main 的「霓虹键帽」与 36c34b88 的「HUD 面板」。
+ * 页面顶部可在三套外观之间切换：默认风格（跟随应用主题）、main 的「霓虹键帽」与 36c34b88 的「HUD 面板」。
  * 切换后立即重绘预览、持久化到 [WidgetAppearancePrefs]，并通知桌面所有已有实例刷新。
  */
 class WidgetsActivity : Activity() {
 
     private lateinit var binding: ActivityWidgetsBinding
     private var mergedVariant = WidgetVariant.ROW_2X1
-    private var appearance = WidgetAppearance.NEON
+    private var appearance = WidgetAppearance.DEFAULT
     private var widgetHelpDialog: WidgetHelpDialog? = null
 
     override fun attachBaseContext(newBase: Context) {
@@ -91,6 +93,9 @@ class WidgetsActivity : Activity() {
     // ---------------------------------------------------------------- 外观切换
 
     private fun bindAppearanceSwitch() {
+        binding.segAppearanceDefault.setOnClickListener {
+            selectAppearance(WidgetAppearance.DEFAULT, it)
+        }
         binding.segAppearanceNeon.setOnClickListener {
             selectAppearance(WidgetAppearance.NEON, it)
         }
@@ -113,6 +118,7 @@ class WidgetsActivity : Activity() {
     }
 
     private fun renderAppearanceSelection() {
+        renderSegment(binding.segAppearanceDefault, appearance == WidgetAppearance.DEFAULT)
         renderSegment(binding.segAppearanceNeon, appearance == WidgetAppearance.NEON)
         renderSegment(binding.segAppearanceHud, appearance == WidgetAppearance.HUD)
     }
@@ -216,9 +222,119 @@ class WidgetsActivity : Activity() {
     }
 
     /** 按当前外观分发预览绘制。 */
-    private fun buildWidgetPreview(variant: WidgetVariant): View =
-        if (appearance == WidgetAppearance.HUD) buildHudPreview(variant)
-        else buildNeonPreview(variant)
+    private fun buildWidgetPreview(variant: WidgetVariant): View = when (appearance) {
+        WidgetAppearance.DEFAULT -> buildDefaultPreview(variant)
+        WidgetAppearance.NEON -> buildNeonPreview(variant)
+        WidgetAppearance.HUD -> buildHudPreview(variant)
+    }
+
+    // ---------------------------------------------------------------- 默认风格预览（跟随应用主题）
+
+    /**
+     * 默认风格预览：颜色直接取 `surface` / `surfaceVariant` / `accent` 资源。
+     * 预览在应用内绘制，Activity 的配置已包含应用的强制亮 / 暗设置，因此这里自动跟随应用主题。
+     * 尺寸与桌面 Glance 版一致：键帽铺满格子、外层 6dp 呼吸、键间 4dp、图标固定 22dp（1×1 为 26dp）。
+     */
+    private fun buildDefaultPreview(variant: WidgetVariant): View {
+        val root = FrameLayout(this).apply {
+            background = defaultShape(R.color.surface, 20, R.color.stroke)
+        }
+        if (variant == WidgetVariant.TINY_1X1) {
+            root.addView(
+                defaultKeyView(R.drawable.ic_power_standby_on, selected = true, iconDp = 26, radiusDp = 12),
+                FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+                    .apply { setMargins(dp(6), dp(6), dp(6), dp(6)) },
+            )
+            return root
+        }
+        val modes = when (variant) {
+            WidgetVariant.GRID_2X1 -> listOf(
+                RotationMode.PORTRAIT,
+                RotationMode.LANDSCAPE,
+                RotationMode.REVERSE_PORTRAIT,
+                RotationMode.REVERSE_LANDSCAPE,
+            )
+            WidgetVariant.ROW_2X1 -> listOf(RotationMode.AUTO, RotationMode.PORTRAIT, RotationMode.LANDSCAPE)
+            else -> listOf(
+                RotationMode.AUTO,
+                RotationMode.PORTRAIT,
+                RotationMode.LANDSCAPE,
+                RotationMode.REVERSE_PORTRAIT,
+                RotationMode.REVERSE_LANDSCAPE,
+            )
+        }
+        root.addView(
+            defaultModeRow(modes, grid = variant == WidgetVariant.GRID_2X1),
+            FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+                .apply { setMargins(dp(6), dp(6), dp(6), dp(6)) },
+        )
+        return root
+    }
+
+    private fun defaultModeRow(modes: List<RotationMode>, grid: Boolean): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        modes.forEachIndexed { index, mode ->
+            if (!grid && index > 0) {
+                row.addView(View(this), LinearLayout.LayoutParams(dp(4), 1))
+            }
+            // 预览里选中态固定为「竖屏」，与霓虹 / HUD 预览保持一致
+            val key = defaultKeyView(
+                widgetIconResFor(mode),
+                selected = mode == RotationMode.PORTRAIT,
+                iconDp = 22,
+                radiusDp = 12,
+            )
+            val cell = FrameLayout(this).apply {
+                if (grid) setPadding(dp(2), 0, dp(2), 0)
+                addView(key, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            }
+            row.addView(cell, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+        }
+        return row
+    }
+
+    private fun defaultKeyView(
+        @DrawableRes iconRes: Int,
+        selected: Boolean,
+        iconDp: Int,
+        radiusDp: Int,
+    ): FrameLayout = FrameLayout(this).apply {
+        background = if (selected) {
+            defaultShape(R.color.accent, radiusDp, null)
+        } else {
+            defaultShape(R.color.surface_variant, radiusDp, R.color.stroke)
+        }
+        addView(
+            ImageView(this@WidgetsActivity).apply {
+                setImageResource(iconRes)
+                imageTintList = ColorStateList.valueOf(
+                    ContextCompat.getColor(
+                        this@WidgetsActivity,
+                        if (selected) R.color.on_accent else R.color.text_secondary
+                    )
+                )
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            },
+            FrameLayout.LayoutParams(dp(iconDp), dp(iconDp), Gravity.CENTER),
+        )
+    }
+
+    private fun defaultShape(fillRes: Int, radiusDp: Int, strokeRes: Int?): Drawable =
+        GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(radiusDp).toFloat()
+            setColor(ContextCompat.getColor(this@WidgetsActivity, fillRes))
+            if (strokeRes != null) {
+                setStroke(dp(1), ContextCompat.getColor(this@WidgetsActivity, strokeRes))
+            }
+        }
+
+    @DrawableRes
+    private fun widgetIconResFor(mode: RotationMode): Int =
+        if (mode == RotationMode.AUTO) R.drawable.ic_power_standby_mode else mode.tileIconRes
 
     /** 按比例画出与真实 Glance 布局一致的霓虹键帽小部件示意图（main 分支外观，固定霓虹色板）。 */
     private fun buildNeonPreview(variant: WidgetVariant): View {

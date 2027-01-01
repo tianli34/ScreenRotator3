@@ -132,7 +132,8 @@
     <string name="widget_desc_row_4x1">Quick modes 4×1: all five rotation modes in one row</string>
     <string name="widget_desc_grid_2x1">Orientation grid 2×1: all four orientations, no power switch</string>
     <string name="widget_appearance_title">Widget style</string>
-    <string name="widget_appearance_desc">Switch every widget and preview between the two cyberpunk looks. Existing widgets on the home screen update right away.</string>
+    <string name="widget_appearance_desc">Switch every widget and preview between three looks: Default follows the app theme, the other two are cyberpunk styles. Existing widgets on the home screen update right away.</string>
+    <string name="widget_appearance_default">Default</string>
     <string name="widget_appearance_neon">Neon keys</string>
     <string name="widget_appearance_hud">HUD panel</string>
     <string name="widget_appearance_switched">Style switched — home screen widgets updated</string>

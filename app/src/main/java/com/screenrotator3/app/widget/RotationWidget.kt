@@ -87,6 +87,8 @@ class RotationWidget(private val variant: WidgetVariant) : GlanceAppWidget() {
         val hasPermissionInitial = Settings.canDrawOverlays(appContext)
         val appearanceFlow = RotationWidgetRepository.observeAppearance(appContext)
         val appearanceInitial = appearanceFlow.value
+        val darkFlow = RotationWidgetRepository.observeDarkTheme(appContext)
+        val darkInitial = darkFlow.value
 
         provideContent {
             DisposableEffect(variant) {
@@ -98,7 +100,8 @@ class RotationWidget(private val variant: WidgetVariant) : GlanceAppWidget() {
             val state by stateFlow.collectAsState(initial)
             val hasPermission by permissionFlow.collectAsState(hasPermissionInitial)
             val appearance by appearanceFlow.collectAsState(appearanceInitial)
-            WidgetContent(variant, state, hasPermission, appearance)
+            val dark by darkFlow.collectAsState(darkInitial)
+            WidgetContent(variant, state, hasPermission, appearance, dark)
         }
     }
 }
@@ -124,19 +127,21 @@ internal object WidgetModes {
 }
 
 @StringRes
-private fun widgetTextLabelRes(mode: RotationMode): Int =
+internal fun widgetTextLabelRes(mode: RotationMode): Int =
     if (mode == RotationMode.AUTO) R.string.widget_mode_off else mode.labelRes
 
 
-/** 外观分发：在 main 的霓虹键帽与 36c34b88 的 HUD 面板两套视觉之间切换，交互与状态完全共用。 */
+/** 外观分发：默认风格（跟随应用主题）、霓虹键帽、HUD 面板三套视觉之间切换，交互与状态完全共用。 */
 @androidx.compose.runtime.Composable
 private fun WidgetContent(
     variant: WidgetVariant,
     state: RotationWidgetState,
     hasPermission: Boolean,
     appearance: WidgetAppearance,
+    dark: Boolean,
 ) {
     when (appearance) {
+        WidgetAppearance.DEFAULT -> DefaultWidgetContent(variant, state, hasPermission, dark)
         WidgetAppearance.NEON -> NeonWidgetContent(variant, state, hasPermission)
         WidgetAppearance.HUD -> HudWidgetContent(variant, state, hasPermission)
     }
@@ -145,7 +150,7 @@ private fun WidgetContent(
 /**
  * 小部件按钮点击：经透明中转 Activity 拉起前台服务，避免 Android 15+ 后台前台服务启动限制。
  */
-private fun widgetClickAction(ctx: Context, serviceIntent: Intent): Action {
+internal fun widgetClickAction(ctx: Context, serviceIntent: Intent): Action {
     val launch = Intent(serviceIntent)
         .setClass(ctx, WidgetActionActivity::class.java)
         .addFlags(
@@ -157,7 +162,7 @@ private fun widgetClickAction(ctx: Context, serviceIntent: Intent): Action {
 }
 
 @DrawableRes
-private fun widgetIconRes(mode: RotationMode): Int =
+internal fun widgetIconRes(mode: RotationMode): Int =
     if (mode == RotationMode.AUTO) R.drawable.ic_power_standby_mode else mode.tileIconRes
 
 private val C_CYAN = ColorProvider(Color(WidgetCyberPalette.CYAN))
@@ -241,7 +246,7 @@ private fun NeonWidgetContent(variant: WidgetVariant, state: RotationWidgetState
  * 而不改变任何可见键帽的宽度或位置。
  */
 @androidx.compose.runtime.Composable
-private fun ModeHitRow(
+internal fun ModeHitRow(
     state: RotationWidgetState,
     modes: List<RotationMode>,
     modifier: GlanceModifier,

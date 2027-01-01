@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 默认风格小部件的形状（颜色为固定值：桌面进程解析资源时不会继承应用的强制主题，故亮 / 暗各一份） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#FF5B78FF" />
+    <corners android:radius="12dp" />
+</shape>

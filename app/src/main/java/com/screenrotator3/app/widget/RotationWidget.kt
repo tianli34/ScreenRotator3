@@ -186,10 +186,6 @@ private fun NeonWidgetContent(variant: WidgetVariant, state: RotationWidgetState
             .background(ImageProvider(chassisRes))
             .then(
                 if (isTiny) GlanceModifier
-                else if (variant == WidgetVariant.GRID_2X1) GlanceModifier.padding(
-                    horizontal = 7.dp,
-                    vertical = 4.dp,
-                )
                 else GlanceModifier.padding(horizontal = 7.dp, vertical = 6.dp)
             ),
         contentAlignment = Alignment.Center,
@@ -213,14 +209,10 @@ private fun NeonWidgetContent(variant: WidgetVariant, state: RotationWidgetState
                     )
                 }
             }
-            variant == WidgetVariant.GRID_2X1 -> {
-                val cellHeight = (((size.height.value - 11f) / 2f).coerceIn(22f, 29f)).dp
-                Column(modifier = GlanceModifier.fillMaxWidth()) {
-                    NeonHudTopRail(compact = true)
-                    Spacer(GlanceModifier.height(3.dp))
-                    NeonModeGrid(state, cellHeight = cellHeight)
-                }
-            }
+            variant == WidgetVariant.GRID_2X1 -> NeonModeGrid(
+                state,
+                modifier = GlanceModifier.fillMaxSize(),
+            )
             else -> Unit
         }
     }
@@ -231,12 +223,12 @@ private fun NeonWidgetContent(variant: WidgetVariant, state: RotationWidgetState
  * 全部用固定 dp 的 Box 绘制，横竖厚度不受小部件宽高拉伸影响。
  */
 @androidx.compose.runtime.Composable
-private fun NeonHudTopRail(compact: Boolean = false) {
+private fun NeonHudTopRail() {
     Row(
         modifier = GlanceModifier.fillMaxWidth().height(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(GlanceModifier.width(if (compact) 12.dp else 16.dp).height(2.dp).background(C_CYAN)) {}
+        Box(GlanceModifier.width(16.dp).height(2.dp).background(C_CYAN)) {}
         Spacer(GlanceModifier.width(3.dp))
         Box(GlanceModifier.width(4.dp).height(2.dp).background(C_MAGENTA)) {}
         Spacer(GlanceModifier.defaultWeight())
@@ -244,7 +236,7 @@ private fun NeonHudTopRail(compact: Boolean = false) {
         Spacer(GlanceModifier.width(2.dp))
         Box(GlanceModifier.width(3.dp).height(2.dp).background(C_RAIL_DIM)) {}
         Spacer(GlanceModifier.width(3.dp))
-        Box(GlanceModifier.width(if (compact) 10.dp else 14.dp).height(2.dp).background(C_RAIL_DIM)) {}
+        Box(GlanceModifier.width(14.dp).height(2.dp).background(C_RAIL_DIM)) {}
     }
 }
 
@@ -376,34 +368,33 @@ private fun NeonModeRow(
     }
 }
 
-/** 2×1 方向网格：两行两列四个固定方向（无电源开关） */
+/**
+ * 2×1 方向网格：参考 HUD 改为单行四键（无电源开关）。
+ * 与 [HudModeGrid] 一样用整行 [Row] + 四格 defaultWeight 等分、不插 Spacer，图标尺寸交给布局，
+ * 不靠 HyperOS 上返回声明尺寸的 LocalSize 反推；外层可点区无缝铺满，内层再留出键帽间的视觉缝。
+ */
 @androidx.compose.runtime.Composable
-private fun NeonModeGrid(state: RotationWidgetState, cellHeight: androidx.compose.ui.unit.Dp) {
-    Column(modifier = GlanceModifier.fillMaxWidth()) {
-        WidgetModes.grid.chunked(2).forEachIndexed { index, rowModes ->
-            if (index > 0) Spacer(GlanceModifier.height(4.dp))
-            Row(
-                modifier = GlanceModifier.fillMaxWidth().height(cellHeight),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                rowModes.forEachIndexed { i, mode ->
-                    if (i > 0) Spacer(GlanceModifier.width(5.dp))
-                    NeonModeButton(
-                        mode = mode,
-                        selected = state.active && state.mode == mode,
-                        grid = true,
-                        modifier = GlanceModifier.defaultWeight().height(cellHeight),
-                    )
-                }
-            }
+private fun NeonModeGrid(
+    state: RotationWidgetState,
+    modifier: GlanceModifier = GlanceModifier.fillMaxSize(),
+) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        WidgetModes.grid.forEach { mode ->
+            NeonModeButton(
+                mode = mode,
+                selected = state.active && state.mode == mode,
+                grid = true,
+                modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
+            )
         }
     }
 }
 
 /**
  * 赛博朋克模式键帽（保持仅图标、无文字标签）：
- * 选中 = 双层青光环描边深青键帽 + 冰青图标 + 底部青色能量条 + 右上品红微标；
- * 未选中 = 钢蓝金属面板 + 钢蓝灰图标 + 弱底灯。网格键改为右侧竖向能量条。
+ * 选中 = 双层青光环描边深青键帽 + 冰青图标 + 底部青色能量条；
+ * 未选中 = 钢蓝金属面板 + 钢蓝灰图标 + 弱底灯。
+ * 快捷行另有右上品红微标；方向网格四键为一行窄格，省略顶导轨与微标，底部能量条保留。
  */
 @androidx.compose.runtime.Composable
 private fun NeonModeButton(
@@ -427,66 +418,86 @@ private fun NeonModeButton(
     }
 
     val clickModifier = modifier
-        .background(
-            ImageProvider(
-                if (grid) {
-                    if (selected) R.drawable.widget_cyber_key_grid_on else R.drawable.widget_cyber_key_grid_off
-                } else {
-                    if (selected) R.drawable.widget_cyber_key_on else R.drawable.widget_cyber_key_off
-                }
-            )
-        )
         .clickable(widgetClickAction(ctx, RotationService.widgetSetIntent(ctx, mode)))
         .semantics { contentDescription = description }
 
+    if (grid) {
+        // 外层铺满整格响应点击（四格之间无不可触控的 Spacer 缝）；内层键帽左右各缩 2dp 形成 4dp 视觉间隔。
+        Box(modifier = clickModifier, contentAlignment = Alignment.Center) {
+            Box(
+                modifier = GlanceModifier
+                    .fillMaxSize()
+                    .padding(horizontal = 2.dp)
+                    .background(
+                        ImageProvider(
+                            if (selected) R.drawable.widget_cyber_key_grid_on
+                            else R.drawable.widget_cyber_key_grid_off
+                        )
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    provider = ImageProvider(widgetIconRes(mode)),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(if (selected) C_ICON_ON else C_ICON_OFF),
+                    modifier = GlanceModifier.fillMaxSize()
+                        .padding(horizontal = 4.5.dp, vertical = 7.dp),
+                )
+                Column(
+                    modifier = GlanceModifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    Box(
+                        GlanceModifier
+                            .width(if (selected) 14.dp else 8.dp)
+                            .height(2.dp)
+                            .background(if (selected) C_CYAN else C_LED_OFF)
+                    ) {}
+                    Spacer(GlanceModifier.height(5.dp))
+                }
+            }
+        }
+        return
+    }
+
     Box(
-        modifier = clickModifier,
+        modifier = clickModifier
+            .background(
+                ImageProvider(
+                    if (selected) R.drawable.widget_cyber_key_on else R.drawable.widget_cyber_key_off
+                )
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Image(
             provider = ImageProvider(widgetIconRes(mode)),
             contentDescription = null,
             colorFilter = ColorFilter.tint(if (selected) C_ICON_ON else C_ICON_OFF),
-            modifier = GlanceModifier.size(if (grid) 18.dp else 23.dp),
+            modifier = GlanceModifier.size(23.dp),
         )
-        if (grid) {
-            Row(
-                modifier = GlanceModifier.fillMaxSize(),
-                horizontalAlignment = Alignment.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    GlanceModifier
-                        .width(2.dp)
-                        .height(10.dp)
-                        .background(if (selected) C_CYAN else C_LED_OFF)
-                ) {}
-                Spacer(GlanceModifier.width(7.dp))
-            }
-        } else {
-            Column(
-                modifier = GlanceModifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                Box(
-                    GlanceModifier
-                        .width(if (selected) 16.dp else 8.dp)
-                        .height(2.dp)
-                        .background(if (selected) C_CYAN else C_LED_OFF)
-                ) {}
-                Spacer(GlanceModifier.height(5.dp))
-            }
-            Column(
-                modifier = GlanceModifier.fillMaxSize(),
-                horizontalAlignment = Alignment.End,
-                verticalAlignment = Alignment.Top,
-            ) {
-                Spacer(GlanceModifier.height(5.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(GlanceModifier.width(4.dp).height(2.dp).background(if (selected) C_MAGENTA else C_RAIL_DIM)) {}
-                    Spacer(GlanceModifier.width(5.dp))
-                }
+        Column(
+            modifier = GlanceModifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Box(
+                GlanceModifier
+                    .width(if (selected) 16.dp else 8.dp)
+                    .height(2.dp)
+                    .background(if (selected) C_CYAN else C_LED_OFF)
+            ) {}
+            Spacer(GlanceModifier.height(5.dp))
+        }
+        Column(
+            modifier = GlanceModifier.fillMaxSize(),
+            horizontalAlignment = Alignment.End,
+            verticalAlignment = Alignment.Top,
+        ) {
+            Spacer(GlanceModifier.height(5.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(GlanceModifier.width(4.dp).height(2.dp).background(if (selected) C_MAGENTA else C_RAIL_DIM)) {}
+                Spacer(GlanceModifier.width(5.dp))
             }
         }
     }

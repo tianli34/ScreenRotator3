@@ -1,75 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 2×1 赛博方向网格静态预览 -->
+<!-- 2×1 赛博方向网格静态预览（霓虹键帽）：一行四键，外格 2dp 内缩与 NeonModeGrid 一致 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="149dp"
     android:layout_height="77dp"
     android:background="@drawable/widget_cyber_chassis"
-    android:orientation="vertical"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
     android:paddingStart="7dp"
     android:paddingTop="6dp"
     android:paddingEnd="7dp"
     android:paddingBottom="6dp">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="4dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <View android:layout_width="12dp" android:layout_height="2dp" android:background="#FF00F0FF" />
-        <View android:layout_width="3dp" android:layout_height="1dp" />
-        <View android:layout_width="4dp" android:layout_height="2dp" android:background="#FFFF2E93" />
-        <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
-        <View android:layout_width="3dp" android:layout_height="2dp" android:background="#FF3A6E8C" />
-        <View android:layout_width="2dp" android:layout_height="1dp" />
-        <View android:layout_width="3dp" android:layout_height="2dp" android:background="#FF3A6E8C" />
-        <View android:layout_width="3dp" android:layout_height="1dp" />
-        <View android:layout_width="10dp" android:layout_height="2dp" android:background="#FF3A6E8C" />
-    </LinearLayout>
-
-    <View android:layout_width="1dp" android:layout_height="3dp" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
+    <include
+        layout="@layout/widget_preview_cell_selected"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
         android:layout_weight="1"
-        android:orientation="horizontal">
+        android:layout_marginStart="2dp"
+        android:layout_marginEnd="2dp" />
 
-        <include
-            layout="@layout/widget_preview_cell_selected"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1" />
-
-        <View android:layout_width="5dp" android:layout_height="1dp" />
-
-        <include
-            layout="@layout/widget_preview_cell_landscape"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1" />
-    </LinearLayout>
-
-    <View android:layout_width="1dp" android:layout_height="4dp" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
+    <include
+        layout="@layout/widget_preview_cell_landscape"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
         android:layout_weight="1"
-        android:orientation="horizontal">
+        android:layout_marginStart="2dp"
+        android:layout_marginEnd="2dp" />
 
-        <include
-            layout="@layout/widget_preview_cell_reverse_portrait"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1" />
+    <include
+        layout="@layout/widget_preview_cell_reverse_portrait"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:layout_marginStart="2dp"
+        android:layout_marginEnd="2dp" />
 
-        <View android:layout_width="5dp" android:layout_height="1dp" />
-
-        <include
-            layout="@layout/widget_preview_cell_reverse_landscape"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1" />
-    </LinearLayout>
+    <include
+        layout="@layout/widget_preview_cell_reverse_landscape"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:layout_marginStart="2dp"
+        android:layout_marginEnd="2dp" />
 </LinearLayout>

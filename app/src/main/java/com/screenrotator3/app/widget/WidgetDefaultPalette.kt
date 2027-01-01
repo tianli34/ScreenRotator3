@@ -5,6 +5,7 @@ package com.screenrotator3.app.widget
  *
  * - 底盘 = `surface`，选中填充 = `accent`（未选中键不画边框与背景，直接露出底盘）；
  * - 未选中图标 = `text_secondary`，选中图标 = `on_accent`，底盘描边 = `stroke`；
+ * - 4×1 相邻两个均未选中的键之间的短分隔线 = `widget_default_divider`（浅 / 深各一份）；
  * - 缺权限警告 = `warn` / `warn_card`。
  *
  * 这里直接写死色值而不是让 Glance 在桌面进程里解析 `@color` 资源：资源解析走的是桌面进程的
@@ -21,6 +22,7 @@ data class WidgetDefaultPalette(
     val accent: Int,
     val onAccent: Int,
     val iconOff: Int,
+    val divider: Int,
     val warn: Int,
     val warnCard: Int,
 ) {
@@ -32,6 +34,7 @@ data class WidgetDefaultPalette(
             accent = 0xFF4368FF.toInt(),
             onAccent = 0xFFFFFFFF.toInt(),
             iconOff = 0xFF6B7280.toInt(),
+            divider = 0xFFD5DAE5.toInt(),
             warn = 0xFFB7791F.toInt(),
             warnCard = 0xFFF6EFE4.toInt(),
         )
@@ -43,6 +46,7 @@ data class WidgetDefaultPalette(
             accent = 0xFF5B78FF.toInt(),
             onAccent = 0xFFFFFFFF.toInt(),
             iconOff = 0xFF9AA1AE.toInt(),
+            divider = 0xFF3A404D.toInt(),
             warn = 0xFFFFC46B.toInt(),
             warnCard = 0xFF37312C.toInt(),
         )

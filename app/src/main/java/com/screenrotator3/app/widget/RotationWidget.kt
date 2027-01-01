@@ -73,7 +73,8 @@ enum class WidgetVariant {
  * 桌面小部件（Glance）：三套视觉共用同一份状态与点击链路，只切换视觉层。
  *
  * - 默认主题（[WidgetAppearance.DEFAULT]）：底盘 / 选中填充跟随应用主题深浅，卡片高度对齐桌面应用图标（56dp），
- *   选中键以主题色整块填充、未选中键不画边框与背景只留图标，图标固定尺寸（2×1 快捷 / 方向网格 22dp、4×1 放大到 30dp、1×1 随键帽放大到约 46dp），无任何赛博装饰；
+ *   选中键以主题色整块填充、未选中键不画边框与背景只留图标，图标固定尺寸（2×1 快捷 / 方向网格 22dp、4×1 放大到 30dp、1×1 随键帽放大到约 46dp），
+ *   4×1 相邻两个均未选中的键之间在 5dp 键间缝里画 1×18dp 短竖分隔线（紧挨选中键的间隙不画），无任何赛博装饰；
  * - 霓虹键帽 / HUD 面板：深空蓝黑金属底盘 + 电光青主霓虹 + 品红点缀，配色固定走
  *   [WidgetCyberPalette]，不随 Material You 变成浅 pastel 色。
  */
@@ -604,6 +605,9 @@ private val DefaultTinyIconMax: Dp = 46.dp
 /** 默认主题底盘内边距：键帽与底盘边缘的留白，键间缝同为此值（底盘色从缝里透出） */
 private val DefaultWidgetPadding: Dp = 5.dp
 
+/** 默认主题 4×1 相邻未选中键之间的短分隔线长度（1dp 宽，在 5dp 键间缝内垂直居中；与霓虹 4×1 的 1×18dp 分隔线同几何） */
+private val DefaultDividerHeight: Dp = 18.dp
+
 /**
  * 默认主题卡片高度：与桌面应用图标等高（HyperOS 实测应用图标 56dp 见方）。
  * 宿主 1 格约 77dp 高，卡片在宿主内垂直居中、上下留白——1×1 由此成为 56×56dp 正方形，
@@ -697,6 +701,7 @@ private fun DefaultWidgetContent(
                             else DefaultIconSize,
                             palette = palette,
                             isDark = isDark,
+                            unselectedDivider = variant == WidgetVariant.ROW_4X1,
                         )
                     }
                 }
@@ -705,7 +710,13 @@ private fun DefaultWidgetContent(
     }
 }
 
-/** 纯视觉键帽行（不挂 clickable / semantics，触摸交给底层 [ModeHitRow]）：等分槽位，5dp 间距；仅选中键画主题色键帽，未选中只留图标。 */
+/**
+ * 纯视觉键帽行（不挂 clickable / semantics，触摸交给底层 [ModeHitRow]）：等分槽位，5dp 间距；仅选中键画主题色键帽，未选中只留图标。
+ *
+ * [unselectedDivider] 为 true 时（仅 4×1），相邻两个均未选中的键之间在原 5dp 间隙内居中画一条
+ * 1×18dp 短竖分隔线（[WidgetDefaultPalette.divider]，分隔线槽位仍是原 5dp，不改变键距、图标中心与底层热区）；
+ * 紧挨选中键的间隙不画，避免贴着选中键帽。
+ */
 @Composable
 private fun DefaultModeVisualRow(
     state: RotationWidgetState,
@@ -714,6 +725,7 @@ private fun DefaultModeVisualRow(
     iconSize: Dp,
     palette: WidgetDefaultPalette,
     isDark: Boolean,
+    unselectedDivider: Boolean = false,
 ) {
     val keyOnRes = if (isDark) R.drawable.widget_default_key_on_dark
     else R.drawable.widget_default_key_on_light
@@ -723,11 +735,33 @@ private fun DefaultModeVisualRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         modes.forEachIndexed { i, mode ->
-            if (i > 0) Spacer(GlanceModifier.width(DefaultWidgetPadding))
             val selected = if (mode == RotationMode.AUTO) {
                 !state.active
             } else {
                 state.active && state.mode == mode
+            }
+            if (i > 0) {
+                val prevMode = modes[i - 1]
+                val prevSelected = if (prevMode == RotationMode.AUTO) {
+                    !state.active
+                } else {
+                    state.active && state.mode == prevMode
+                }
+                if (unselectedDivider && !selected && !prevSelected) {
+                    Box(
+                        modifier = GlanceModifier.width(DefaultWidgetPadding).height(cellHeight),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            GlanceModifier
+                                .width(1.dp)
+                                .height(DefaultDividerHeight)
+                                .background(ColorProvider(Color(palette.divider)))
+                        ) {}
+                    }
+                } else {
+                    Spacer(GlanceModifier.width(DefaultWidgetPadding))
+                }
             }
             val cellModifier = if (selected) {
                 GlanceModifier

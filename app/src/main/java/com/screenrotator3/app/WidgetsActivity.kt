@@ -238,7 +238,7 @@ class WidgetsActivity : Activity() {
 
     /**
      * 默认主题预览：与桌面 `DefaultWidgetContent` 同结构、同尺寸——surface 底盘（固定 [DefaultWidgetHeight] 高、
-     * 在宿主舞台内垂直居中）、5dp 内边距与键间缝、仅选中键画主题色键帽（未选中只留图标）、图标固定边长（2×1 快捷 / 方向网格 22dp、4×1 放大到 30dp；1×1 随键帽放大到 46dp）。
+     * 在宿主舞台内垂直居中）、5dp 内边距与键间缝、仅选中键画主题色键帽（未选中只留图标）、图标固定边长（2×1 快捷 / 方向网格 22dp、4×1 放大到 30dp；1×1 随键帽放大到 46dp）；4×1 相邻两个均未选中的键之间画 1×18dp 短竖分隔线（紧挨选中键的间隙不画）。
      * 深浅取本页资源夜间位（已由 `DisplayContext` 按应用外观偏好解析），色板走 [WidgetDefaultPalette]，
      * 与桌面完全同源；预览状态沿用其它外观的惯例：开启态 + 竖屏选中。
      */
@@ -317,6 +317,7 @@ class WidgetsActivity : Activity() {
                     palette,
                     isDark,
                     iconDp = if (variant == WidgetVariant.ROW_4X1) DefaultWideIconSize.value.toInt() else 22,
+                    unselectedDivider = variant == WidgetVariant.ROW_4X1,
                 ),
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
             )
@@ -333,21 +334,39 @@ class WidgetsActivity : Activity() {
         palette: WidgetDefaultPalette,
         isDark: Boolean,
         iconDp: Int,
+        unselectedDivider: Boolean = false,
     ): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
         modes.forEachIndexed { index, mode ->
+            val selected = mode == RotationMode.PORTRAIT
             if (index > 0) {
-                row.addView(View(this), LinearLayout.LayoutParams(dp(5), 1))
+                val prevSelected = modes[index - 1] == RotationMode.PORTRAIT
+                row.addView(
+                    if (unselectedDivider && !selected && !prevSelected) {
+                        dividerGap(palette)
+                    } else {
+                        View(this)
+                    },
+                    LinearLayout.LayoutParams(dp(5), ViewGroup.LayoutParams.MATCH_PARENT),
+                )
             }
             row.addView(
-                defaultModeButton(mode, mode == RotationMode.PORTRAIT, palette, isDark, iconDp),
+                defaultModeButton(mode, selected, palette, isDark, iconDp),
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f),
             )
         }
         return row
+    }
+
+    /** 预览的 5dp 键间缝：4×1 相邻两个均未选中的键之间居中画 1×18dp 短竖分隔线，其余保持空白。 */
+    private fun dividerGap(palette: WidgetDefaultPalette): View {
+        val gap = FrameLayout(this)
+        val line = View(this).apply { setBackgroundColor(palette.divider) }
+        gap.addView(line, FrameLayout.LayoutParams(dp(1), dp(18), Gravity.CENTER))
+        return gap
     }
 
     /** 默认主题单个键位（预览）：选中为主题色填充 + 白图标，未选中不画边框与背景、只留灰图标，图标固定边长（4×1 30dp、其余 22dp）。 */

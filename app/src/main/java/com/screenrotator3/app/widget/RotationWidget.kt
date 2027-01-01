@@ -72,7 +72,7 @@ enum class WidgetVariant {
  * 赛博朋克 HUD 风格桌面小部件。
  *
  * 视觉语言：深空蓝黑金属底盘 + 电光青主霓虹 + 品红微点缀；选中态由「发光双层描边 + 深青渐变
- * 键帽 + 冰青图标 + 底部能量灯带 + 品红微标」共同表达，未选中为冷钢蓝面板 + 细钢蓝描边 + 弱底灯。
+ * 键帽 + 冰青图标 + 底部能量灯带 + 品红微标」共同表达，未选中为冷钢蓝无边框面板 + 弱底灯。
  * 配色固定走 [WidgetCyberPalette]，不随 Material You 变成浅 pastel 色。
  */
 class RotationWidget(private val variant: WidgetVariant) : GlanceAppWidget() {
@@ -435,7 +435,7 @@ private fun neonModeDescription(
 /**
  * 赛博朋克模式键帽（保持仅图标、无文字标签，各尺寸完全一致）：
  * 选中 = 双层青光环描边深青键帽 + 冰青 23dp 图标 + 16dp 底部青色能量条 + 右上品红微标；
- * 未选中 = 钢蓝金属面板 + 钢蓝灰图标 + 8dp 弱底灯 + 右上暗色微标。
+ * 未选中 = 无边框钢蓝金属面板 + 钢蓝灰图标 + 8dp 弱底灯 + 右上暗色微标。
  */
 @androidx.compose.runtime.Composable
 private fun NeonModeButton(

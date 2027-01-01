@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 赛博朋克键帽·未选中：冷蓝灰金属面板 + 细钢蓝描边 -->
+<!-- 赛博朋克键帽·未选中：冷蓝灰金属面板，无描边（只保留选中态键帽边框以突出当前档位） -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <corners android:radius="10dp" />
@@ -9,7 +9,4 @@
         android:centerColor="#EB121F32"
         android:endColor="#F20E1828"
         android:type="linear" />
-    <stroke
-        android:width="1dp"
-        android:color="#FF2B506D" />
 </shape>

@@ -29,6 +29,7 @@ import com.screenrotator3.app.widget.WidgetCatalog
 import com.screenrotator3.app.widget.WidgetCyberPalette
 import com.screenrotator3.app.widget.DefaultWidgetHeight
 import com.screenrotator3.app.widget.DefaultWideIconSize
+import com.screenrotator3.app.widget.DefaultWideKeyBgInset
 import com.screenrotator3.app.widget.WidgetDefaultPalette
 import com.screenrotator3.app.widget.WidgetVariant
 
@@ -238,7 +239,7 @@ class WidgetsActivity : Activity() {
 
     /**
      * 默认主题预览：与桌面 `DefaultWidgetContent` 同结构、同尺寸——surface 底盘（固定 [DefaultWidgetHeight] 高、
-     * 在宿主舞台内垂直居中）、5dp 内边距与键间缝、仅选中键画主题色键帽（未选中只留图标）、图标固定边长（2×1 快捷 / 方向网格 22dp、4×1 放大到 30dp；1×1 随键帽放大到 46dp）；4×1 相邻两个均未选中的键之间画 1×18dp 短竖分隔线（紧挨选中键的间隙不画）。
+     * 在宿主舞台内垂直居中）、5dp 内边距与键间缝、仅选中键画主题色键帽（未选中只留图标）、图标固定边长（2×1 快捷 / 方向网格 22dp、4×1 放大到 30dp；1×1 随键帽放大到 46dp）；4×1 选中键帽左右各内缩 5dp 居中（约 50×46dp，槽位与热区不变），相邻两个均未选中的键之间画 1×18dp 短竖分隔线（紧挨选中键的间隙不画）。
      * 深浅取本页资源夜间位（已由 `DisplayContext` 按应用外观偏好解析），色板走 [WidgetDefaultPalette]，
      * 与桌面完全同源；预览状态沿用其它外观的惯例：开启态 + 竖屏选中。
      */
@@ -318,6 +319,7 @@ class WidgetsActivity : Activity() {
                     isDark,
                     iconDp = if (variant == WidgetVariant.ROW_4X1) DefaultWideIconSize.value.toInt() else 22,
                     unselectedDivider = variant == WidgetVariant.ROW_4X1,
+                    selectedBgInsetDp = if (variant == WidgetVariant.ROW_4X1) DefaultWideKeyBgInset.value.toInt() else 0,
                 ),
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
             )
@@ -335,6 +337,7 @@ class WidgetsActivity : Activity() {
         isDark: Boolean,
         iconDp: Int,
         unselectedDivider: Boolean = false,
+        selectedBgInsetDp: Int = 0,
     ): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -354,7 +357,7 @@ class WidgetsActivity : Activity() {
                 )
             }
             row.addView(
-                defaultModeButton(mode, selected, palette, isDark, iconDp),
+                defaultModeButton(mode, selected, palette, isDark, iconDp, selectedBgInsetDp),
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f),
             )
         }
@@ -369,23 +372,37 @@ class WidgetsActivity : Activity() {
         return gap
     }
 
-    /** 默认主题单个键位（预览）：选中为主题色填充 + 白图标，未选中不画边框与背景、只留灰图标，图标固定边长（4×1 30dp、其余 22dp）。 */
+    /**
+     * 默认主题单个键位（预览）：选中为主题色填充 + 白图标（4×1 底色左右各内缩 [selectedBgInsetDp] 居中），
+     * 未选中不画边框与背景、只留灰图标，图标固定边长（4×1 30dp、其余 22dp）。
+     */
     private fun defaultModeButton(
         mode: RotationMode,
         selected: Boolean,
         palette: WidgetDefaultPalette,
         isDark: Boolean,
         iconDp: Int,
+        selectedBgInsetDp: Int = 0,
     ): FrameLayout {
         @DrawableRes val iconRes =
             if (mode == RotationMode.AUTO) R.drawable.ic_power_standby_mode else mode.tileIconRes
 
         return FrameLayout(this).apply {
             if (selected) {
-                setBackgroundResource(
+                val keyBg =
                     if (isDark) R.drawable.widget_default_key_on_dark
                     else R.drawable.widget_default_key_on_light
-                )
+                if (selectedBgInsetDp > 0) {
+                    addView(
+                        View(this@WidgetsActivity).apply { setBackgroundResource(keyBg) },
+                        FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                        ).apply { setMargins(dp(selectedBgInsetDp), 0, dp(selectedBgInsetDp), 0) },
+                    )
+                } else {
+                    setBackgroundResource(keyBg)
+                }
             }
             addView(
                 ImageView(this@WidgetsActivity).apply {

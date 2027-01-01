@@ -588,10 +588,16 @@ private fun NeonPermissionPrompt(
 private val DefaultIconSize: Dp = 22.dp
 
 /**
- * 默认主题 4×1 图标边长：4×1 每键槽位宽约 77dp，22dp 图标在 46dp 键高里显得过小，
+ * 默认主题 4×1 图标边长：4×1 五键等分后每键槽位宽约 60dp，22dp 图标在 46dp 键高里显得过小，
  * 放大到 30dp（手机轮廓墨迹约 25dp 高 ≈ 键高的 54%）；2×1 快捷（键宽约 43dp）与方向网格（约 33dp）仍用 [DefaultIconSize]。
  */
 internal val DefaultWideIconSize: Dp = 30.dp
+
+/**
+ * 默认主题 4×1 选中键帽左右各自内缩量：4×1 槽位约 60dp 宽，选中底色整格铺满显得过宽，
+ * 左右各收 [DefaultWideKeyBgInset]（约 50×46dp）并在格内居中；槽位宽度、图标中心与底层整宽热区均不变。
+ */
+internal val DefaultWideKeyBgInset: Dp = 5.dp
 
 /**
  * 默认主题 1×1 电源符号边长（矢量自带留白，实际字形约占框的一半）：随 1×1 键帽放大——
@@ -620,7 +626,8 @@ internal val DefaultWidgetHeight: Dp = 56.dp
  *
  * 布局与霓虹键帽同构（底层 [ModeHitRow] 整宽无缝热区 + 上层纯视觉键帽不挂点击），
  * 但没有导轨、灯带与微标：底盘内边距 5dp，四键以 5dp 间距等分；卡片固定 [DefaultWidgetHeight] 高。
- * 多键图标边长写死（2×1 快捷 / 方向网格 [DefaultIconSize]，4×1 [DefaultWideIconSize]），1×1 符号取卡片短边减两侧内边距（[DefaultTinyIconMin]..[DefaultTinyIconMax]）——
+ * 多键图标边长写死（2×1 快捷 / 方向网格 [DefaultIconSize]，4×1 [DefaultWideIconSize]），
+ * 4×1 选中底色左右各内缩 [DefaultWideKeyBgInset] 居中（约 50×46dp，槽位与热区不变）；1×1 符号取卡片短边减两侧内边距（[DefaultTinyIconMin]..[DefaultTinyIconMax]）——
  * 不能再用 `fillMaxSize().padding()` 反推，
  * 桌面 2×1 实际宽度只有约 148dp，网格四等分后每格只剩约 33dp，层层内缩会把图标缩成小点
  * （dea2cb01 报告 D1），而应用内预览画布较大盖住了这个问题。
@@ -702,6 +709,8 @@ private fun DefaultWidgetContent(
                             palette = palette,
                             isDark = isDark,
                             unselectedDivider = variant == WidgetVariant.ROW_4X1,
+                            selectedBgInset = if (variant == WidgetVariant.ROW_4X1) DefaultWideKeyBgInset
+                            else 0.dp,
                         )
                     }
                 }
@@ -716,6 +725,8 @@ private fun DefaultWidgetContent(
  * [unselectedDivider] 为 true 时（仅 4×1），相邻两个均未选中的键之间在原 5dp 间隙内居中画一条
  * 1×18dp 短竖分隔线（[WidgetDefaultPalette.divider]，分隔线槽位仍是原 5dp，不改变键距、图标中心与底层热区）；
  * 紧挨选中键的间隙不画，避免贴着选中键帽。
+ * [selectedBgInset] 为选中键帽左右内缩量（仅 4×1 传 [DefaultWideKeyBgInset]，其余 0dp）：
+ * 选中底色在外层槽位内左右各缩进该值并保持垂直满高、格内居中，图标仍居中于原槽位。
  */
 @Composable
 private fun DefaultModeVisualRow(
@@ -726,6 +737,7 @@ private fun DefaultModeVisualRow(
     palette: WidgetDefaultPalette,
     isDark: Boolean,
     unselectedDivider: Boolean = false,
+    selectedBgInset: Dp = 0.dp,
 ) {
     val keyOnRes = if (isDark) R.drawable.widget_default_key_on_dark
     else R.drawable.widget_default_key_on_light
@@ -763,15 +775,27 @@ private fun DefaultModeVisualRow(
                     Spacer(GlanceModifier.width(DefaultWidgetPadding))
                 }
             }
-            val cellModifier = if (selected) {
-                GlanceModifier
-                    .defaultWeight()
-                    .height(cellHeight)
-                    .background(ImageProvider(keyOnRes))
-            } else {
-                GlanceModifier.defaultWeight().height(cellHeight)
-            }
-            Box(modifier = cellModifier, contentAlignment = Alignment.Center) {
+            Box(
+                modifier = GlanceModifier.defaultWeight().height(cellHeight),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (selected) {
+                    // 外层 Box 负责左右内缩（子布局扣掉 padding），内层 Box 才画键帽底色：
+                    // 直接在同一 Box 上 background+padding 不会缩底色，必须拆成父子两层。
+                    Box(
+                        modifier = GlanceModifier
+                            .fillMaxWidth()
+                            .height(cellHeight)
+                            .padding(horizontal = selectedBgInset),
+                    ) {
+                        Box(
+                            modifier = GlanceModifier
+                                .fillMaxWidth()
+                                .height(cellHeight)
+                                .background(ImageProvider(keyOnRes)),
+                        ) {}
+                    }
+                }
                 Image(
                     provider = ImageProvider(widgetIconRes(mode)),
                     contentDescription = null,

@@ -264,39 +264,66 @@ class WidgetsActivity : Activity() {
             return root
         }
 
-        // 与桌面 NeonWidgetContent 一致：横向不留外层死边，顶导轨自己左右缩 7dp，键帽行铺满整宽
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            val padH = dp(7)
             val padV = dp(6)
-            setPadding(0, padV, 0, padV)
+            setPadding(padH, padV, padH, padV)
         }
 
         when (variant) {
-            WidgetVariant.ROW_2X1, WidgetVariant.ROW_4X1, WidgetVariant.GRID_2X1 -> {
+            WidgetVariant.ROW_2X1 -> {
+                addNeonRailAndSpacer(content, spacerDp = 5)
+                content.addView(
+                    horizontalModes(listOf(RotationMode.AUTO, RotationMode.PORTRAIT, RotationMode.LANDSCAPE)),
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
+                )
+            }
+            WidgetVariant.ROW_4X1 -> {
                 addNeonRailAndSpacer(content, spacerDp = 5)
                 content.addView(
                     horizontalModes(
-                        when (variant) {
-                            WidgetVariant.ROW_2X1 -> listOf(
-                                RotationMode.AUTO,
-                                RotationMode.PORTRAIT,
-                                RotationMode.LANDSCAPE,
-                            )
-                            WidgetVariant.GRID_2X1 -> listOf(
-                                RotationMode.PORTRAIT,
-                                RotationMode.LANDSCAPE,
-                                RotationMode.REVERSE_PORTRAIT,
-                                RotationMode.REVERSE_LANDSCAPE,
-                            )
-                            else -> listOf(
-                                RotationMode.AUTO,
-                                RotationMode.PORTRAIT,
-                                RotationMode.LANDSCAPE,
-                                RotationMode.REVERSE_PORTRAIT,
-                                RotationMode.REVERSE_LANDSCAPE,
-                            )
-                        }
+                        listOf(
+                            RotationMode.AUTO,
+                            RotationMode.PORTRAIT,
+                            RotationMode.LANDSCAPE,
+                            RotationMode.REVERSE_PORTRAIT,
+                            RotationMode.REVERSE_LANDSCAPE,
+                        )
                     ),
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
+                )
+            }
+            WidgetVariant.GRID_2X1 -> {
+                // 与桌面 NeonModeGrid 一致：顶导轨 + 5dp 间距 + 一行四键；格间无 Spacer，内层键帽左右各 2.5dp 内缩（视觉缝 5dp）
+                addNeonRailAndSpacer(content, spacerDp = 5)
+                val insetPx = (2.5f * resources.displayMetrics.density + 0.5f).toInt()
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                listOf(
+                    RotationMode.PORTRAIT,
+                    RotationMode.LANDSCAPE,
+                    RotationMode.REVERSE_PORTRAIT,
+                    RotationMode.REVERSE_LANDSCAPE,
+                ).forEach { mode ->
+                    row.addView(
+                        FrameLayout(this).apply {
+                            setPadding(insetPx, 0, insetPx, 0)
+                            addView(
+                                modeButton(mode, mode == RotationMode.PORTRAIT),
+                                FrameLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                ),
+                            )
+                        },
+                        LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f),
+                    )
+                }
+                content.addView(
+                    row,
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
                 )
             }
@@ -312,10 +339,7 @@ class WidgetsActivity : Activity() {
     private fun addNeonRailAndSpacer(content: LinearLayout, spacerDp: Int) {
         content.addView(
             hudRail(),
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(4)).apply {
-                marginStart = dp(7)
-                marginEnd = dp(7)
-            },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(4)),
         )
         content.addView(View(this), LinearLayout.LayoutParams(1, dp(spacerDp)))
     }
@@ -423,7 +447,6 @@ class WidgetsActivity : Activity() {
                     hudHorizontalModes(
                         listOf(RotationMode.AUTO, RotationMode.PORTRAIT, RotationMode.LANDSCAPE),
                         iconDp = hudRowIconDp(availH, availW, 3),
-                        gapDp = 0,
                     ),
                     LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -443,7 +466,6 @@ class WidgetsActivity : Activity() {
                             RotationMode.REVERSE_LANDSCAPE,
                         ),
                         iconDp = hudRowIconDp(availH, availW, 5),
-                        gapDp = 0,
                     ),
                     LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -555,9 +577,9 @@ class WidgetsActivity : Activity() {
         }
     }
 
-    /** 一排模式按钮的图标边长（HUD 版，无缝格）：min(可用高, 单格宽 - 视觉缝) - 2 × glowPad。 */
+    /** 一排模式按钮的图标边长（HUD 版）：min(可用高, 单格宽) - 2 × glowPad。 */
     private fun hudRowIconDp(availH: Int, availW: Int, count: Int): Int =
-        minOf(availH, availW / count - hudGap) - hudGlowPad * 2
+        minOf(availH, (availW - hudGap * (count - 1)) / count) - hudGlowPad * 2
 
     /**
      * 方向网格图标边长（HUD 版）：与桌面 `HudModeGrid` 一致（无柔光、四格无缝、无 Spacer）。
@@ -576,31 +598,17 @@ class WidgetsActivity : Activity() {
         return (screenWidthDp - 84).coerceIn(230, 300)
     }
 
-    /** 与桌面 NeonModeRow 一致：不插 Spacer，等分格铺满整宽，内层键帽拼出 5dp 视觉缝（两端 7dp 对齐导轨）。 */
     private fun horizontalModes(modes: List<RotationMode>): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val innerInset = (2.5f * resources.displayMetrics.density + 0.5f).toInt()
-        val edgeInset = dp(7)
         modes.forEachIndexed { index, mode ->
+            if (index > 0) {
+                row.addView(View(this), LinearLayout.LayoutParams(dp(5), 1))
+            }
             row.addView(
-                FrameLayout(this).apply {
-                    setPadding(
-                        if (index == 0) edgeInset else innerInset,
-                        0,
-                        if (index == modes.lastIndex) edgeInset else innerInset,
-                        0,
-                    )
-                    addView(
-                        modeButton(mode, mode == RotationMode.PORTRAIT),
-                        FrameLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                        ),
-                    )
-                },
+                modeButton(mode, mode == RotationMode.PORTRAIT),
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f),
             )
         }

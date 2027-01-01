@@ -1,6 +1,7 @@
 package com.screenrotator3.app
 
 import android.content.Context
+import android.content.SharedPreferences
 
 /**
  * 外观模式。默认跟随系统：夜间使用最深灰底（#121212）+ 高对比卡片，
@@ -24,15 +25,19 @@ object ThemePrefs {
     private const val KEY_MODE = "mode"
 
     fun load(context: Context): ThemeMode = ThemeMode.fromKey(
-        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(KEY_MODE, null)
+        observed(context).getString(KEY_MODE, null)
     )
 
     fun save(context: Context, mode: ThemeMode) {
-        context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        observed(context)
             .edit()
             .putString(KEY_MODE, mode.key)
             .apply()
     }
+
+    /** 供小部件仓库监听主题切换（与其它偏好文件同一套 observed 约定）。 */
+    internal fun observed(context: Context): SharedPreferences =
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 }
 
 // 覆盖 uiMode 的逻辑搬到了 DisplayContext：那里只写外观位，语言始终跟随系统。

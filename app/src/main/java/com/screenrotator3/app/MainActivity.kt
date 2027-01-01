@@ -755,6 +755,10 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
         updateSystemBarAppearance()
         sheet?.rebuild()
+
+        // 默认主题小部件跟随应用主题深浅：在App内切主题时立刻刷新桌面实例换色，
+        // 不必等回到桌面后会话冷启动或下一次 onResume（存活会话另由主题偏好流实时重组）。
+        RotationWidgetUpdater.requestUpdate(this)
     }
 
     /** 按当前资源配置重新构建主界面；保留滚动位置与还没到期的切换宽限计时。 */

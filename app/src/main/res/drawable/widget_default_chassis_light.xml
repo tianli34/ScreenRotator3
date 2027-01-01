@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 默认主题小部件底盘·浅色：surface 白底 + stroke 细描边，色值镜像 values/colors.xml（不随系统主题解析，见 WidgetDefaultPalette） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="18dp" />
+    <solid android:color="#FFFFFFFF" />
+    <stroke
+        android:width="1dp"
+        android:color="#FFE3E7EF" />
+</shape>

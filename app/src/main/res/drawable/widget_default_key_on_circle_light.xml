@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 默认主题 1×1 选中圆形键帽·浅色：oval 主题色 accent 整块填充，色值镜像 widget_default_key_on_light -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="#FF4368FF" />
+</shape>

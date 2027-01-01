@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -69,11 +70,14 @@ enum class WidgetVariant {
 }
 
 /**
- * 赛博朋克 HUD 风格桌面小部件。
+ * 桌面小部件（Glance）：三套视觉共用同一份状态与点击链路，只切换视觉层。
  *
- * 视觉语言：深空蓝黑金属底盘 + 电光青主霓虹 + 品红微点缀；选中态由「发光双层描边 + 深青渐变
- * 键帽 + 冰青图标 + 底部能量灯带 + 品红微标」共同表达，未选中仅显示钢蓝灰图标（无底、无边框、无灯标）。
- * 配色固定走 [WidgetCyberPalette]，不随 Material You 变成浅 pastel 色。
+ * - 默认主题（[WidgetAppearance.DEFAULT]）：底盘 / 选中填充跟随应用主题深浅，卡片高度对齐桌面应用图标（56dp），
+ *   1×1 为直径 56dp 的圆形（圆形底盘 + 圆形主题色选中键帽），多键为 18dp 圆角矩形；
+ *   选中键以主题色整块填充、未选中键不画边框与背景只留图标，图标固定尺寸（2×1 快捷 / 方向网格 22dp、4×1 放大到 30dp、1×1 随键帽放大到约 46dp），
+ *   4×1 相邻两个均未选中的键之间在 5dp 键间缝里画 1×18dp 短竖分隔线（紧挨选中键的间隙不画），无任何赛博装饰；
+ * - 霓虹键帽 / HUD 面板：深空蓝黑金属底盘 + 电光青主霓虹 + 品红点缀，配色固定走
+ *   [WidgetCyberPalette]，不随 Material You 变成浅 pastel 色。
  */
 class RotationWidget(private val variant: WidgetVariant) : GlanceAppWidget() {
 
@@ -87,6 +91,9 @@ class RotationWidget(private val variant: WidgetVariant) : GlanceAppWidget() {
         val hasPermissionInitial = Settings.canDrawOverlays(appContext)
         val appearanceFlow = RotationWidgetRepository.observeAppearance(appContext)
         val appearanceInitial = appearanceFlow.value
+        // 应用主题深浅（供默认主题外观选浅 / 深色板）；赛博两套外观固定深色，不读这个值
+        val themeDarkFlow = RotationWidgetRepository.observeAppTheme(appContext)
+        val themeDarkInitial = themeDarkFlow.value
 
         provideContent {
             DisposableEffect(variant) {
@@ -98,7 +105,8 @@ class RotationWidget(private val variant: WidgetVariant) : GlanceAppWidget() {
             val state by stateFlow.collectAsState(initial)
             val hasPermission by permissionFlow.collectAsState(hasPermissionInitial)
             val appearance by appearanceFlow.collectAsState(appearanceInitial)
-            WidgetContent(variant, state, hasPermission, appearance)
+            val isDark by themeDarkFlow.collectAsState(themeDarkInitial)
+            WidgetContent(variant, state, hasPermission, appearance, isDark)
         }
     }
 }
@@ -128,15 +136,17 @@ private fun widgetTextLabelRes(mode: RotationMode): Int =
     if (mode == RotationMode.AUTO) R.string.widget_mode_off else mode.labelRes
 
 
-/** 外观分发：在 main 的霓虹键帽与 36c34b88 的 HUD 面板两套视觉之间切换，交互与状态完全共用。 */
+/** 外观分发：在默认主题、main 的霓虹键帽与 36c34b88 的 HUD 面板三套视觉之间切换，交互与状态完全共用。 */
 @androidx.compose.runtime.Composable
 private fun WidgetContent(
     variant: WidgetVariant,
     state: RotationWidgetState,
     hasPermission: Boolean,
     appearance: WidgetAppearance,
+    isDark: Boolean,
 ) {
     when (appearance) {
+        WidgetAppearance.DEFAULT -> DefaultWidgetContent(variant, state, hasPermission, isDark)
         WidgetAppearance.NEON -> NeonWidgetContent(variant, state, hasPermission)
         WidgetAppearance.HUD -> HudWidgetContent(variant, state, hasPermission)
     }
@@ -570,6 +580,334 @@ private fun NeonPermissionPrompt(
             Box(GlanceModifier.width(14.dp).height(2.dp).background(C_AMBER)) {}
             Spacer(GlanceModifier.height(6.dp))
         }
+    }
+}
+
+// ---------------------------------------------------------------- 默认主题外观
+
+/** 默认主题多键图标固定边长：不随格子宽高缩放，保证桌面与应用内预览（真实宿主尺寸）逐像素一致。 */
+private val DefaultIconSize: Dp = 22.dp
+
+/**
+ * 默认主题 4×1 图标边长：4×1 五键等分后每键槽位宽约 60dp，22dp 图标在 46dp 键高里显得过小，
+ * 放大到 30dp（手机轮廓墨迹约 25dp 高 ≈ 键高的 54%）；2×1 快捷（键宽约 43dp）与方向网格（约 33dp）仍用 [DefaultIconSize]。
+ */
+internal val DefaultWideIconSize: Dp = 30.dp
+
+/**
+ * 默认主题 4×1 选中键帽左右各自内缩量：4×1 槽位约 60dp 宽，选中底色整格铺满显得过宽，
+ * 左右各收 [DefaultWideKeyBgInset]（约 50×46dp）并在格内居中；槽位宽度、图标中心与底层整宽热区均不变。
+ */
+internal val DefaultWideKeyBgInset: Dp = 5.dp
+
+/**
+ * 默认主题 1×1 电源符号边长（矢量自带留白，实际字形约占框的一半）：随 1×1 键帽放大——
+ * 取卡片短边减去两侧 [DefaultWidgetPadding]（56dp 卡片 → 46dp 框、字形 ≈22dp≈60px），
+ * 不再是此前固定的 26dp（字形仅 12.4dp≈34px）。上限 [DefaultTinyIconMax]，
+ * 部分 ROM 的 LocalSize 异常时回落到旧值 [DefaultTinyIconMin] 兜底。
+ */
+private val DefaultTinyIconMin: Dp = 26.dp
+private val DefaultTinyIconMax: Dp = 46.dp
+
+/** 默认主题底盘内边距：键帽与底盘边缘的留白，键间缝同为此值（底盘色从缝里透出） */
+private val DefaultWidgetPadding: Dp = 5.dp
+
+/** 默认主题 4×1 相邻未选中键之间的短分隔线长度（1dp 宽，在 5dp 键间缝内垂直居中；与霓虹 4×1 的 1×18dp 分隔线同几何） */
+private val DefaultDividerHeight: Dp = 18.dp
+
+/**
+ * 默认主题卡片高度：与桌面应用图标等高（HyperOS 实测应用图标 56dp 见方）。
+ * 宿主 1 格约 77dp 高，卡片在宿主内垂直居中、上下留白——1×1 由此成为直径 56dp 的圆（见 [DefaultWidgetContent]），
+ * 多键行高也与应用图标一致。
+ */
+internal val DefaultWidgetHeight: Dp = 56.dp
+
+/**
+ * 默认主题：surface 底盘 + 主题色选中键帽；未选中键不画边框与背景，只在底盘上留图标。
+ *
+ * 布局与霓虹键帽同构（底层 [ModeHitRow] 整宽无缝热区 + 上层纯视觉键帽不挂点击），
+ * 但没有导轨、灯带与微标：底盘内边距 5dp，四键以 5dp 间距等分；卡片固定 [DefaultWidgetHeight] 高。
+ * 多键图标边长写死（2×1 快捷 / 方向网格 [DefaultIconSize]，4×1 [DefaultWideIconSize]），
+ * 4×1 选中底色左右各内缩 [DefaultWideKeyBgInset] 居中（约 50×46dp，槽位与热区不变）；
+ * 1×1 底盘 / 选中键帽 / 缺权限提示都换成 oval 圆形 drawable，卡片取正方形（直径 [DefaultWidgetHeight]）居中，
+ * 符号取卡片短边减两侧内边距（[DefaultTinyIconMin]..[DefaultTinyIconMax]）——不能再用 `fillMaxSize().padding()` 反推，
+ * 桌面 2×1 实际宽度只有约 148dp，网格四等分后每格只剩约 33dp，层层内缩会把图标缩成小点
+ * （dea2cb01 报告 D1），而应用内预览画布较大盖住了这个问题。
+ */
+@Composable
+private fun DefaultWidgetContent(
+    variant: WidgetVariant,
+    state: RotationWidgetState,
+    hasPermission: Boolean,
+    isDark: Boolean,
+) {
+    val size = LocalSize.current
+    val palette = WidgetDefaultPalette.forDark(isDark)
+    val isTiny = variant == WidgetVariant.TINY_1X1
+    // 1×1 为圆形：底盘 / 选中键帽 / 缺权限提示都走 oval drawable；多键仍为 18dp 圆角矩形
+    val chassisRes = when {
+        isTiny && isDark -> R.drawable.widget_default_chassis_circle_dark
+        isTiny -> R.drawable.widget_default_chassis_circle_light
+        isDark -> R.drawable.widget_default_chassis_dark
+        else -> R.drawable.widget_default_chassis_light
+    }
+    // 1×1 卡片取正方形：宿主宽约 56.4dp 略大于 56dp 高，直接 fillMaxWidth 会拉成椭圆。
+    // 直径仍取 DefaultWidgetHeight（56dp，与桌面应用图标同高）；LocalSize 异常（≤0）时回落 56dp。
+    val tinySide = minOf(
+        size.width.value.takeIf { it > 0f } ?: DefaultWidgetHeight.value,
+        DefaultWidgetHeight.value,
+    ).dp
+
+    // 外层铺满宿主只负责 appWidgetBackground 与居中；可见卡片固定 56dp 高（1×1 为 56dp 直径圆），不再纵向撑满 77dp 宿主
+    Box(
+        modifier = GlanceModifier
+            .fillMaxSize()
+            .appWidgetBackground(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = (if (isTiny) {
+                GlanceModifier.size(tinySide)
+            } else {
+                GlanceModifier.fillMaxWidth().height(DefaultWidgetHeight)
+            }).background(ImageProvider(chassisRes)),
+            contentAlignment = Alignment.Center,
+        ) {
+            when {
+                !hasPermission -> Box(
+                    modifier = GlanceModifier.fillMaxSize().padding(DefaultWidgetPadding),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    DefaultPermissionPrompt(
+                        short = isTiny,
+                        palette = palette,
+                        isDark = isDark,
+                        modifier = GlanceModifier.fillMaxSize(),
+                    )
+                }
+
+                isTiny -> DefaultTinyToggle(
+                    state = state,
+                    palette = palette,
+                    isDark = isDark,
+                    modifier = GlanceModifier.fillMaxSize(),
+                )
+
+                else -> {
+                    // 键帽高度 = 卡片 56dp - 上下各 5dp 内边距 = 46dp，不依赖 LocalSize（部分 ROM 返回声明 minHeight）
+                    val keyHeight = DefaultWidgetHeight - DefaultWidgetPadding * 2
+                    val modes = when (variant) {
+                        WidgetVariant.ROW_2X1 -> WidgetModes.compact
+                        WidgetVariant.GRID_2X1 -> WidgetModes.grid
+                        else -> WidgetModes.wide
+                    }
+                    // 底层透明热区与可见键帽同高同位（纵向只有底盘 5dp 内边距，没有霓虹的导轨占位）
+                    Column(modifier = GlanceModifier.fillMaxWidth().padding(vertical = DefaultWidgetPadding)) {
+                        ModeHitRow(
+                            state = state,
+                            modes = modes,
+                            modifier = GlanceModifier.fillMaxWidth().height(keyHeight),
+                        )
+                    }
+                    Column(
+                        modifier = GlanceModifier
+                            .fillMaxWidth()
+                            .padding(horizontal = DefaultWidgetPadding, vertical = DefaultWidgetPadding),
+                    ) {
+                        DefaultModeVisualRow(
+                            state = state,
+                            modes = modes,
+                            cellHeight = keyHeight,
+                            iconSize = if (variant == WidgetVariant.ROW_4X1) DefaultWideIconSize
+                            else DefaultIconSize,
+                            palette = palette,
+                            isDark = isDark,
+                            unselectedDivider = variant == WidgetVariant.ROW_4X1,
+                            selectedBgInset = if (variant == WidgetVariant.ROW_4X1) DefaultWideKeyBgInset
+                            else 0.dp,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 纯视觉键帽行（不挂 clickable / semantics，触摸交给底层 [ModeHitRow]）：等分槽位，5dp 间距；仅选中键画主题色键帽，未选中只留图标。
+ *
+ * [unselectedDivider] 为 true 时（仅 4×1），相邻两个均未选中的键之间在原 5dp 间隙内居中画一条
+ * 1×18dp 短竖分隔线（[WidgetDefaultPalette.divider]，分隔线槽位仍是原 5dp，不改变键距、图标中心与底层热区）；
+ * 紧挨选中键的间隙不画，避免贴着选中键帽。
+ * [selectedBgInset] 为选中键帽左右内缩量（仅 4×1 传 [DefaultWideKeyBgInset]，其余 0dp）：
+ * 选中底色在外层槽位内左右各缩进该值并保持垂直满高、格内居中，图标仍居中于原槽位。
+ */
+@Composable
+private fun DefaultModeVisualRow(
+    state: RotationWidgetState,
+    modes: List<RotationMode>,
+    cellHeight: Dp,
+    iconSize: Dp,
+    palette: WidgetDefaultPalette,
+    isDark: Boolean,
+    unselectedDivider: Boolean = false,
+    selectedBgInset: Dp = 0.dp,
+) {
+    val keyOnRes = if (isDark) R.drawable.widget_default_key_on_dark
+    else R.drawable.widget_default_key_on_light
+
+    Row(
+        modifier = GlanceModifier.fillMaxWidth().height(cellHeight),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        modes.forEachIndexed { i, mode ->
+            val selected = if (mode == RotationMode.AUTO) {
+                !state.active
+            } else {
+                state.active && state.mode == mode
+            }
+            if (i > 0) {
+                val prevMode = modes[i - 1]
+                val prevSelected = if (prevMode == RotationMode.AUTO) {
+                    !state.active
+                } else {
+                    state.active && state.mode == prevMode
+                }
+                if (unselectedDivider && !selected && !prevSelected) {
+                    Box(
+                        modifier = GlanceModifier.width(DefaultWidgetPadding).height(cellHeight),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            GlanceModifier
+                                .width(1.dp)
+                                .height(DefaultDividerHeight)
+                                .background(ColorProvider(Color(palette.divider)))
+                        ) {}
+                    }
+                } else {
+                    Spacer(GlanceModifier.width(DefaultWidgetPadding))
+                }
+            }
+            Box(
+                modifier = GlanceModifier.defaultWeight().height(cellHeight),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (selected) {
+                    // 外层 Box 负责左右内缩（子布局扣掉 padding），内层 Box 才画键帽底色：
+                    // 直接在同一 Box 上 background+padding 不会缩底色，必须拆成父子两层。
+                    Box(
+                        modifier = GlanceModifier
+                            .fillMaxWidth()
+                            .height(cellHeight)
+                            .padding(horizontal = selectedBgInset),
+                    ) {
+                        Box(
+                            modifier = GlanceModifier
+                                .fillMaxWidth()
+                                .height(cellHeight)
+                                .background(ImageProvider(keyOnRes)),
+                        ) {}
+                    }
+                }
+                Image(
+                    provider = ImageProvider(widgetIconRes(mode)),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(
+                        ColorProvider(Color(if (selected) palette.onAccent else palette.iconOff))
+                    ),
+                    modifier = GlanceModifier.size(iconSize),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 1×1：开启为主题色圆形键帽 + 粗笔画电源符号（白），关闭不画键帽底与描边、
+ * 只在圆形底盘上留细笔画待机符号（text_secondary），与赛博两套的粗细编码一致，但无呼吸动图。
+ */
+@Composable
+private fun DefaultTinyToggle(
+    state: RotationWidgetState,
+    palette: WidgetDefaultPalette,
+    isDark: Boolean,
+    modifier: GlanceModifier = GlanceModifier.fillMaxSize(),
+) {
+    val ctx = LocalContext.current
+    val shown = if (state.active) state.mode else state.lastActive
+    val description = if (state.active) {
+        ctx.getString(R.string.widget_tiny_on_desc, ctx.getString(widgetTextLabelRes(shown)))
+    } else {
+        ctx.getString(R.string.widget_tiny_off_desc)
+    }
+    val size = LocalSize.current
+    // 1×1 符号随键帽放大：卡片短边减两侧 5dp 内边距（56dp 卡片 → 46dp 框），与 WidgetsActivity 预览同一公式
+    val tinyIconSize = (minOf(size.width.value, DefaultWidgetHeight.value) - DefaultWidgetPadding.value * 2f)
+        .coerceIn(DefaultTinyIconMin.value, DefaultTinyIconMax.value).dp
+    // 圆形键帽：与圆形底盘同径同心；Glance 同一节点上 background 不受 padding 影响（padding 只约束子节点图标），
+    // 开启态 accent 圆直接铺满 56dp 底盘（与 v66 起方形版本整块填充一致），应用内预览按同一几何绘制
+    val keyOnRes = if (isDark) R.drawable.widget_default_key_on_circle_dark
+    else R.drawable.widget_default_key_on_circle_light
+
+    Box(
+        modifier = modifier
+            .clickable(widgetClickAction(ctx, RotationService.widgetToggleIntent(ctx)))
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        val keyModifier = GlanceModifier
+            .fillMaxSize()
+            .padding(DefaultWidgetPadding)
+            .let { if (state.active) it.background(ImageProvider(keyOnRes)) else it }
+        Box(modifier = keyModifier, contentAlignment = Alignment.Center) {
+            Image(
+                provider = ImageProvider(
+                    if (state.active) R.drawable.ic_power_standby_on else R.drawable.ic_power_standby
+                ),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(
+                    ColorProvider(Color(if (state.active) palette.onAccent else palette.iconOff))
+                ),
+                modifier = GlanceModifier.size(tinyIconSize),
+            )
+        }
+    }
+}
+
+/** 缺少悬浮窗权限：默认主题下为警告键帽，点击前往授权 */
+@Composable
+private fun DefaultPermissionPrompt(
+    short: Boolean,
+    palette: WidgetDefaultPalette,
+    isDark: Boolean,
+    modifier: GlanceModifier = GlanceModifier.fillMaxSize(),
+) {
+    val ctx = LocalContext.current
+    val intent = Intent(
+        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+        Uri.parse("package:${ctx.packageName}"),
+    )
+    // 1×1（short）为圆形底盘，警告键帽同样用 oval 版本；多键仍是圆角矩形
+    val warnRes = when {
+        short && isDark -> R.drawable.widget_default_key_warn_circle_dark
+        short -> R.drawable.widget_default_key_warn_circle_light
+        isDark -> R.drawable.widget_default_key_warn_dark
+        else -> R.drawable.widget_default_key_warn_light
+    }
+    Box(
+        modifier = modifier
+            .background(ImageProvider(warnRes))
+            .clickable(actionStartActivity(intent))
+            .semantics { contentDescription = ctx.getString(R.string.widget_grant_desc) },
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            provider = ImageProvider(R.drawable.ic_alert),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(ColorProvider(Color(palette.warn))),
+            modifier = GlanceModifier.size(if (short) 24.dp else DefaultIconSize),
+        )
     }
 }
 

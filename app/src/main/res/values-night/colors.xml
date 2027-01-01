@@ -29,4 +29,7 @@
 
     <!-- 磁贴悬浮窗的遮罩：暗色下更深一点，面板与背景的层次靠它拉开 -->
     <color name="scrim">#B3000000</color>
+
+    <!-- 默认主题小部件 4×1 相邻未选中键之间的短分隔线（色板由 WidgetDefaultPalette.DARK 镜像） -->
+    <color name="widget_default_divider">#FF3A404D</color>
 </resources>

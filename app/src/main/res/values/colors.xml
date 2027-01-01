@@ -40,4 +40,7 @@
     <color name="widget_neon">#FF8DFBFF</color>
     <color name="widget_neon_dim">#FF8199B4</color>
     <color name="widget_neon_warn">#FFFFC46B</color>
+
+    <!-- 默认主题小部件 4×1 相邻未选中键之间的短分隔线（色板由 WidgetDefaultPalette.DEFAULT 镜像） -->
+    <color name="widget_default_divider">#FFD5DAE5</color>
 </resources>

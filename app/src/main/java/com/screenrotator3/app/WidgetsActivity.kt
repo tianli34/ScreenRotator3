@@ -27,6 +27,10 @@ import com.screenrotator3.app.widget.WidgetAppearance
 import com.screenrotator3.app.widget.WidgetAppearancePrefs
 import com.screenrotator3.app.widget.WidgetCatalog
 import com.screenrotator3.app.widget.WidgetCyberPalette
+import com.screenrotator3.app.widget.DefaultWidgetHeight
+import com.screenrotator3.app.widget.DefaultWideIconSize
+import com.screenrotator3.app.widget.DefaultWideKeyBgInset
+import com.screenrotator3.app.widget.WidgetDefaultPalette
 import com.screenrotator3.app.widget.WidgetVariant
 
 /**
@@ -38,14 +42,16 @@ import com.screenrotator3.app.widget.WidgetVariant
  * 小部件本身全部是固定尺寸（`resizeMode="none"`），不能在桌面拖动拉伸；
  * 每张卡片直接请求桌面把所选固定尺寸钉上去，桌面不支持时回退到手动添加引导弹窗。
  *
- * 页面顶部可在两套外观之间切换：main 的「霓虹键帽」与 36c34b88 的「HUD 面板」。
- * 切换后立即重绘预览、持久化到 [WidgetAppearancePrefs]，并通知桌面所有已有实例刷新。
+ * 页面顶部可在三套外观之间切换：跟随应用主题的「默认」主题、main 的「霓虹键帽」与
+ * 36c34b88 的「HUD 面板」。切换后立即重绘预览、持久化到 [WidgetAppearancePrefs]，
+ * 并通知桌面所有已有实例刷新；默认主题的深浅随应用主题走，预览直接读本页包装后的
+ * uiMode（`DisplayContext` 已按外观偏好覆写夜间位），与桌面选色同源。
  */
 class WidgetsActivity : Activity() {
 
     private lateinit var binding: ActivityWidgetsBinding
     private var mergedVariant = WidgetVariant.ROW_2X1
-    private var appearance = WidgetAppearance.NEON
+    private var appearance = WidgetAppearance.DEFAULT
     private var widgetHelpDialog: WidgetHelpDialog? = null
 
     override fun attachBaseContext(newBase: Context) {
@@ -91,6 +97,9 @@ class WidgetsActivity : Activity() {
     // ---------------------------------------------------------------- 外观切换
 
     private fun bindAppearanceSwitch() {
+        binding.segAppearanceDefault.setOnClickListener {
+            selectAppearance(WidgetAppearance.DEFAULT, it)
+        }
         binding.segAppearanceNeon.setOnClickListener {
             selectAppearance(WidgetAppearance.NEON, it)
         }
@@ -113,6 +122,7 @@ class WidgetsActivity : Activity() {
     }
 
     private fun renderAppearanceSelection() {
+        renderSegment(binding.segAppearanceDefault, appearance == WidgetAppearance.DEFAULT)
         renderSegment(binding.segAppearanceNeon, appearance == WidgetAppearance.NEON)
         renderSegment(binding.segAppearanceHud, appearance == WidgetAppearance.HUD)
     }
@@ -207,6 +217,9 @@ class WidgetsActivity : Activity() {
                 WidgetVariant.GRID_2X1 -> dp(148) to dp(75)
             }
         }
+        // 默认主题与霓虹键帽同用桌面真实宿主尺寸（56×77 / 149×77dp）：
+        // 默认主题图标是固定边长（4×1 放大到 30dp，其余 22dp；1×1 随键帽放大到 46dp），只有按真实尺寸预览才能与桌面逐像素核对，
+        // 不能放大画布掩盖窄格缩图问题（dea2cb01 报告 D1）。
         return when (variant) {
             WidgetVariant.TINY_1X1 -> dp(56) to dp(77)
             WidgetVariant.ROW_2X1 -> dp(149) to dp(77)
@@ -216,9 +229,202 @@ class WidgetsActivity : Activity() {
     }
 
     /** 按当前外观分发预览绘制。 */
-    private fun buildWidgetPreview(variant: WidgetVariant): View =
-        if (appearance == WidgetAppearance.HUD) buildHudPreview(variant)
-        else buildNeonPreview(variant)
+    private fun buildWidgetPreview(variant: WidgetVariant): View = when (appearance) {
+        WidgetAppearance.DEFAULT -> buildDefaultPreview(variant)
+        WidgetAppearance.HUD -> buildHudPreview(variant)
+        WidgetAppearance.NEON -> buildNeonPreview(variant)
+    }
+
+    // ---------------------------------------------------------------- 默认主题外观预览
+
+    /**
+     * 默认主题预览：与桌面 `DefaultWidgetContent` 同结构、同尺寸——surface 底盘（固定 [DefaultWidgetHeight] 高、
+     * 在宿主舞台内垂直居中；1×1 为直径 56dp 的圆，取正方形宽高 + oval 底盘与选中键帽）、5dp 内边距与键间缝、仅选中键画主题色键帽（未选中只留图标）、图标固定边长（2×1 快捷 / 方向网格 22dp、4×1 放大到 30dp；1×1 随键帽放大到 46dp）；4×1 选中键帽左右各内缩 5dp 居中（约 50×46dp，槽位与热区不变），相邻两个均未选中的键之间画 1×18dp 短竖分隔线（紧挨选中键的间隙不画）。
+     * 深浅取本页资源夜间位（已由 `DisplayContext` 按应用外观偏好解析），色板走 [WidgetDefaultPalette]，
+     * 与桌面完全同源；预览状态沿用其它外观的惯例：开启态 + 竖屏选中。
+     */
+    private fun buildDefaultPreview(variant: WidgetVariant): View {
+        val isDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        val palette = WidgetDefaultPalette.forDark(isDark)
+        val (stageW, _) = previewSizePx(variant)
+        val isTiny = variant == WidgetVariant.TINY_1X1
+        // 舞台铺满宿主尺寸；可见卡片固定 56dp 高、垂直居中（桌面宿主约 77dp 高，上下留白）；
+        // 1×1 是直径 56dp 的圆，宽高都取 min(舞台宽, 56dp) 画成正圆（舞台宽 56dp → 56×56）
+        val cardHeightPx = dp(DefaultWidgetHeight.value.toInt())
+        val stage = FrameLayout(this)
+        val card = FrameLayout(this).apply {
+            setBackgroundResource(
+                when {
+                    isTiny && isDark -> R.drawable.widget_default_chassis_circle_dark
+                    isTiny -> R.drawable.widget_default_chassis_circle_light
+                    isDark -> R.drawable.widget_default_chassis_dark
+                    else -> R.drawable.widget_default_chassis_light
+                }
+            )
+        }
+        stage.addView(
+            card,
+            FrameLayout.LayoutParams(
+                if (isTiny) minOf(stageW, cardHeightPx) else ViewGroup.LayoutParams.MATCH_PARENT,
+                cardHeightPx,
+                Gravity.CENTER,
+            ),
+        )
+
+        if (isTiny) {
+            // 1×1 符号随键帽放大：卡片短边减两侧 5dp 内边距，与桌面 DefaultTinyToggle 同一公式（56dp 卡片 → 46dp）
+            val tinyIconPx = (minOf(stageW, cardHeightPx) - dp(10)).coerceIn(dp(26), dp(46))
+            val key = FrameLayout(this).apply {
+                // 圆形键帽：与圆形底盘同径同心。桌面 Glance 的 background 不受同节点 padding 影响，
+                // 开启态 accent 圆直接铺满 56dp 底盘（不留 5dp 边），预览同几何、不加 margin 才与桌面一致
+                setBackgroundResource(
+                    if (isDark) R.drawable.widget_default_key_on_circle_dark
+                    else R.drawable.widget_default_key_on_circle_light
+                )
+                addView(
+                    ImageView(this@WidgetsActivity).apply {
+                        setImageResource(R.drawable.ic_power_standby_on)
+                        imageTintList = ColorStateList.valueOf(palette.onAccent)
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    },
+                    FrameLayout.LayoutParams(tinyIconPx, tinyIconPx, Gravity.CENTER),
+                )
+            }
+            card.addView(
+                key,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                ),
+            )
+            return stage
+        }
+
+        val modes = when (variant) {
+            WidgetVariant.ROW_2X1 ->
+                listOf(RotationMode.AUTO, RotationMode.PORTRAIT, RotationMode.LANDSCAPE)
+            WidgetVariant.GRID_2X1 -> listOf(
+                RotationMode.PORTRAIT,
+                RotationMode.LANDSCAPE,
+                RotationMode.REVERSE_PORTRAIT,
+                RotationMode.REVERSE_LANDSCAPE,
+            )
+            else -> listOf(
+                RotationMode.AUTO,
+                RotationMode.PORTRAIT,
+                RotationMode.LANDSCAPE,
+                RotationMode.REVERSE_PORTRAIT,
+                RotationMode.REVERSE_LANDSCAPE,
+            )
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(5), dp(5), dp(5), dp(5))
+            addView(
+                defaultHorizontalModes(
+                    modes,
+                    palette,
+                    isDark,
+                    iconDp = if (variant == WidgetVariant.ROW_4X1) DefaultWideIconSize.value.toInt() else 22,
+                    unselectedDivider = variant == WidgetVariant.ROW_4X1,
+                    selectedBgInsetDp = if (variant == WidgetVariant.ROW_4X1) DefaultWideKeyBgInset.value.toInt() else 0,
+                ),
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
+            )
+        }
+        card.addView(
+            content,
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
+        )
+        return stage
+    }
+
+    private fun defaultHorizontalModes(
+        modes: List<RotationMode>,
+        palette: WidgetDefaultPalette,
+        isDark: Boolean,
+        iconDp: Int,
+        unselectedDivider: Boolean = false,
+        selectedBgInsetDp: Int = 0,
+    ): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        modes.forEachIndexed { index, mode ->
+            val selected = mode == RotationMode.PORTRAIT
+            if (index > 0) {
+                val prevSelected = modes[index - 1] == RotationMode.PORTRAIT
+                row.addView(
+                    if (unselectedDivider && !selected && !prevSelected) {
+                        dividerGap(palette)
+                    } else {
+                        View(this)
+                    },
+                    LinearLayout.LayoutParams(dp(5), ViewGroup.LayoutParams.MATCH_PARENT),
+                )
+            }
+            row.addView(
+                defaultModeButton(mode, selected, palette, isDark, iconDp, selectedBgInsetDp),
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f),
+            )
+        }
+        return row
+    }
+
+    /** 预览的 5dp 键间缝：4×1 相邻两个均未选中的键之间居中画 1×18dp 短竖分隔线，其余保持空白。 */
+    private fun dividerGap(palette: WidgetDefaultPalette): View {
+        val gap = FrameLayout(this)
+        val line = View(this).apply { setBackgroundColor(palette.divider) }
+        gap.addView(line, FrameLayout.LayoutParams(dp(1), dp(18), Gravity.CENTER))
+        return gap
+    }
+
+    /**
+     * 默认主题单个键位（预览）：选中为主题色填充 + 白图标（4×1 底色左右各内缩 [selectedBgInsetDp] 居中），
+     * 未选中不画边框与背景、只留灰图标，图标固定边长（4×1 30dp、其余 22dp）。
+     */
+    private fun defaultModeButton(
+        mode: RotationMode,
+        selected: Boolean,
+        palette: WidgetDefaultPalette,
+        isDark: Boolean,
+        iconDp: Int,
+        selectedBgInsetDp: Int = 0,
+    ): FrameLayout {
+        @DrawableRes val iconRes =
+            if (mode == RotationMode.AUTO) R.drawable.ic_power_standby_mode else mode.tileIconRes
+
+        return FrameLayout(this).apply {
+            if (selected) {
+                val keyBg =
+                    if (isDark) R.drawable.widget_default_key_on_dark
+                    else R.drawable.widget_default_key_on_light
+                if (selectedBgInsetDp > 0) {
+                    addView(
+                        View(this@WidgetsActivity).apply { setBackgroundResource(keyBg) },
+                        FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                        ).apply { setMargins(dp(selectedBgInsetDp), 0, dp(selectedBgInsetDp), 0) },
+                    )
+                } else {
+                    setBackgroundResource(keyBg)
+                }
+            }
+            addView(
+                ImageView(this@WidgetsActivity).apply {
+                    setImageResource(iconRes)
+                    imageTintList = ColorStateList.valueOf(
+                        if (selected) palette.onAccent else palette.iconOff
+                    )
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                },
+                FrameLayout.LayoutParams(dp(iconDp), dp(iconDp), Gravity.CENTER),
+            )
+        }
+    }
 
     /** 按比例画出与真实 Glance 布局一致的霓虹键帽小部件示意图（main 分支外观，固定霓虹色板）。 */
     private fun buildNeonPreview(variant: WidgetVariant): View {

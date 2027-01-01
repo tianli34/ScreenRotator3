@@ -11,6 +11,8 @@ import androidx.glance.appwidget.AppWidgetId
 import com.screenrotator3.app.BuildConfig
 import com.screenrotator3.app.RotationMode
 import com.screenrotator3.app.RotationPrefs
+import com.screenrotator3.app.ThemeMode
+import com.screenrotator3.app.ThemePrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -131,6 +133,51 @@ object RotationWidgetRepository {
         }
     }
 
+    /** 进程内共享的「应用主题解析结果（深色为 true）」；仅默认主题外观使用，赛博两套外观不订阅它的变化效果。 */
+    @Volatile
+    private var sharedThemeDarkFlow: MutableStateFlow<Boolean>? = null
+
+    private var themeListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
+
+    /**
+     * 按应用外观偏好解析当前深浅：强制深色 / 强制浅色直接由 [ThemePrefs] 决定，
+     * 跟随系统时读系统 uiMode 的夜间位。[context] 必须是原始 Context（不能是 `DisplayContext` 包装结果），
+     * 否则包装后的 uiMode 已被偏好覆写，系统分支会读到旧值。
+     */
+    fun resolveIsDark(context: Context): Boolean =
+        when (ThemePrefs.load(context)) {
+            ThemeMode.DARK -> true
+            ThemeMode.LIGHT -> false
+            ThemeMode.SYSTEM ->
+                (context.applicationContext.resources.configuration.uiMode and
+                    android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                    android.content.res.Configuration.UI_MODE_NIGHT_YES
+        }
+
+    /**
+     * 观察应用主题深浅（默认主题小部件的浅 / 深色板来源）：主题偏好变化时立刻推新值，
+     * 存活中的默认主题会话随之重组换色，不必等下一次完整刷新。
+     * 「跟随系统」下系统深浅变化不经本偏好文件，靠会话冷启动与 [notifyRefresh] 的同步写入追上。
+     */
+    fun observeAppTheme(context: Context): StateFlow<Boolean> {
+        sharedThemeDarkFlow?.let { return it }
+        synchronized(this) {
+            sharedThemeDarkFlow?.let { return it }
+            val app = context.applicationContext
+            val prefs = ThemePrefs.observed(app)
+            val flow = MutableStateFlow(resolveIsDark(app))
+            val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+                val next = resolveIsDark(app)
+                Log.d(TAG_LOG, "主题偏好回调 -> dark=$next")
+                flow.value = next
+            }
+            prefs.registerOnSharedPreferenceChangeListener(listener)
+            themeListener = listener
+            sharedThemeDarkFlow = flow
+            return flow
+        }
+    }
+
     internal fun notifyRefresh(context: Context) {
         // 同步把最新偏好写入共享状态流：即使回调滞后或会话刚重建，下一次重组也能读到最新值
         val app = context.applicationContext
@@ -142,6 +189,14 @@ object RotationWidgetRepository {
             val next = WidgetAppearancePrefs.load(app)
             if (flow.value != next) {
                 Log.d(TAG_LOG, "刷新信号更新外观 -> $next")
+                flow.value = next
+            }
+        }
+        // 应用主题深浅同理：默认主题小部件在App内切主题后立刻换色（回调可能滞后，先同步写共享流）
+        sharedThemeDarkFlow?.let { flow ->
+            val next = resolveIsDark(app)
+            if (flow.value != next) {
+                Log.d(TAG_LOG, "刷新信号更新主题深浅 -> dark=$next")
                 flow.value = next
             }
         }

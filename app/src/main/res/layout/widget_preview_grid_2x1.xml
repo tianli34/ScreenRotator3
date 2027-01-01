@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 2×1 赛博方向网格静态预览（霓虹键帽）：一行四键，与快捷行共用顶导轨和标准键帽 -->
+<!-- 2×1 赛博方向网格静态预览（霓虹键帽）：一行四键，顶导轨与键帽样式同快捷行；无 Spacer，margin 左右各 2.5dp 拼出 5dp 视觉缝 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="149dp"
     android:layout_height="77dp"
@@ -39,6 +39,8 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
+            android:layout_marginStart="2.5dp"
+            android:layout_marginEnd="2.5dp"
             android:background="@drawable/widget_cyber_key_on">
 
             <ImageView
@@ -63,12 +65,13 @@
                 android:layout_marginEnd="5dp"
                 android:background="#FFFF2E93" />
         </FrameLayout>
-        <View android:layout_width="5dp" android:layout_height="1dp" />
 
         <FrameLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
+            android:layout_marginStart="2.5dp"
+            android:layout_marginEnd="2.5dp"
             android:background="@drawable/widget_cyber_key_off">
 
             <ImageView
@@ -93,12 +96,13 @@
                 android:layout_marginEnd="5dp"
                 android:background="#FF3A6E8C" />
         </FrameLayout>
-        <View android:layout_width="5dp" android:layout_height="1dp" />
 
         <FrameLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
+            android:layout_marginStart="2.5dp"
+            android:layout_marginEnd="2.5dp"
             android:background="@drawable/widget_cyber_key_off">
 
             <ImageView
@@ -123,12 +127,13 @@
                 android:layout_marginEnd="5dp"
                 android:background="#FF3A6E8C" />
         </FrameLayout>
-        <View android:layout_width="5dp" android:layout_height="1dp" />
 
         <FrameLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
+            android:layout_marginStart="2.5dp"
+            android:layout_marginEnd="2.5dp"
             android:background="@drawable/widget_cyber_key_off">
 
             <ImageView

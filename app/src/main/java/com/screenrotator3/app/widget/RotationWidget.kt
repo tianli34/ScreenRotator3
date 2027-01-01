@@ -196,20 +196,25 @@ private fun NeonWidgetContent(variant: WidgetVariant, state: RotationWidgetState
                 modifier = if (isTiny) GlanceModifier.size(44.dp) else GlanceModifier.fillMaxSize(),
             )
             isTiny -> NeonTinyToggle(state, modifier = GlanceModifier.fillMaxSize())
-            variant == WidgetVariant.ROW_2X1 ||
-                variant == WidgetVariant.ROW_4X1 ||
-                variant == WidgetVariant.GRID_2X1 -> {
+            variant == WidgetVariant.ROW_2X1 || variant == WidgetVariant.ROW_4X1 -> {
                 // 显式固定高度：Glance 1.1.1 的 defaultWeight 只展开 Row 宽度，Column 里嵌套纵向权重会退回 wrap-content
                 val keyHeight = ((size.height.value - 12f).coerceIn(44f, 53f)).dp
-                val modes = when (variant) {
-                    WidgetVariant.ROW_2X1 -> WidgetModes.compact
-                    WidgetVariant.GRID_2X1 -> WidgetModes.grid
-                    else -> WidgetModes.wide
-                }
                 Column(modifier = GlanceModifier.fillMaxWidth()) {
                     NeonHudTopRail()
                     Spacer(GlanceModifier.height(5.dp))
-                    NeonModeRow(state, modes = modes, cellHeight = keyHeight)
+                    NeonModeRow(
+                        state,
+                        modes = if (variant == WidgetVariant.ROW_2X1) WidgetModes.compact else WidgetModes.wide,
+                        cellHeight = keyHeight,
+                    )
+                }
+            }
+            variant == WidgetVariant.GRID_2X1 -> {
+                val keyHeight = ((size.height.value - 12f).coerceIn(44f, 53f)).dp
+                Column(modifier = GlanceModifier.fillMaxWidth()) {
+                    NeonHudTopRail()
+                    Spacer(GlanceModifier.height(5.dp))
+                    NeonModeGrid(state, cellHeight = keyHeight)
                 }
             }
             else -> Unit
@@ -367,6 +372,67 @@ private fun NeonModeRow(
 }
 
 /**
+ * 2×1 方向网格：与快捷行相同样式的一行四键，但横向可点覆盖率 100%。
+ * 不插 `Spacer`：四个 `defaultWeight()` 外层格直接铺满整行并承接点击与无障碍，相邻热区首尾相接；
+ * 视觉缝由每格内层键帽左右各 2.5dp 内缩拼出（相邻合计 5dp，与快捷行视觉间距一致）。
+ */
+@androidx.compose.runtime.Composable
+private fun NeonModeGrid(
+    state: RotationWidgetState,
+    cellHeight: androidx.compose.ui.unit.Dp,
+) {
+    Row(
+        modifier = GlanceModifier.fillMaxWidth().height(cellHeight),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        WidgetModes.grid.forEach { mode ->
+            val selected = state.active && state.mode == mode
+            val ctx = LocalContext.current
+            Box(
+                modifier = GlanceModifier
+                    .defaultWeight()
+                    .height(cellHeight)
+                    .clickable(widgetClickAction(ctx, RotationService.widgetSetIntent(ctx, mode)))
+                    .semantics { contentDescription = neonModeDescription(ctx, mode, selected) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = GlanceModifier
+                        .fillMaxSize()
+                        .padding(horizontal = 2.5.dp)
+                        .background(
+                            ImageProvider(
+                                if (selected) R.drawable.widget_cyber_key_on
+                                else R.drawable.widget_cyber_key_off
+                            )
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    NeonKeyCapVisuals(mode, selected)
+                }
+            }
+        }
+    }
+}
+
+private fun neonModeDescription(
+    ctx: android.content.Context,
+    mode: RotationMode,
+    selected: Boolean,
+): String = when {
+    selected && mode == RotationMode.AUTO -> ctx.getString(R.string.widget_mode_selected_off_desc)
+    selected -> ctx.getString(
+        R.string.widget_mode_selected_desc,
+        ctx.getString(widgetTextLabelRes(mode))
+    )
+    mode == RotationMode.AUTO -> ctx.getString(R.string.widget_mode_unselected_off_desc)
+    else -> ctx.getString(
+        R.string.widget_mode_unselected_desc,
+        ctx.getString(widgetTextLabelRes(mode))
+    )
+}
+
+/**
  * 赛博朋克模式键帽（保持仅图标、无文字标签，各尺寸完全一致）：
  * 选中 = 双层青光环描边深青键帽 + 冰青 23dp 图标 + 16dp 底部青色能量条 + 右上品红微标；
  * 未选中 = 钢蓝金属面板 + 钢蓝灰图标 + 8dp 弱底灯 + 右上暗色微标。
@@ -378,25 +444,10 @@ private fun NeonModeButton(
     modifier: GlanceModifier,
 ) {
     val ctx = LocalContext.current
-    val description = when {
-        selected && mode == RotationMode.AUTO -> ctx.getString(R.string.widget_mode_selected_off_desc)
-        selected -> ctx.getString(
-            R.string.widget_mode_selected_desc,
-            ctx.getString(widgetTextLabelRes(mode))
-        )
-        mode == RotationMode.AUTO -> ctx.getString(R.string.widget_mode_unselected_off_desc)
-        else -> ctx.getString(
-            R.string.widget_mode_unselected_desc,
-            ctx.getString(widgetTextLabelRes(mode))
-        )
-    }
-
-    val clickModifier = modifier
-        .clickable(widgetClickAction(ctx, RotationService.widgetSetIntent(ctx, mode)))
-        .semantics { contentDescription = description }
-
     Box(
-        modifier = clickModifier
+        modifier = modifier
+            .clickable(widgetClickAction(ctx, RotationService.widgetSetIntent(ctx, mode)))
+            .semantics { contentDescription = neonModeDescription(ctx, mode, selected) }
             .background(
                 ImageProvider(
                     if (selected) R.drawable.widget_cyber_key_on else R.drawable.widget_cyber_key_off
@@ -404,35 +455,41 @@ private fun NeonModeButton(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Image(
-            provider = ImageProvider(widgetIconRes(mode)),
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(if (selected) C_ICON_ON else C_ICON_OFF),
-            modifier = GlanceModifier.size(23.dp),
-        )
-        Column(
-            modifier = GlanceModifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            Box(
-                GlanceModifier
-                    .width(if (selected) 16.dp else 8.dp)
-                    .height(2.dp)
-                    .background(if (selected) C_CYAN else C_LED_OFF)
-            ) {}
-            Spacer(GlanceModifier.height(5.dp))
-        }
-        Column(
-            modifier = GlanceModifier.fillMaxSize(),
-            horizontalAlignment = Alignment.End,
-            verticalAlignment = Alignment.Top,
-        ) {
-            Spacer(GlanceModifier.height(5.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(GlanceModifier.width(4.dp).height(2.dp).background(if (selected) C_MAGENTA else C_RAIL_DIM)) {}
-                Spacer(GlanceModifier.width(5.dp))
-            }
+        NeonKeyCapVisuals(mode, selected)
+    }
+}
+
+/** 键帽内部视觉元素（图标、底灯、右上微标），供快捷行与方向网格共用 */
+@androidx.compose.runtime.Composable
+private fun NeonKeyCapVisuals(mode: RotationMode, selected: Boolean) {
+    Image(
+        provider = ImageProvider(widgetIconRes(mode)),
+        contentDescription = null,
+        colorFilter = ColorFilter.tint(if (selected) C_ICON_ON else C_ICON_OFF),
+        modifier = GlanceModifier.size(23.dp),
+    )
+    Column(
+        modifier = GlanceModifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        Box(
+            GlanceModifier
+                .width(if (selected) 16.dp else 8.dp)
+                .height(2.dp)
+                .background(if (selected) C_CYAN else C_LED_OFF)
+        ) {}
+        Spacer(GlanceModifier.height(5.dp))
+    }
+    Column(
+        modifier = GlanceModifier.fillMaxSize(),
+        horizontalAlignment = Alignment.End,
+        verticalAlignment = Alignment.Top,
+    ) {
+        Spacer(GlanceModifier.height(5.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(GlanceModifier.width(4.dp).height(2.dp).background(if (selected) C_MAGENTA else C_RAIL_DIM)) {}
+            Spacer(GlanceModifier.width(5.dp))
         }
     }
 }

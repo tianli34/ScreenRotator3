@@ -295,17 +295,35 @@ class WidgetsActivity : Activity() {
                 )
             }
             WidgetVariant.GRID_2X1 -> {
-                // 与桌面 NeonModeRow 一致：顶导轨 + 5dp 间距 + 一排标准霓虹键帽（仅模式列表无电源开关）
+                // 与桌面 NeonModeGrid 一致：顶导轨 + 5dp 间距 + 一行四键；格间无 Spacer，内层键帽左右各 2.5dp 内缩（视觉缝 5dp）
                 addNeonRailAndSpacer(content, spacerDp = 5)
+                val insetPx = (2.5f * resources.displayMetrics.density + 0.5f).toInt()
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                listOf(
+                    RotationMode.PORTRAIT,
+                    RotationMode.LANDSCAPE,
+                    RotationMode.REVERSE_PORTRAIT,
+                    RotationMode.REVERSE_LANDSCAPE,
+                ).forEach { mode ->
+                    row.addView(
+                        FrameLayout(this).apply {
+                            setPadding(insetPx, 0, insetPx, 0)
+                            addView(
+                                modeButton(mode, mode == RotationMode.PORTRAIT),
+                                FrameLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                ),
+                            )
+                        },
+                        LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f),
+                    )
+                }
                 content.addView(
-                    horizontalModes(
-                        listOf(
-                            RotationMode.PORTRAIT,
-                            RotationMode.LANDSCAPE,
-                            RotationMode.REVERSE_PORTRAIT,
-                            RotationMode.REVERSE_LANDSCAPE,
-                        )
-                    ),
+                    row,
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
                 )
             }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HUD 外观（36c34b88 分支样式）1×1 开启态呼吸光环：只含柔光、不含字形，字形由 ic_power_standby_on 矢量叠加 -->
+<animated-image xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/widget_hud_breath"
+    android:autoStart="true"
+    android:repeatCount="-1" />

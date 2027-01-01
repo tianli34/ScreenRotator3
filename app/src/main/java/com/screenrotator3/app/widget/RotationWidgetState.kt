@@ -106,12 +106,45 @@ object RotationWidgetRepository {
     /** 持有监听器强引用：SharedPreferences 内部只弱引用监听器，交给进程级变量保存最稳妥。 */
     private var stateListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
 
+    /** 进程内共享的小部件外观风格；切换外观时已存活的小部件会话立即重组，不必等外部刷新。 */
+    @Volatile
+    private var sharedAppearanceFlow: MutableStateFlow<WidgetAppearance>? = null
+
+    private var appearanceListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
+
+    fun observeAppearance(context: Context): StateFlow<WidgetAppearance> {
+        sharedAppearanceFlow?.let { return it }
+        synchronized(this) {
+            sharedAppearanceFlow?.let { return it }
+            val app = context.applicationContext
+            val prefs = WidgetAppearancePrefs.observed(app)
+            val flow = MutableStateFlow(WidgetAppearancePrefs.load(app))
+            val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+                val next = WidgetAppearancePrefs.load(app)
+                Log.d(TAG_LOG, "外观偏好回调 -> $next")
+                flow.value = next
+            }
+            prefs.registerOnSharedPreferenceChangeListener(listener)
+            appearanceListener = listener
+            sharedAppearanceFlow = flow
+            return flow
+        }
+    }
+
     internal fun notifyRefresh(context: Context) {
         // 同步把最新偏好写入共享状态流：即使回调滞后或会话刚重建，下一次重组也能读到最新值
         val app = context.applicationContext
         val newState = read(app)
         recordActiveSwitch(newState)
         sharedState?.value = newState
+        // 外观切换与方向状态一样走 notifyRefresh：同步写进共享流，保证存活中的会话立刻读到最新值
+        sharedAppearanceFlow?.let { flow ->
+            val next = WidgetAppearancePrefs.load(app)
+            if (flow.value != next) {
+                Log.d(TAG_LOG, "刷新信号更新外观 -> $next")
+                flow.value = next
+            }
+        }
         refreshSignals.tryEmit(Unit)
     }
 

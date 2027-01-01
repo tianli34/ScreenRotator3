@@ -11,6 +11,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
@@ -30,9 +31,11 @@ import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
+import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
@@ -82,6 +85,8 @@ class RotationWidget(private val variant: WidgetVariant) : GlanceAppWidget() {
         val initial = stateFlow.value
         val permissionFlow = RotationWidgetRepository.observeOverlayPermission(appContext)
         val hasPermissionInitial = Settings.canDrawOverlays(appContext)
+        val appearanceFlow = RotationWidgetRepository.observeAppearance(appContext)
+        val appearanceInitial = appearanceFlow.value
 
         provideContent {
             DisposableEffect(variant) {
@@ -92,7 +97,8 @@ class RotationWidget(private val variant: WidgetVariant) : GlanceAppWidget() {
             }
             val state by stateFlow.collectAsState(initial)
             val hasPermission by permissionFlow.collectAsState(hasPermissionInitial)
-            WidgetContent(variant, state, hasPermission)
+            val appearance by appearanceFlow.collectAsState(appearanceInitial)
+            WidgetContent(variant, state, hasPermission, appearance)
         }
     }
 }
@@ -121,6 +127,21 @@ internal object WidgetModes {
 private fun widgetTextLabelRes(mode: RotationMode): Int =
     if (mode == RotationMode.AUTO) R.string.widget_mode_off else mode.labelRes
 
+
+/** 外观分发：在 main 的霓虹键帽与 36c34b88 的 HUD 面板两套视觉之间切换，交互与状态完全共用。 */
+@androidx.compose.runtime.Composable
+private fun WidgetContent(
+    variant: WidgetVariant,
+    state: RotationWidgetState,
+    hasPermission: Boolean,
+    appearance: WidgetAppearance,
+) {
+    when (appearance) {
+        WidgetAppearance.NEON -> NeonWidgetContent(variant, state, hasPermission)
+        WidgetAppearance.HUD -> HudWidgetContent(variant, state, hasPermission)
+    }
+}
+
 /**
  * 小部件按钮点击：经透明中转 Activity 拉起前台服务，避免 Android 15+ 后台前台服务启动限制。
  */
@@ -148,7 +169,7 @@ private val C_RAIL_DIM = ColorProvider(Color(WidgetCyberPalette.RAIL_DIM))
 private val C_AMBER = ColorProvider(Color(WidgetCyberPalette.AMBER))
 
 @androidx.compose.runtime.Composable
-private fun WidgetContent(variant: WidgetVariant, state: RotationWidgetState, hasPermission: Boolean) {
+private fun NeonWidgetContent(variant: WidgetVariant, state: RotationWidgetState, hasPermission: Boolean) {
     val size = LocalSize.current
     val isTiny = variant == WidgetVariant.TINY_1X1
     val chassisRes = when {
@@ -174,18 +195,18 @@ private fun WidgetContent(variant: WidgetVariant, state: RotationWidgetState, ha
         contentAlignment = Alignment.Center,
     ) {
         when {
-            !hasPermission -> PermissionPrompt(
+            !hasPermission -> NeonPermissionPrompt(
                 short = isTiny,
                 modifier = if (isTiny) GlanceModifier.size(44.dp) else GlanceModifier.fillMaxSize(),
             )
-            isTiny -> TinyToggle(state, modifier = GlanceModifier.fillMaxSize())
+            isTiny -> NeonTinyToggle(state, modifier = GlanceModifier.fillMaxSize())
             variant == WidgetVariant.ROW_2X1 || variant == WidgetVariant.ROW_4X1 -> {
                 // 显式固定高度：Glance 1.1.1 的 defaultWeight 只展开 Row 宽度，Column 里嵌套纵向权重会退回 wrap-content
                 val keyHeight = ((size.height.value - 12f).coerceIn(44f, 53f)).dp
                 Column(modifier = GlanceModifier.fillMaxWidth()) {
-                    HudTopRail()
+                    NeonHudTopRail()
                     Spacer(GlanceModifier.height(5.dp))
-                    ModeRow(
+                    NeonModeRow(
                         state,
                         modes = if (variant == WidgetVariant.ROW_2X1) WidgetModes.compact else WidgetModes.wide,
                         cellHeight = keyHeight,
@@ -195,9 +216,9 @@ private fun WidgetContent(variant: WidgetVariant, state: RotationWidgetState, ha
             variant == WidgetVariant.GRID_2X1 -> {
                 val cellHeight = (((size.height.value - 11f) / 2f).coerceIn(22f, 29f)).dp
                 Column(modifier = GlanceModifier.fillMaxWidth()) {
-                    HudTopRail(compact = true)
+                    NeonHudTopRail(compact = true)
                     Spacer(GlanceModifier.height(3.dp))
-                    ModeGrid(state, cellHeight = cellHeight)
+                    NeonModeGrid(state, cellHeight = cellHeight)
                 }
             }
             else -> Unit
@@ -210,7 +231,7 @@ private fun WidgetContent(variant: WidgetVariant, state: RotationWidgetState, ha
  * 全部用固定 dp 的 Box 绘制，横竖厚度不受小部件宽高拉伸影响。
  */
 @androidx.compose.runtime.Composable
-private fun HudTopRail(compact: Boolean = false) {
+private fun NeonHudTopRail(compact: Boolean = false) {
     Row(
         modifier = GlanceModifier.fillMaxWidth().height(4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -235,7 +256,7 @@ private class TinyTransitionTracker(var active: Boolean, var fromActive: Boolean
  * 呼吸光环 WebP 与双向淡出过渡；图层固定正方形尺寸，避免在竖长 1×1 宿主里把字形拉成椭圆。
  */
 @androidx.compose.runtime.Composable
-private fun TinyToggle(state: RotationWidgetState, modifier: GlanceModifier = GlanceModifier.fillMaxSize()) {
+private fun NeonTinyToggle(state: RotationWidgetState, modifier: GlanceModifier = GlanceModifier.fillMaxSize()) {
     val ctx = LocalContext.current
     val shown = if (state.active) state.mode else state.lastActive
     val glyphTint = if (state.active) C_CYAN else C_ICON_OFF
@@ -334,7 +355,7 @@ private fun TinyToggle(state: RotationWidgetState, modifier: GlanceModifier = Gl
 
 /** 2×1 / 4×1：一排模式键帽 */
 @androidx.compose.runtime.Composable
-private fun ModeRow(
+private fun NeonModeRow(
     state: RotationWidgetState,
     modes: List<RotationMode>,
     cellHeight: androidx.compose.ui.unit.Dp,
@@ -345,7 +366,7 @@ private fun ModeRow(
     ) {
         modes.forEachIndexed { i, mode ->
             if (i > 0) Spacer(GlanceModifier.width(5.dp))
-            ModeButton(
+            NeonModeButton(
                 mode = mode,
                 selected = if (mode == RotationMode.AUTO) !state.active else state.active && state.mode == mode,
                 grid = false,
@@ -357,7 +378,7 @@ private fun ModeRow(
 
 /** 2×1 方向网格：两行两列四个固定方向（无电源开关） */
 @androidx.compose.runtime.Composable
-private fun ModeGrid(state: RotationWidgetState, cellHeight: androidx.compose.ui.unit.Dp) {
+private fun NeonModeGrid(state: RotationWidgetState, cellHeight: androidx.compose.ui.unit.Dp) {
     Column(modifier = GlanceModifier.fillMaxWidth()) {
         WidgetModes.grid.chunked(2).forEachIndexed { index, rowModes ->
             if (index > 0) Spacer(GlanceModifier.height(4.dp))
@@ -367,7 +388,7 @@ private fun ModeGrid(state: RotationWidgetState, cellHeight: androidx.compose.ui
             ) {
                 rowModes.forEachIndexed { i, mode ->
                     if (i > 0) Spacer(GlanceModifier.width(5.dp))
-                    ModeButton(
+                    NeonModeButton(
                         mode = mode,
                         selected = state.active && state.mode == mode,
                         grid = true,
@@ -385,7 +406,7 @@ private fun ModeGrid(state: RotationWidgetState, cellHeight: androidx.compose.ui
  * 未选中 = 钢蓝金属面板 + 钢蓝灰图标 + 弱底灯。网格键改为右侧竖向能量条。
  */
 @androidx.compose.runtime.Composable
-private fun ModeButton(
+private fun NeonModeButton(
     mode: RotationMode,
     selected: Boolean,
     grid: Boolean,
@@ -473,7 +494,7 @@ private fun ModeButton(
 
 /** 缺少悬浮窗权限：琥珀警示舱，点击前往授权 */
 @androidx.compose.runtime.Composable
-private fun PermissionPrompt(
+private fun NeonPermissionPrompt(
     short: Boolean,
     modifier: GlanceModifier = GlanceModifier.fillMaxSize(),
 ) {
@@ -503,5 +524,330 @@ private fun PermissionPrompt(
             Box(GlanceModifier.width(14.dp).height(2.dp).background(C_AMBER)) {}
             Spacer(GlanceModifier.height(6.dp))
         }
+    }
+}
+
+/**
+ * 小部件尺寸表：改外观只动这一组常量。
+ *
+ * 这里全是「呼吸」而不是图标边长——图标边长交给布局算（`fillMaxSize()` + `padding()`，
+ * ImageView 拿 `ContentScale.Fit` 自己缩到可用空间），因为桌面给的宿主尺寸取不到：
+ * Glance 的 `LocalSize` 在 HyperOS 上返回的是 provider 声明的 `minWidth`/`minHeight`（110×40dp 之类），
+ * 与宿主实际大小无关，按它反推只会把图标算小。改成布局驱动后，宿主给多大就用多大。
+ */
+private object HudWidgetMetrics {
+    /** 霓虹底板与宿主格子之间的留白：太贴边会被系统圆角裁掉描边。 */
+    val panelInset: Dp = 5.dp
+
+    /** 图标区与霓虹描边之间的呼吸（和 [glowPad] 一起构成图标到描边的距离）。 */
+    val contentInset: Dp = 4.dp
+
+    /** 柔光比图标每边多出的一圈：既是选中态可见的光晕，也是图标到格边的呼吸。 */
+    val glowPad: Dp = 3.dp
+
+    /** 模式按钮之间的间距（方向网格里的图标呼吸取其一半）。 */
+    val gap: Dp = 4.dp
+
+    /** 1×1 电源符号与底板边缘的呼吸（1×1 宿主窄，2dp 才能让符号和 v41 的 46dp 一样大）。 */
+    val glyphInset: Dp = 2.dp
+}
+
+/**
+ * 小部件固定霓虹配色：青（选中）/ 冷灰蓝（未选中）/ 琥珀（缺权限警告）。
+ *
+ * 这里直接用固定色值而不是 `ColorProvider(@ColorRes)`：后者由桌面进程解析资源，
+ * 不同 ROM 上偶发取错包的颜色；色值与 `values/colors.xml` 的 `widget_neon*` 一一对应
+ * （XML 侧的小部件预览用那几个 color 资源）。
+ */
+private val HudAccent: ColorProvider = ColorProvider(Color(0xFF8DFBFF))
+private val HudIdle: ColorProvider = ColorProvider(Color(0xFF8199B4))
+private val HudWarn: ColorProvider = ColorProvider(Color(0xFFFFC46B))
+
+@androidx.compose.runtime.Composable
+private fun HudWidgetContent(variant: WidgetVariant, state: RotationWidgetState, hasPermission: Boolean) {
+    val isTiny = variant == WidgetVariant.TINY_1X1
+    // 底板铺满宿主格子（1×1 满铺，其它档位留 5dp 呼吸避免描边被系统圆角裁掉），内容再叠在底板之上。
+    Box(
+        modifier = if (isTiny) {
+            // 1×1 只留 2dp：底板的切角与霓虹描边已经贴着宿主卡片，太贴边会被系统圆角裁掉
+            GlanceModifier.fillMaxSize().appWidgetBackground().padding(2.dp)
+        } else {
+            GlanceModifier
+                .fillMaxSize()
+                .appWidgetBackground()
+                .padding(HudWidgetMetrics.panelInset)
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        // 赛博朋克底板：九宫格 PNG，切角 / 描边 / 走线都随密度缩放，横竖拉伸不变形。
+        // contentScale 必须显式给 FillBounds：Glance 的 Image 默认是 Fit，会把 56dp 见方的底板
+        // 按 min(宽, 高) 等比缩到宿主正中，非正方形的 2×1 / 4×1 就只剩中间一格，两侧图标溢出到底板外
+        // （九宫格分片本身不受影响：Glance 走 setImageViewResource，ImageView 拿到的是 NinePatchDrawable）。
+        Image(
+            provider = ImageProvider(R.drawable.widget_cyber_panel),
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
+            modifier = GlanceModifier.fillMaxSize(),
+        )
+
+        // 内容区：不自己算 dp，全部交给布局。外层 [HudWidgetMetrics.contentInset] 是图标到霓虹描边的呼吸，
+        // 行列 / 按钮内部再用 fillMaxSize() + padding 让 ImageView 按 Fit 缩到「格子减呼吸」，
+        // 宿主给多大就用多大（桌面宿主尺寸取不到，见 [WidgetMetrics] 的说明）。
+        Box(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .padding(if (isTiny) 0.dp else HudWidgetMetrics.contentInset),
+            contentAlignment = Alignment.Center,
+        ) {
+            when {
+                !hasPermission -> HudPermissionPrompt(
+                    short = isTiny,
+                    modifier = GlanceModifier.fillMaxSize(),
+                )
+                isTiny -> HudTinyToggle(
+                    state,
+                    // 点按区铺满整块底板，字形只是里面的一枚符号
+                    modifier = GlanceModifier.fillMaxSize(),
+                )
+                variant == WidgetVariant.GRID_2X1 -> HudModeGrid(
+                    state,
+                    modifier = GlanceModifier.fillMaxSize(),
+                )
+                else -> HudModeRow(
+                    state,
+                    modes = if (variant == WidgetVariant.ROW_2X1) {
+                        WidgetModes.compact
+                    } else {
+                        WidgetModes.wide
+                    },
+                    modifier = GlanceModifier.fillMaxSize(),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 1×1：点按开 / 关，打开时恢复上次生效的方向。
+ *
+ * 开 / 关是同一枚电源符号的两个粗细版本（几何取自 b721de0，见 tools/bake_tiny_webp.py），
+ * 背后统一压着赛博朋克底板（切角霓虹边框 + 顶部走线 + 右下角刻度）：
+ * - 关闭态：细笔画待机符号（`ic_power_standby`，直径随格子自适应），冷灰蓝；
+ * - 开启态：同一枚符号变粗（矢量 `ic_power_standby_on`，与关闭态共用几何），亮霓虹青；
+ *   外面浮着一圈缓慢呼吸的辉光（`widget_tiny_breath`，20 帧 × 120ms，由 `animated-image` WebP
+ *   在桌面进程 RenderThread 自驱播放，不耗应用侧常驻 CPU/Binder；颜色由 ColorFilter.tint 给出）。
+ *   辉光位图里**不含字形**：以前粗笔画也烘在位图里，224px 帧在桌面被缩到约 118px，
+ *   双线性采样没有 mipmap，圆弧边缘会出现阶梯毛刺，且每帧 2.2% 的呼吸缩放会让边缘抖动；
+ *   换成矢量后由系统按实际屏幕尺寸重画，和 2×1 / 4×1 的图标一样干净；
+ * - 开关切换：当 `active` 翻转（或翻转后 3 秒内组合被 Glance 冷重建）时叠一层一次性原生过渡
+ *   （旧字形收束淡出），底层新状态图标从 t=0 就连续运行。720ms 播完停在全透明末帧，
+ *   遮罩常驻组合内不做定时移除重组，避免 `setImageResource` 重载导致呼吸相位跳变或残影重播。
+ *   b721de0 的点亮过冲 / 熄灭回弹关键帧没有烘焙进来：它们末帧不透明，塞不进「常驻到透明」的遮罩结构。
+ */
+@androidx.compose.runtime.Composable
+private fun HudTinyToggle(
+    state: RotationWidgetState,
+    modifier: GlanceModifier = GlanceModifier.fillMaxSize(),
+) {
+    val ctx = LocalContext.current
+    val shown = if (state.active) state.mode else state.lastActive
+    // 开启 = 霓虹青（符号本身带呼吸辉光），关闭 = 冷灰蓝待机符号
+    val fg = if (state.active) HudAccent else HudIdle
+    val description = if (state.active) {
+        ctx.getString(R.string.widget_tiny_on_desc, ctx.getString(widgetTextLabelRes(shown)))
+    } else {
+        ctx.getString(R.string.widget_tiny_off_desc)
+    }
+
+    val tracker = remember {
+        TinyTransitionTracker(
+            active = state.active,
+            fromActive = RotationWidgetRepository.recentTinySwitchFrom(state.active),
+        )
+    }
+    if (tracker.active != state.active) {
+        tracker.fromActive = tracker.active
+        tracker.active = state.active
+    }
+    val transitionFrom = tracker.fromActive
+    // 字形框：铺满底板内边距，Image 的 Fit 会把它缩到 min(宽, 高)，宿主给多少就用多少
+    val glyphModifier = GlanceModifier.fillMaxSize().padding(HudWidgetMetrics.glyphInset)
+
+    Box(
+        modifier = modifier
+            .clickable(widgetClickAction(ctx, RotationService.widgetToggleIntent(ctx)))
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (state.active) {
+            // 底层：常驻呼吸辉光（只有柔光，缩放不会露出锯齿），过渡期间被旧待机字形遮罩层覆盖
+            Image(
+                provider = ImageProvider(R.drawable.widget_hud_breath_anim),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(fg),
+                modifier = glyphModifier,
+            )
+            // 上层：粗笔画电源符号，矢量绘制 → 任意密度都是干净的抗锯齿边缘
+            Image(
+                provider = ImageProvider(R.drawable.ic_power_standby_on),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(fg),
+                modifier = glyphModifier,
+            )
+            if (transitionFrom != null) {
+                // 关闭 → 开启：旧待机字形淡出（无底色后不再有底色面纱层）
+                Image(
+                    provider = ImageProvider(R.drawable.widget_tiny_off_glyph_fade_anim),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(HudIdle),
+                    modifier = glyphModifier,
+                )
+            }
+        } else {
+            Image(
+                provider = ImageProvider(R.drawable.ic_power_standby),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(fg),
+                modifier = glyphModifier,
+            )
+            if (transitionFrom == true) {
+                // 开启 → 关闭：旧开启电源图标淡出，露出下方静态待机字形
+                Image(
+                    provider = ImageProvider(R.drawable.widget_tiny_on_glyph_fade_anim),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(HudAccent),
+                    modifier = glyphModifier,
+                )
+            }
+        }
+    }
+}
+
+/** 2×1 / 4×1：一排模式按钮 */
+@androidx.compose.runtime.Composable
+private fun HudModeRow(
+    state: RotationWidgetState,
+    modes: List<RotationMode>,
+    modifier: GlanceModifier = GlanceModifier.fillMaxSize(),
+) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        modes.forEachIndexed { i, mode ->
+            if (i > 0) Spacer(GlanceModifier.width(HudWidgetMetrics.gap))
+            HudModeButton(
+                mode = mode,
+                // AUTO 即「关闭」：未锁定（含全局暂停）时它本身就是当前档位，必须同样高亮；
+                // 若一律要求 state.active，关闭态下三个按钮会全都不高亮。
+                selected = if (mode == RotationMode.AUTO) {
+                    !state.active
+                } else {
+                    state.active && state.mode == mode
+                },
+                modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
+            )
+        }
+    }
+}
+
+/** 2×1 方向网格：一行四键四个固定方向（无电源开关，开关交给 1×1） */
+@androidx.compose.runtime.Composable
+private fun HudModeGrid(
+    state: RotationWidgetState,
+    modifier: GlanceModifier = GlanceModifier.fillMaxSize(),
+) {
+    // 与快捷行一样是单行 Row：每格 defaultWeight 均分宽度、fillMaxHeight 吃满内容区高度，
+    // 图标用 fillMaxSize + padding(gap/2) 由布局算尺寸；不画柔光，选中只靠亮青图标区分
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        WidgetModes.grid.forEachIndexed { i, mode ->
+            if (i > 0) Spacer(GlanceModifier.width(HudWidgetMetrics.gap))
+            HudModeButton(
+                mode = mode,
+                selected = state.active && state.mode == mode,
+                showGlow = false,
+                // 网格不画柔光，图标只留一半间距当呼吸，尽量撑满小格子
+                iconPadding = HudWidgetMetrics.gap / 2f,
+                modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
+            )
+        }
+    }
+}
+
+/**
+ * 通用模式按钮：图标居中，选中态在图标背后叠一圈柔光（亮青 vs 冷灰蓝区分选中 / 未选中）。
+ *
+ * 图标边长不写死：`fillMaxSize()` + `padding(iconPadding)` 交给 ImageView 自己按 Fit 缩放，
+ * 于是永远等于「格子短边 - 2 × iconPadding」，宿主给多大就是多大；柔光同样 fillMaxSize，
+ * 比图标每边多出那一圈就是可见光晕。
+ */
+@androidx.compose.runtime.Composable
+private fun HudModeButton(
+    mode: RotationMode,
+    selected: Boolean,
+    modifier: GlanceModifier,
+    showGlow: Boolean = true,
+    iconPadding: Dp = HudWidgetMetrics.glowPad,
+) {
+    val ctx = LocalContext.current
+    // 选中 = 亮青，未选中 = 冷灰蓝：两态只差明暗与冷暖，与底板的霓虹描边同一套色
+    val fg = if (selected) HudAccent else HudIdle
+    val description = when {
+        selected && mode == RotationMode.AUTO -> ctx.getString(R.string.widget_mode_selected_off_desc)
+        selected -> ctx.getString(
+            R.string.widget_mode_selected_desc,
+            ctx.getString(widgetTextLabelRes(mode))
+        )
+        mode == RotationMode.AUTO -> ctx.getString(R.string.widget_mode_unselected_off_desc)
+        else -> ctx.getString(
+            R.string.widget_mode_unselected_desc,
+            ctx.getString(widgetTextLabelRes(mode))
+        )
+    }
+
+    Box(
+        modifier
+            .clickable(widgetClickAction(ctx, RotationService.widgetSetIntent(ctx, mode)))
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected && showGlow) {
+            // 柔光铺满整格，图标再按 iconPadding 内缩：多出来的这一圈就是看得见的光晕
+            Image(
+                provider = ImageProvider(R.drawable.widget_cyber_glow),
+                contentDescription = null,
+                modifier = GlanceModifier.fillMaxSize(),
+            )
+        }
+        Image(
+            provider = ImageProvider(widgetIconRes(mode)),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(fg),
+            modifier = GlanceModifier.fillMaxSize().padding(iconPadding),
+        )
+    }
+}
+
+/** 缺少悬浮窗权限：整个小部件变为「点按授权」（仅警告图标，不显示文字） */
+@androidx.compose.runtime.Composable
+private fun HudPermissionPrompt(
+    short: Boolean,
+    modifier: GlanceModifier = GlanceModifier.fillMaxSize(),
+) {
+    val ctx = LocalContext.current
+    val intent = Intent(
+        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+        Uri.parse("package:${ctx.packageName}"),
+    )
+    Column(
+        modifier
+            .clickable(actionStartActivity(intent))
+            .semantics { contentDescription = ctx.getString(R.string.widget_grant_desc) },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(
+            provider = ImageProvider(R.drawable.ic_alert),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(HudWarn),
+            modifier = GlanceModifier.size(if (short) 24.dp else 28.dp),
+        )
     }
 }

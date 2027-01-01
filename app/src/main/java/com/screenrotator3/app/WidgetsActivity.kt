@@ -22,6 +22,9 @@ import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import com.screenrotator3.app.databinding.ActivityWidgetsBinding
+import com.screenrotator3.app.widget.RotationWidgetUpdater
+import com.screenrotator3.app.widget.WidgetAppearance
+import com.screenrotator3.app.widget.WidgetAppearancePrefs
 import com.screenrotator3.app.widget.WidgetCatalog
 import com.screenrotator3.app.widget.WidgetCyberPalette
 import com.screenrotator3.app.widget.WidgetVariant
@@ -34,11 +37,15 @@ import com.screenrotator3.app.widget.WidgetVariant
  *
  * 小部件本身全部是固定尺寸（`resizeMode="none"`），不能在桌面拖动拉伸；
  * 每张卡片直接请求桌面把所选固定尺寸钉上去，桌面不支持时回退到手动添加引导弹窗。
+ *
+ * 页面顶部可在两套外观之间切换：main 的「霓虹键帽」与 36c34b88 的「HUD 面板」。
+ * 切换后立即重绘预览、持久化到 [WidgetAppearancePrefs]，并通知桌面所有已有实例刷新。
  */
 class WidgetsActivity : Activity() {
 
     private lateinit var binding: ActivityWidgetsBinding
     private var mergedVariant = WidgetVariant.ROW_2X1
+    private var appearance = WidgetAppearance.NEON
     private var widgetHelpDialog: WidgetHelpDialog? = null
 
     override fun attachBaseContext(newBase: Context) {
@@ -54,6 +61,10 @@ class WidgetsActivity : Activity() {
 
         applyInsets()
         binding.btnBack.setOnClickListener { closePage() }
+
+        appearance = WidgetAppearancePrefs.load(this)
+        bindAppearanceSwitch()
+        renderAppearanceSelection()
 
         renderStage(binding.stageTiny, WidgetVariant.TINY_1X1)
         bindMergedCard()
@@ -75,6 +86,35 @@ class WidgetsActivity : Activity() {
     override fun onPostResume() {
         super.onPostResume()
         if (window.decorView.isAttachedToWindow) updateSystemBarAppearance()
+    }
+
+    // ---------------------------------------------------------------- 外观切换
+
+    private fun bindAppearanceSwitch() {
+        binding.segAppearanceNeon.setOnClickListener {
+            selectAppearance(WidgetAppearance.NEON, it)
+        }
+        binding.segAppearanceHud.setOnClickListener {
+            selectAppearance(WidgetAppearance.HUD, it)
+        }
+    }
+
+    private fun selectAppearance(next: WidgetAppearance, view: View) {
+        if (appearance == next) return
+        view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+        appearance = next
+        WidgetAppearancePrefs.save(this, next)
+        renderAppearanceSelection()
+        renderStage(binding.stageTiny, WidgetVariant.TINY_1X1)
+        renderStage(binding.stageMerged, mergedVariant)
+        // 立刻刷新桌面所有实例（存活中的 Glance 会话也通过外观偏好流自动重组）
+        RotationWidgetUpdater.requestUpdate(this)
+        Toast.makeText(this, R.string.widget_appearance_switched, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun renderAppearanceSelection() {
+        renderSegment(binding.segAppearanceNeon, appearance == WidgetAppearance.NEON)
+        renderSegment(binding.segAppearanceHud, appearance == WidgetAppearance.HUD)
     }
 
     // ---------------------------------------------------------------- 卡片绑定
@@ -157,15 +197,31 @@ class WidgetsActivity : Activity() {
         stage.addView(view, FrameLayout.LayoutParams(wPx, hPx, Gravity.CENTER))
     }
 
-    private fun previewSizePx(variant: WidgetVariant): Pair<Int, Int> = when (variant) {
-        WidgetVariant.TINY_1X1 -> dp(56) to dp(77)
-        WidgetVariant.ROW_2X1 -> dp(149) to dp(77)
-        WidgetVariant.ROW_4X1 -> dp(wideWidgetWidthDp()) to dp(77)
-        WidgetVariant.GRID_2X1 -> dp(149) to dp(77)
+    private fun previewSizePx(variant: WidgetVariant): Pair<Int, Int> {
+        if (appearance == WidgetAppearance.HUD) {
+            // HUD 版预览舞台取 36c34b88 分支实测宿主尺寸（55×75 / 148×75dp）
+            return when (variant) {
+                WidgetVariant.TINY_1X1 -> dp(55) to dp(75)
+                WidgetVariant.ROW_2X1 -> dp(148) to dp(75)
+                WidgetVariant.ROW_4X1 -> dp(wideWidgetWidthDp()) to dp(75)
+                WidgetVariant.GRID_2X1 -> dp(148) to dp(75)
+            }
+        }
+        return when (variant) {
+            WidgetVariant.TINY_1X1 -> dp(56) to dp(77)
+            WidgetVariant.ROW_2X1 -> dp(149) to dp(77)
+            WidgetVariant.ROW_4X1 -> dp(wideWidgetWidthDp()) to dp(77)
+            WidgetVariant.GRID_2X1 -> dp(149) to dp(77)
+        }
     }
 
-    /** 按比例画出与真实 Glance 布局一致的赛博朋克小部件示意图（固定霓虹色板）。 */
-    private fun buildWidgetPreview(variant: WidgetVariant): View {
+    /** 按当前外观分发预览绘制。 */
+    private fun buildWidgetPreview(variant: WidgetVariant): View =
+        if (appearance == WidgetAppearance.HUD) buildHudPreview(variant)
+        else buildNeonPreview(variant)
+
+    /** 按比例画出与真实 Glance 布局一致的霓虹键帽小部件示意图（main 分支外观，固定霓虹色板）。 */
+    private fun buildNeonPreview(variant: WidgetVariant): View {
         val isTiny = variant == WidgetVariant.TINY_1X1
         val root = FrameLayout(this).apply {
             setBackgroundResource(
@@ -290,6 +346,205 @@ class WidgetsActivity : Activity() {
             if (!transparentSpacer) setBackgroundColor(color)
         }
     }
+
+    // ---------------------------------------------------------------- HUD 外观预览（36c34b88 分支）
+
+    /** HUD 版尺寸常量：与 `RotationWidget.HudWidgetMetrics` 保持一致（dp）。 */
+    private val hudPanelInset = 5
+    private val hudContentInset = 4
+    private val hudGlowPad = 3
+    private val hudGap = 4
+    private val hudTinyPanelInset = 2
+    private val hudGlyphInset = 2
+
+    /**
+     * HUD 版预览：切角霓虹九宫格底板（widget_cyber_panel）+ 选中态径向柔光（widget_cyber_glow）。
+     * 图标边长与布局完全按 36c34b88 分支的算法：交给「格子可用尺寸 - 呼吸」，不做宿主反推。
+     */
+    private fun buildHudPreview(variant: WidgetVariant): View {
+        val (stageW, stageH) = hudPreviewSizeDp(variant)
+        val availH = stageH - hudPanelInset * 2 - hudContentInset * 2
+        val availW = stageW - hudPanelInset * 2 - hudContentInset * 2
+        val outer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = ContextCompat.getDrawable(this@WidgetsActivity, R.drawable.widget_cyber_panel)
+            setPadding(
+                dp(hudPanelInset), dp(hudPanelInset),
+                dp(hudPanelInset), dp(hudPanelInset),
+            )
+        }
+
+        when (variant) {
+            WidgetVariant.TINY_1X1 -> {
+                outer.setPadding(
+                    dp(hudTinyPanelInset), dp(hudTinyPanelInset),
+                    dp(hudTinyPanelInset), dp(hudTinyPanelInset),
+                )
+                val glyphDp = minOf(stageW, stageH) - hudTinyPanelInset * 2 - hudGlyphInset * 2
+                val neon = ContextCompat.getColor(this, R.color.widget_neon)
+                // 底层呼吸辉光静态帧 + 上层矢量粗笔画符号，与桌面同构
+                val powerButton = FrameLayout(this).apply {
+                    listOf(R.drawable.widget_tiny_glow_static, R.drawable.ic_power_standby_on)
+                        .forEach { res ->
+                            addView(
+                                ImageView(this@WidgetsActivity).apply {
+                                    setImageResource(res)
+                                    imageTintList = ColorStateList.valueOf(neon)
+                                    importantForAccessibility =
+                                        View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                                },
+                                FrameLayout.LayoutParams(dp(glyphDp), dp(glyphDp), Gravity.CENTER),
+                            )
+                        }
+                }
+                outer.addView(
+                    powerButton,
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                    )
+                )
+            }
+
+            WidgetVariant.ROW_2X1 -> {
+                outer.addView(
+                    hudHorizontalModes(
+                        listOf(RotationMode.AUTO, RotationMode.PORTRAIT, RotationMode.LANDSCAPE),
+                        iconDp = hudRowIconDp(availH, availW, 3),
+                    ),
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                    )
+                )
+            }
+
+            WidgetVariant.ROW_4X1 -> {
+                outer.addView(
+                    hudHorizontalModes(
+                        listOf(
+                            RotationMode.AUTO,
+                            RotationMode.PORTRAIT,
+                            RotationMode.LANDSCAPE,
+                            RotationMode.REVERSE_PORTRAIT,
+                            RotationMode.REVERSE_LANDSCAPE,
+                        ),
+                        iconDp = hudRowIconDp(availH, availW, 5),
+                    ),
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                    )
+                )
+            }
+
+            WidgetVariant.GRID_2X1 -> {
+                // 一行四键：格宽 = (availW − 3×GAP)/4，图标 = min(格宽, availH) − 2×2dp
+                outer.addView(
+                    hudHorizontalModes(
+                        listOf(
+                            RotationMode.PORTRAIT,
+                            RotationMode.LANDSCAPE,
+                            RotationMode.REVERSE_PORTRAIT,
+                            RotationMode.REVERSE_LANDSCAPE,
+                        ),
+                        iconDp = hudGridIconDp(availH, availW, 4),
+                        showGlow = false,
+                    ),
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                    )
+                )
+            }
+        }
+        return outer
+    }
+
+    private fun hudPreviewSizeDp(variant: WidgetVariant): Pair<Int, Int> = when (variant) {
+        WidgetVariant.TINY_1X1 -> 55 to 75
+        WidgetVariant.ROW_2X1 -> 148 to 75
+        WidgetVariant.ROW_4X1 -> wideWidgetWidthDp() to 75
+        WidgetVariant.GRID_2X1 -> 148 to 75
+    }
+
+    private fun hudHorizontalModes(
+        modes: List<RotationMode>,
+        iconDp: Int,
+        showGlow: Boolean = true,
+    ): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        modes.forEachIndexed { index, mode ->
+            if (index > 0) {
+                row.addView(View(this), LinearLayout.LayoutParams(dp(hudGap), 1))
+            }
+            row.addView(
+                hudModeButton(mode, mode == RotationMode.PORTRAIT, iconDp, showGlow),
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+            )
+        }
+        return row
+    }
+
+    /** HUD 单个模式格子：选中＝亮青图标 + 径向柔光，未选中＝冷灰蓝图标；无下划线、无文字。 */
+    private fun hudModeButton(
+        mode: RotationMode,
+        selected: Boolean,
+        iconDp: Int,
+        showGlow: Boolean,
+    ): LinearLayout {
+        @DrawableRes val iconRes =
+            if (mode == RotationMode.AUTO) R.drawable.ic_power_standby_mode else mode.tileIconRes
+        val fgColor = ContextCompat.getColor(
+            this,
+            if (selected) R.color.widget_neon else R.color.widget_neon_dim
+        )
+
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(1), 0, dp(1), 0)
+
+            val iconBox = FrameLayout(this@WidgetsActivity)
+            if (selected && showGlow) {
+                val glow = iconDp + hudGlowPad * 2
+                iconBox.addView(
+                    ImageView(this@WidgetsActivity).apply {
+                        setImageResource(R.drawable.widget_cyber_glow)
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    },
+                    FrameLayout.LayoutParams(dp(glow), dp(glow), Gravity.CENTER),
+                )
+            }
+            iconBox.addView(
+                ImageView(this@WidgetsActivity).apply {
+                    setImageResource(iconRes)
+                    imageTintList = ColorStateList.valueOf(fgColor)
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                },
+                FrameLayout.LayoutParams(dp(iconDp), dp(iconDp), Gravity.CENTER),
+            )
+            addView(
+                iconBox,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    0,
+                    1f,
+                )
+            )
+        }
+    }
+
+    /** 一排模式按钮的图标边长（HUD 版）：min(可用高, 单格宽) - 2 × glowPad。 */
+    private fun hudRowIconDp(availH: Int, availW: Int, count: Int): Int =
+        minOf(availH, (availW - hudGap * (count - 1)) / count) - hudGlowPad * 2
+
+    /** 方向网格图标边长（HUD 版）：min(可用高, 单格宽) - 2 × (gap / 2)。 */
+    private fun hudGridIconDp(availH: Int, availW: Int, count: Int): Int =
+        minOf(availH, (availW - hudGap * (count - 1)) / count) - (hudGap / 2) * 2
 
     /** 4 格宽的小部件贴近真机占宽，同时在窄屏手机上也能完整放进预览舞台。 */
     private fun wideWidgetWidthDp(): Int {

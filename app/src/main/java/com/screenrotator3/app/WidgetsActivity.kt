@@ -295,35 +295,17 @@ class WidgetsActivity : Activity() {
                 )
             }
             WidgetVariant.GRID_2X1 -> {
-                // 与桌面 NeonModeGrid 一致：一行四键、无顶导轨；外格无 Spacer 无缝均分，内层键帽左右各缩 2dp。
-                val gridModes = listOf(
-                    RotationMode.PORTRAIT,
-                    RotationMode.LANDSCAPE,
-                    RotationMode.REVERSE_PORTRAIT,
-                    RotationMode.REVERSE_LANDSCAPE,
-                )
-                val row = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                }
-                gridModes.forEach { mode ->
-                    val cell = FrameLayout(this).apply {
-                        setPadding(dp(2), 0, dp(2), 0)
-                        addView(
-                            modeButton(mode, mode == RotationMode.PORTRAIT, grid = true),
-                            FrameLayout.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                            ),
-                        )
-                    }
-                    row.addView(
-                        cell,
-                        LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f),
-                    )
-                }
+                // 与桌面 NeonModeRow 一致：顶导轨 + 5dp 间距 + 一排标准霓虹键帽（仅模式列表无电源开关）
+                addNeonRailAndSpacer(content, spacerDp = 5)
                 content.addView(
-                    row,
+                    horizontalModes(
+                        listOf(
+                            RotationMode.PORTRAIT,
+                            RotationMode.LANDSCAPE,
+                            RotationMode.REVERSE_PORTRAIT,
+                            RotationMode.REVERSE_LANDSCAPE,
+                        )
+                    ),
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
                 )
             }
@@ -608,26 +590,20 @@ class WidgetsActivity : Activity() {
                 row.addView(View(this), LinearLayout.LayoutParams(dp(5), 1))
             }
             row.addView(
-                modeButton(mode, mode == RotationMode.PORTRAIT, grid = false),
+                modeButton(mode, mode == RotationMode.PORTRAIT),
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f),
             )
         }
         return row
     }
 
-    private fun modeButton(mode: RotationMode, selected: Boolean, grid: Boolean): FrameLayout {
+    private fun modeButton(mode: RotationMode, selected: Boolean): FrameLayout {
         @DrawableRes val iconRes =
             if (mode == RotationMode.AUTO) R.drawable.ic_power_standby_mode else mode.tileIconRes
-        // 网格键图标随键帽宽自适应约 21dp；预览按键帽可视宽度等比给出固定值以便与桌面一致。
-        val iconDp = if (grid) 21 else 23
 
         return FrameLayout(this).apply {
             setBackgroundResource(
-                if (grid) {
-                    if (selected) R.drawable.widget_cyber_key_grid_on else R.drawable.widget_cyber_key_grid_off
-                } else {
-                    if (selected) R.drawable.widget_cyber_key_on else R.drawable.widget_cyber_key_off
-                }
+                if (selected) R.drawable.widget_cyber_key_on else R.drawable.widget_cyber_key_off
             )
             addView(
                 ImageView(this@WidgetsActivity).apply {
@@ -637,29 +613,27 @@ class WidgetsActivity : Activity() {
                     )
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 },
-                FrameLayout.LayoutParams(dp(iconDp), dp(iconDp), Gravity.CENTER),
+                FrameLayout.LayoutParams(dp(23), dp(23), Gravity.CENTER),
             )
             addView(
                 solidBar(if (selected) WidgetCyberPalette.CYAN else WidgetCyberPalette.LED_OFF),
                 FrameLayout.LayoutParams(
-                    dp(if (selected) { if (grid) 14 else 16 } else 8),
+                    dp(if (selected) 16 else 8),
                     dp(2),
                     Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
                 ).apply { bottomMargin = dp(5) },
             )
-            if (!grid) {
-                addView(
-                    solidBar(if (selected) WidgetCyberPalette.MAGENTA else WidgetCyberPalette.RAIL_DIM),
-                    FrameLayout.LayoutParams(
-                        dp(4),
-                        dp(2),
-                        Gravity.TOP or Gravity.END,
-                    ).apply {
-                        topMargin = dp(5)
-                        marginEnd = dp(5)
-                    },
-                )
-            }
+            addView(
+                solidBar(if (selected) WidgetCyberPalette.MAGENTA else WidgetCyberPalette.RAIL_DIM),
+                FrameLayout.LayoutParams(
+                    dp(4),
+                    dp(2),
+                    Gravity.TOP or Gravity.END,
+                ).apply {
+                    topMargin = dp(5)
+                    marginEnd = dp(5)
+                },
+            )
         }
     }
 

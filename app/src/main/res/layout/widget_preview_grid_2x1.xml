@@ -1,45 +1,157 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 2×1 赛博方向网格静态预览（霓虹键帽）：一行四键，外格 2dp 内缩与 NeonModeGrid 一致 -->
+<!-- 2×1 赛博方向网格静态预览（霓虹键帽）：一行四键，与快捷行共用顶导轨和标准键帽 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="149dp"
     android:layout_height="77dp"
     android:background="@drawable/widget_cyber_chassis"
-    android:orientation="horizontal"
-    android:gravity="center_vertical"
+    android:orientation="vertical"
     android:paddingStart="7dp"
     android:paddingTop="6dp"
     android:paddingEnd="7dp"
     android:paddingBottom="6dp">
 
-    <include
-        layout="@layout/widget_preview_cell_selected"
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:layout_marginStart="2dp"
-        android:layout_marginEnd="2dp" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-    <include
-        layout="@layout/widget_preview_cell_landscape"
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:layout_marginStart="2dp"
-        android:layout_marginEnd="2dp" />
+        <View android:layout_width="16dp" android:layout_height="2dp" android:background="#FF00F0FF" />
+        <View android:layout_width="3dp" android:layout_height="1dp" />
+        <View android:layout_width="4dp" android:layout_height="2dp" android:background="#FFFF2E93" />
+        <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+        <View android:layout_width="3dp" android:layout_height="2dp" android:background="#FF3A6E8C" />
+        <View android:layout_width="2dp" android:layout_height="1dp" />
+        <View android:layout_width="3dp" android:layout_height="2dp" android:background="#FF3A6E8C" />
+        <View android:layout_width="3dp" android:layout_height="1dp" />
+        <View android:layout_width="14dp" android:layout_height="2dp" android:background="#FF3A6E8C" />
+    </LinearLayout>
 
-    <include
-        layout="@layout/widget_preview_cell_reverse_portrait"
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:layout_marginStart="2dp"
-        android:layout_marginEnd="2dp" />
+    <View android:layout_width="1dp" android:layout_height="5dp" />
 
-    <include
-        layout="@layout/widget_preview_cell_reverse_landscape"
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginStart="2dp"
-        android:layout_marginEnd="2dp" />
+        android:orientation="horizontal">
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/widget_cyber_key_on">
+
+            <ImageView
+                android:layout_width="23dp"
+                android:layout_height="23dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_phone_portrait"
+                android:tint="#FFE6FDFF" />
+
+            <View
+                android:layout_width="16dp"
+                android:layout_height="2dp"
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginBottom="5dp"
+                android:background="#FF00F0FF" />
+            <View
+                android:layout_width="4dp"
+                android:layout_height="2dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="5dp"
+                android:layout_marginEnd="5dp"
+                android:background="#FFFF2E93" />
+        </FrameLayout>
+        <View android:layout_width="5dp" android:layout_height="1dp" />
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/widget_cyber_key_off">
+
+            <ImageView
+                android:layout_width="23dp"
+                android:layout_height="23dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_phone_landscape"
+                android:tint="#FFA6C0D4" />
+
+            <View
+                android:layout_width="8dp"
+                android:layout_height="2dp"
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginBottom="5dp"
+                android:background="#FF355873" />
+            <View
+                android:layout_width="4dp"
+                android:layout_height="2dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="5dp"
+                android:layout_marginEnd="5dp"
+                android:background="#FF3A6E8C" />
+        </FrameLayout>
+        <View android:layout_width="5dp" android:layout_height="1dp" />
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/widget_cyber_key_off">
+
+            <ImageView
+                android:layout_width="23dp"
+                android:layout_height="23dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_phone_reverse_portrait"
+                android:tint="#FFA6C0D4" />
+
+            <View
+                android:layout_width="8dp"
+                android:layout_height="2dp"
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginBottom="5dp"
+                android:background="#FF355873" />
+            <View
+                android:layout_width="4dp"
+                android:layout_height="2dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="5dp"
+                android:layout_marginEnd="5dp"
+                android:background="#FF3A6E8C" />
+        </FrameLayout>
+        <View android:layout_width="5dp" android:layout_height="1dp" />
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/widget_cyber_key_off">
+
+            <ImageView
+                android:layout_width="23dp"
+                android:layout_height="23dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_phone_reverse_landscape"
+                android:tint="#FFA6C0D4" />
+
+            <View
+                android:layout_width="8dp"
+                android:layout_height="2dp"
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginBottom="5dp"
+                android:background="#FF355873" />
+            <View
+                android:layout_width="4dp"
+                android:layout_height="2dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="5dp"
+                android:layout_marginEnd="5dp"
+                android:background="#FF3A6E8C" />
+        </FrameLayout>
+    </LinearLayout>
 </LinearLayout>

@@ -196,23 +196,22 @@ private fun NeonWidgetContent(variant: WidgetVariant, state: RotationWidgetState
                 modifier = if (isTiny) GlanceModifier.size(44.dp) else GlanceModifier.fillMaxSize(),
             )
             isTiny -> NeonTinyToggle(state, modifier = GlanceModifier.fillMaxSize())
-            variant == WidgetVariant.ROW_2X1 || variant == WidgetVariant.ROW_4X1 -> {
+            variant == WidgetVariant.ROW_2X1 ||
+                variant == WidgetVariant.ROW_4X1 ||
+                variant == WidgetVariant.GRID_2X1 -> {
                 // 显式固定高度：Glance 1.1.1 的 defaultWeight 只展开 Row 宽度，Column 里嵌套纵向权重会退回 wrap-content
                 val keyHeight = ((size.height.value - 12f).coerceIn(44f, 53f)).dp
+                val modes = when (variant) {
+                    WidgetVariant.ROW_2X1 -> WidgetModes.compact
+                    WidgetVariant.GRID_2X1 -> WidgetModes.grid
+                    else -> WidgetModes.wide
+                }
                 Column(modifier = GlanceModifier.fillMaxWidth()) {
                     NeonHudTopRail()
                     Spacer(GlanceModifier.height(5.dp))
-                    NeonModeRow(
-                        state,
-                        modes = if (variant == WidgetVariant.ROW_2X1) WidgetModes.compact else WidgetModes.wide,
-                        cellHeight = keyHeight,
-                    )
+                    NeonModeRow(state, modes = modes, cellHeight = keyHeight)
                 }
             }
-            variant == WidgetVariant.GRID_2X1 -> NeonModeGrid(
-                state,
-                modifier = GlanceModifier.fillMaxSize(),
-            )
             else -> Unit
         }
     }
@@ -345,7 +344,7 @@ private fun NeonTinyToggle(state: RotationWidgetState, modifier: GlanceModifier 
     }
 }
 
-/** 2×1 / 4×1：一排模式键帽 */
+/** 2×1 快捷行 / 2×1 方向网格 / 4×1：一排相同样式的模式键帽 */
 @androidx.compose.runtime.Composable
 private fun NeonModeRow(
     state: RotationWidgetState,
@@ -361,7 +360,6 @@ private fun NeonModeRow(
             NeonModeButton(
                 mode = mode,
                 selected = if (mode == RotationMode.AUTO) !state.active else state.active && state.mode == mode,
-                grid = false,
                 modifier = GlanceModifier.defaultWeight().height(cellHeight),
             )
         }
@@ -369,38 +367,14 @@ private fun NeonModeRow(
 }
 
 /**
- * 2×1 方向网格：参考 HUD 改为单行四键（无电源开关）。
- * 与 [HudModeGrid] 一样用整行 [Row] + 四格 defaultWeight 等分、不插 Spacer，图标尺寸交给布局，
- * 不靠 HyperOS 上返回声明尺寸的 LocalSize 反推；外层可点区无缝铺满，内层再留出键帽间的视觉缝。
- */
-@androidx.compose.runtime.Composable
-private fun NeonModeGrid(
-    state: RotationWidgetState,
-    modifier: GlanceModifier = GlanceModifier.fillMaxSize(),
-) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        WidgetModes.grid.forEach { mode ->
-            NeonModeButton(
-                mode = mode,
-                selected = state.active && state.mode == mode,
-                grid = true,
-                modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
-            )
-        }
-    }
-}
-
-/**
- * 赛博朋克模式键帽（保持仅图标、无文字标签）：
- * 选中 = 双层青光环描边深青键帽 + 冰青图标 + 底部青色能量条；
- * 未选中 = 钢蓝金属面板 + 钢蓝灰图标 + 弱底灯。
- * 快捷行另有右上品红微标；方向网格四键为一行窄格，省略顶导轨与微标，底部能量条保留。
+ * 赛博朋克模式键帽（保持仅图标、无文字标签，各尺寸完全一致）：
+ * 选中 = 双层青光环描边深青键帽 + 冰青 23dp 图标 + 16dp 底部青色能量条 + 右上品红微标；
+ * 未选中 = 钢蓝金属面板 + 钢蓝灰图标 + 8dp 弱底灯 + 右上暗色微标。
  */
 @androidx.compose.runtime.Composable
 private fun NeonModeButton(
     mode: RotationMode,
     selected: Boolean,
-    grid: Boolean,
     modifier: GlanceModifier,
 ) {
     val ctx = LocalContext.current
@@ -420,46 +394,6 @@ private fun NeonModeButton(
     val clickModifier = modifier
         .clickable(widgetClickAction(ctx, RotationService.widgetSetIntent(ctx, mode)))
         .semantics { contentDescription = description }
-
-    if (grid) {
-        // 外层铺满整格响应点击（四格之间无不可触控的 Spacer 缝）；内层键帽左右各缩 2dp 形成 4dp 视觉间隔。
-        Box(modifier = clickModifier, contentAlignment = Alignment.Center) {
-            Box(
-                modifier = GlanceModifier
-                    .fillMaxSize()
-                    .padding(horizontal = 2.dp)
-                    .background(
-                        ImageProvider(
-                            if (selected) R.drawable.widget_cyber_key_grid_on
-                            else R.drawable.widget_cyber_key_grid_off
-                        )
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(
-                    provider = ImageProvider(widgetIconRes(mode)),
-                    contentDescription = null,
-                    colorFilter = ColorFilter.tint(if (selected) C_ICON_ON else C_ICON_OFF),
-                    modifier = GlanceModifier.fillMaxSize()
-                        .padding(horizontal = 4.5.dp, vertical = 7.dp),
-                )
-                Column(
-                    modifier = GlanceModifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalAlignment = Alignment.Bottom,
-                ) {
-                    Box(
-                        GlanceModifier
-                            .width(if (selected) 14.dp else 8.dp)
-                            .height(2.dp)
-                            .background(if (selected) C_CYAN else C_LED_OFF)
-                    ) {}
-                    Spacer(GlanceModifier.height(5.dp))
-                }
-            }
-        }
-        return
-    }
 
     Box(
         modifier = clickModifier

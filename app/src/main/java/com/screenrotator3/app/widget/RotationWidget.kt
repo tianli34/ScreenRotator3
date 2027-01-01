@@ -34,8 +34,6 @@ import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
-import androidx.glance.layout.fillMaxWidth
-import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
@@ -63,7 +61,7 @@ enum class WidgetVariant {
     /** 快捷模式：4×1，全部五种模式。 */
     ROW_4X1,
 
-    /** 方向网格：2×1，两行两列四个固定方向（无电源开关；HyperOS 实测单行宿主高约 76dp，正好放下两行 30dp 按钮）。 */
+    /** 方向网格：2×1，一行四键四个固定方向（无电源开关；HyperOS 实测单行宿主约 148×76.5dp，四键横排刚好放下）。 */
     GRID_2X1,
 }
 
@@ -164,7 +162,7 @@ internal object WidgetModes {
         RotationMode.REVERSE_LANDSCAPE,
     )
 
-    /** 2×1 方向网格：网格里放四个固定方向（无电源开关，开关交给 1×1）。 */
+    /** 2×1 方向网格：一行四键四个固定方向（无电源开关，开关交给 1×1）。 */
     val grid = listOf(
         RotationMode.PORTRAIT,
         RotationMode.LANDSCAPE,
@@ -390,29 +388,25 @@ private fun ModeRow(
     }
 }
 
-/** 2×1 方向网格：两行两列四个固定方向（无电源开关，开关交给 1×1） */
+/** 2×1 方向网格：一行四键四个固定方向（无电源开关，开关交给 1×1） */
 @androidx.compose.runtime.Composable
 private fun ModeGrid(
     state: RotationWidgetState,
     modifier: GlanceModifier = GlanceModifier.fillMaxSize(),
 ) {
-    Column(modifier) {
-        // 网格：Glance 没有固定列数的简单网格，用 Column + Row 拼；每行 defaultWeight 均分高度
-        WidgetModes.grid.chunked(2).forEachIndexed { index, rowModes ->
-            if (index > 0) Spacer(GlanceModifier.height(WidgetMetrics.gap))
-            Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
-                rowModes.forEachIndexed { i, mode ->
-                    if (i > 0) Spacer(GlanceModifier.width(WidgetMetrics.gap))
-                    ModeButton(
-                        mode = mode,
-                        selected = state.active && state.mode == mode,
-                        showGlow = false,
-                        // 网格不画柔光，图标只留一半间距当呼吸，尽量撑满小格子
-                        iconPadding = WidgetMetrics.gap / 2f,
-                        modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
-                    )
-                }
-            }
+    // 与快捷行一样是单行 Row：每格 defaultWeight 均分宽度、fillMaxHeight 吃满内容区高度，
+    // 图标用 fillMaxSize + padding(gap/2) 由布局算尺寸；不画柔光，选中只靠亮青图标区分
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        WidgetModes.grid.forEachIndexed { i, mode ->
+            if (i > 0) Spacer(GlanceModifier.width(WidgetMetrics.gap))
+            ModeButton(
+                mode = mode,
+                selected = state.active && state.mode == mode,
+                showGlow = false,
+                // 网格不画柔光，图标只留一半间距当呼吸，尽量撑满小格子
+                iconPadding = WidgetMetrics.gap / 2f,
+                modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
+            )
         }
     }
 }

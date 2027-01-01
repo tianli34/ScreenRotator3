@@ -135,7 +135,7 @@
     <string name="widget_style_tiny_title">Simple toggle</string>
     <string name="widget_style_tiny_desc">Tap to toggle rotation lock, restoring your last active orientation when turned on.</string>
     <string name="widget_style_merged_title">Quick modes &amp; orientation grid</string>
-    <string name="widget_style_merged_desc">Switch styles in one card: 2×1 Quick modes (three essentials), 2×1 Orientation grid (four fixed orientations in two rows, no power switch), 4×1 Quick modes (all five modes).</string>
+    <string name="widget_style_merged_desc">Switch styles in one card: 2×1 Quick modes (three essentials), 2×1 Orientation grid (four fixed orientations in one row, no power switch), 4×1 Quick modes (all five modes).</string>
     <string name="widget_seg_row_2x1">2×1 Quick</string>
     <string name="widget_seg_grid_2x1">2×1 Grid</string>
     <string name="widget_seg_row_4x1" translatable="false">4×1</string>

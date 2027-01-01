@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 方向网格 2×1：两行两列四个方向，无电源开关；固定尺寸，不支持在桌面拖动拉伸 -->
+<!-- 方向网格 2×1：一行四键四个方向，无电源开关；固定尺寸，不支持在桌面拖动拉伸 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="110dp"
     android:minHeight="40dp"

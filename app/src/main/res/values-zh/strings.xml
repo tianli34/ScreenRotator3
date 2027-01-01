@@ -135,7 +135,7 @@
     <string name="widget_style_tiny_title">简洁开关</string>
     <string name="widget_style_tiny_desc">点按开关旋转锁定，开启时恢复上次主动锁定的方向。</string>
     <string name="widget_style_merged_title">快捷模式与方向网格</string>
-    <string name="widget_style_merged_desc">同一张卡片切换三种样式：2×1 快捷模式（三个常用模式）、2×1 方向网格（两行两列四个方向、无开关）、4×1 快捷模式（全部五个模式）。</string>
+    <string name="widget_style_merged_desc">同一张卡片切换三种样式：2×1 快捷模式（三个常用模式）、2×1 方向网格（一行四键四个方向、无开关）、4×1 快捷模式（全部五个模式）。</string>
     <string name="widget_seg_row_2x1">2×1 快捷</string>
     <string name="widget_seg_grid_2x1">2×1 网格</string>
     <string name="widget_seg_row_4x1" translatable="false">4×1</string>

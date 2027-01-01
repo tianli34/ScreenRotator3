@@ -258,19 +258,23 @@ class WidgetsActivity : Activity() {
             }
 
             WidgetVariant.GRID_2X1 -> {
-                // 无电源开关：两行两列；格子太矮，不画柔光，选中只靠亮青图标
-                val gridIcon = minOf((availH - GAP) / 2, (availW - GAP) / 2) - GAP
-                addGridRow(
-                    outer,
-                    listOf(RotationMode.PORTRAIT, RotationMode.LANDSCAPE),
-                    iconDp = gridIcon,
-                    marginTop = 0,
-                )
-                addGridRow(
-                    outer,
-                    listOf(RotationMode.REVERSE_PORTRAIT, RotationMode.REVERSE_LANDSCAPE),
-                    iconDp = gridIcon,
-                    marginTop = GAP,
+                // 无电源开关：一行四键；格子窄且矮，不画柔光，选中只靠亮青图标
+                // 图标与桌面同一套算法：格宽 = (availW − 3×GAP)/4，图标 = min(格宽, availH) − 2×2dp
+                outer.addView(
+                    horizontalModes(
+                        listOf(
+                            RotationMode.PORTRAIT,
+                            RotationMode.LANDSCAPE,
+                            RotationMode.REVERSE_PORTRAIT,
+                            RotationMode.REVERSE_LANDSCAPE,
+                        ),
+                        iconDp = gridIconDp(availH, availW, 4),
+                        showGlow = false,
+                    ),
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                    )
                 )
             }
         }
@@ -284,32 +288,10 @@ class WidgetsActivity : Activity() {
         return (screenWidthDp - 84).coerceIn(230, 300)
     }
 
-    private fun addGridRow(
-        parent: LinearLayout,
-        modes: List<RotationMode>,
-        iconDp: Int,
-        marginTop: Int,
-    ) {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-        }
-        modes.forEachIndexed { index, mode ->
-            if (index > 0) {
-                row.addView(View(this), LinearLayout.LayoutParams(dp(GAP), 1))
-            }
-            row.addView(
-                modeButton(mode, mode == RotationMode.PORTRAIT, iconDp, showGlow = false),
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
-            )
-        }
-        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
-        lp.topMargin = dp(marginTop)
-        parent.addView(row, lp)
-    }
-
     private fun horizontalModes(
         modes: List<RotationMode>,
         iconDp: Int,
+        showGlow: Boolean = true,
     ): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -320,7 +302,7 @@ class WidgetsActivity : Activity() {
                 row.addView(View(this), LinearLayout.LayoutParams(dp(GAP), 1))
             }
             row.addView(
-                modeButton(mode, mode == RotationMode.PORTRAIT, iconDp, showGlow = true),
+                modeButton(mode, mode == RotationMode.PORTRAIT, iconDp, showGlow = showGlow),
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
             )
         }
@@ -385,6 +367,13 @@ class WidgetsActivity : Activity() {
     /** 一排模式按钮的图标边长：与 `RotationWidget.WidgetContent` 的取小逻辑一致。 */
     private fun rowIconDp(availH: Int, availW: Int, count: Int): Int =
         minOf(availH, (availW - GAP * (count - 1)) / count) - GLOW_PAD * 2
+
+    /**
+     * 方向网格的图标边长：与 `RotationWidget.ModeGrid` 一致（无柔光，每格 iconPadding = GAP/2），
+     * 格宽 = (availW − (count−1)×GAP)/count，图标 = min(格宽, availH) − 2×(GAP/2)。
+     */
+    private fun gridIconDp(availH: Int, availW: Int, count: Int): Int =
+        minOf(availH, (availW - GAP * (count - 1)) / count) - (GAP / 2) * 2
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density + 0.5f).toInt()

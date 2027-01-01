@@ -185,8 +185,9 @@ private fun NeonWidgetContent(variant: WidgetVariant, state: RotationWidgetState
             .appWidgetBackground()
             .background(ImageProvider(chassisRes))
             .then(
+                // 横向 padding 交给顶导轨单独留，键帽行直接铺满整宽，保证横向热区 100% 无死区
                 if (isTiny) GlanceModifier
-                else GlanceModifier.padding(horizontal = 7.dp, vertical = 6.dp)
+                else GlanceModifier.padding(vertical = 6.dp)
             ),
         contentAlignment = Alignment.Center,
     ) {
@@ -196,7 +197,8 @@ private fun NeonWidgetContent(variant: WidgetVariant, state: RotationWidgetState
                 modifier = if (isTiny) GlanceModifier.size(44.dp) else GlanceModifier.fillMaxSize(),
             )
             isTiny -> NeonTinyToggle(state, modifier = GlanceModifier.fillMaxSize())
-            variant == WidgetVariant.ROW_2X1 || variant == WidgetVariant.ROW_4X1 -> {
+            variant == WidgetVariant.ROW_2X1 || variant == WidgetVariant.ROW_4X1 ||
+                variant == WidgetVariant.GRID_2X1 -> {
                 // 显式固定高度：Glance 1.1.1 的 defaultWeight 只展开 Row 宽度，Column 里嵌套纵向权重会退回 wrap-content
                 val keyHeight = ((size.height.value - 12f).coerceIn(44f, 53f)).dp
                 Column(modifier = GlanceModifier.fillMaxWidth()) {
@@ -204,17 +206,13 @@ private fun NeonWidgetContent(variant: WidgetVariant, state: RotationWidgetState
                     Spacer(GlanceModifier.height(5.dp))
                     NeonModeRow(
                         state,
-                        modes = if (variant == WidgetVariant.ROW_2X1) WidgetModes.compact else WidgetModes.wide,
+                        modes = when (variant) {
+                            WidgetVariant.ROW_2X1 -> WidgetModes.compact
+                            WidgetVariant.GRID_2X1 -> WidgetModes.grid
+                            else -> WidgetModes.wide
+                        },
                         cellHeight = keyHeight,
                     )
-                }
-            }
-            variant == WidgetVariant.GRID_2X1 -> {
-                val keyHeight = ((size.height.value - 12f).coerceIn(44f, 53f)).dp
-                Column(modifier = GlanceModifier.fillMaxWidth()) {
-                    NeonHudTopRail()
-                    Spacer(GlanceModifier.height(5.dp))
-                    NeonModeGrid(state, cellHeight = keyHeight)
                 }
             }
             else -> Unit
@@ -229,7 +227,7 @@ private fun NeonWidgetContent(variant: WidgetVariant, state: RotationWidgetState
 @androidx.compose.runtime.Composable
 private fun NeonHudTopRail() {
     Row(
-        modifier = GlanceModifier.fillMaxWidth().height(4.dp),
+        modifier = GlanceModifier.fillMaxWidth().height(4.dp).padding(horizontal = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(GlanceModifier.width(16.dp).height(2.dp).background(C_CYAN)) {}
@@ -349,44 +347,24 @@ private fun NeonTinyToggle(state: RotationWidgetState, modifier: GlanceModifier 
     }
 }
 
-/** 2×1 快捷行 / 2×1 方向网格 / 4×1：一排相同样式的模式键帽 */
+/**
+ * 快捷行（2×1 / 4×1）与 2×1 方向网格共用的一排模式键帽，横向可点覆盖率 100%。
+ * 不插 `Spacer`：N 个 `defaultWeight()` 外层格直接铺满宿主整宽并承接点击与无障碍，相邻热区首尾相接，
+ * 左右边缘也不留外层死边；视觉缝由每格内层键帽内缩拼出（中间格左右各 2.5dp → 视觉缝 5dp，
+ * 首格左 / 末格右各 7dp，与顶导轨两端对齐）。
+ */
 @androidx.compose.runtime.Composable
 private fun NeonModeRow(
     state: RotationWidgetState,
     modes: List<RotationMode>,
-    cellHeight: androidx.compose.ui.unit.Dp,
+    cellHeight: Dp,
 ) {
     Row(
         modifier = GlanceModifier.fillMaxWidth().height(cellHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         modes.forEachIndexed { i, mode ->
-            if (i > 0) Spacer(GlanceModifier.width(5.dp))
-            NeonModeButton(
-                mode = mode,
-                selected = if (mode == RotationMode.AUTO) !state.active else state.active && state.mode == mode,
-                modifier = GlanceModifier.defaultWeight().height(cellHeight),
-            )
-        }
-    }
-}
-
-/**
- * 2×1 方向网格：与快捷行相同样式的一行四键，但横向可点覆盖率 100%。
- * 不插 `Spacer`：四个 `defaultWeight()` 外层格直接铺满整行并承接点击与无障碍，相邻热区首尾相接；
- * 视觉缝由每格内层键帽左右各 2.5dp 内缩拼出（相邻合计 5dp，与快捷行视觉间距一致）。
- */
-@androidx.compose.runtime.Composable
-private fun NeonModeGrid(
-    state: RotationWidgetState,
-    cellHeight: androidx.compose.ui.unit.Dp,
-) {
-    Row(
-        modifier = GlanceModifier.fillMaxWidth().height(cellHeight),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        WidgetModes.grid.forEach { mode ->
-            val selected = state.active && state.mode == mode
+            val selected = if (mode == RotationMode.AUTO) !state.active else state.active && state.mode == mode
             val ctx = LocalContext.current
             Box(
                 modifier = GlanceModifier
@@ -399,7 +377,10 @@ private fun NeonModeGrid(
                 Box(
                     modifier = GlanceModifier
                         .fillMaxSize()
-                        .padding(horizontal = 2.5.dp)
+                        .padding(
+                            start = if (i == 0) 7.dp else 2.5.dp,
+                            end = if (i == modes.lastIndex) 7.dp else 2.5.dp,
+                        )
                         .then(
                             if (selected) GlanceModifier.background(
                                 ImageProvider(R.drawable.widget_cyber_key_on)
@@ -431,34 +412,7 @@ private fun neonModeDescription(
     )
 }
 
-/**
- * 赛博朋克模式键帽（保持仅图标、无文字标签，各尺寸完全一致）：
- * 选中 = 双层青光环描边深青键帽 + 冰青 23dp 图标 + 16dp 底部青色能量条 + 右上品红微标；
- * 未选中 = 仅钢蓝灰 23dp 图标（无面板底、无描边、无底灯与右上微标），由外层保持点击热区与图标居中。
- */
-@androidx.compose.runtime.Composable
-private fun NeonModeButton(
-    mode: RotationMode,
-    selected: Boolean,
-    modifier: GlanceModifier,
-) {
-    val ctx = LocalContext.current
-    Box(
-        modifier = modifier
-            .clickable(widgetClickAction(ctx, RotationService.widgetSetIntent(ctx, mode)))
-            .semantics { contentDescription = neonModeDescription(ctx, mode, selected) }
-            .then(
-                if (selected) GlanceModifier.background(
-                    ImageProvider(R.drawable.widget_cyber_key_on)
-                ) else GlanceModifier
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        NeonKeyCapVisuals(mode, selected)
-    }
-}
-
-/** 键帽内部视觉元素（图标常驻；底灯与右上微标仅选中态显示），供快捷行与方向网格共用 */
+/** 键帽内部视觉元素（图标常驻；底灯与右上微标仅选中态显示） */
 @androidx.compose.runtime.Composable
 private fun NeonKeyCapVisuals(mode: RotationMode, selected: Boolean) {
     Image(
@@ -548,8 +502,14 @@ private object HudWidgetMetrics {
     /** 柔光比图标每边多出的一圈：既是选中态可见的光晕，也是图标到格边的呼吸。 */
     val glowPad: Dp = 3.dp
 
-    /** 模式按钮之间的间距（2×1 / 4×1 快捷行用；方向网格四格无缝相邻，不再留 Spacer）。 */
+    /** 模式按钮之间的视觉间距（由各格内缩拼出，不插 Spacer 死缝）。 */
     val gap: Dp = 4.dp
+
+    /** 快捷行相邻热区首尾相接后，视觉键缝由两侧各 [rowHalfGap] 内缩拼出（2 + 2 = 4dp）。 */
+    val rowHalfGap: Dp = 2.dp
+
+    /** 快捷行 / 网格最外侧图标区到宿主左 / 右缘的视觉留白（= 底板边距 + 内呼吸，9dp），该区点击仍归首 / 末格。 */
+    val rowEdgeInset: Dp = panelInset + contentInset
 
     /**
      * 方向网格图标的横向呼吸：四格无缝均分内容区（130dp → 每格 32.5dp），
@@ -582,10 +542,11 @@ private fun HudWidgetContent(variant: WidgetVariant, state: RotationWidgetState,
             // 1×1 只留 2dp：底板的切角与霓虹描边已经贴着宿主卡片，太贴边会被系统圆角裁掉
             GlanceModifier.fillMaxSize().appWidgetBackground().padding(2.dp)
         } else {
+            // 横向不留外层死边：底板边距移到背景 Image 上、内容区横向铺满整宽
             GlanceModifier
                 .fillMaxSize()
                 .appWidgetBackground()
-                .padding(HudWidgetMetrics.panelInset)
+                .padding(vertical = HudWidgetMetrics.panelInset)
         },
         contentAlignment = Alignment.Center,
     ) {
@@ -597,16 +558,17 @@ private fun HudWidgetContent(variant: WidgetVariant, state: RotationWidgetState,
             provider = ImageProvider(R.drawable.widget_cyber_panel),
             contentDescription = null,
             contentScale = ContentScale.FillBounds,
-            modifier = GlanceModifier.fillMaxSize(),
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .then(if (isTiny) GlanceModifier else GlanceModifier.padding(horizontal = HudWidgetMetrics.panelInset)),
         )
 
-        // 内容区：不自己算 dp，全部交给布局。外层 [HudWidgetMetrics.contentInset] 是图标到霓虹描边的呼吸，
-        // 行列 / 按钮内部再用 fillMaxSize() + padding 让 ImageView 按 Fit 缩到「格子减呼吸」，
-        // 宿主给多大就用多大（桌面宿主尺寸取不到，见 [WidgetMetrics] 的说明）。
+        // 内容区：不自己算 dp，全部交给布局。纵向 [HudWidgetMetrics.contentInset] 是图标到霓虹描边的呼吸，
+        // 横向铺满整宽由行列内部决定视觉内缩；按钮内部用 fillMaxSize() + padding 让 ImageView 按 Fit 缩到「格子减呼吸」。
         Box(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .padding(if (isTiny) 0.dp else HudWidgetMetrics.contentInset),
+                .then(if (isTiny) GlanceModifier else GlanceModifier.padding(vertical = HudWidgetMetrics.contentInset)),
             contentAlignment = Alignment.Center,
         ) {
             when {
@@ -733,7 +695,7 @@ private fun HudTinyToggle(
     }
 }
 
-/** 2×1 / 4×1：一排模式按钮 */
+/** 2×1 / 4×1：一排模式按钮（横向热区首尾相接铺满整宽，覆盖率 100%） */
 @androidx.compose.runtime.Composable
 private fun HudModeRow(
     state: RotationWidgetState,
@@ -742,7 +704,6 @@ private fun HudModeRow(
 ) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         modes.forEachIndexed { i, mode ->
-            if (i > 0) Spacer(GlanceModifier.width(HudWidgetMetrics.gap))
             HudModeButton(
                 mode = mode,
                 // AUTO 即「关闭」：未锁定（含全局暂停）时它本身就是当前档位，必须同样高亮；
@@ -752,6 +713,8 @@ private fun HudModeRow(
                 } else {
                     state.active && state.mode == mode
                 },
+                startPadding = if (i == 0) HudWidgetMetrics.rowEdgeInset else HudWidgetMetrics.rowHalfGap,
+                endPadding = if (i == modes.lastIndex) HudWidgetMetrics.rowEdgeInset else HudWidgetMetrics.rowHalfGap,
                 modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
             )
         }
@@ -764,11 +727,11 @@ private fun HudModeGrid(
     state: RotationWidgetState,
     modifier: GlanceModifier = GlanceModifier.fillMaxSize(),
 ) {
-    // 单行 Row 无缝四等分：每格 defaultWeight 均分内容区宽度、fillMaxHeight 占满内容区高度，
+    // 单行 Row 无缝四等分：每格 defaultWeight 均分整宽、fillMaxHeight 占满内容区高度，
     // 图标用 fillMaxSize + padding(横 3.5dp / 纵 2dp) 由布局算尺寸；不画柔光，选中只靠亮青图标区分。
     // 不插 Spacer：图标两侧的 padding 已经给出视觉间距，用 Spacer 反而会留下点不到的竖缝
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        WidgetModes.grid.forEachIndexed { _, mode ->
+        WidgetModes.grid.forEachIndexed { index, mode ->
             HudModeButton(
                 mode = mode,
                 selected = state.active && state.mode == mode,
@@ -776,6 +739,8 @@ private fun HudModeGrid(
                 iconPaddingH = HudWidgetMetrics.gridIconPadH,
                 // 网格不画柔光，图标纵向只留一半间距当呼吸，尽量撑满格子
                 iconPaddingV = HudWidgetMetrics.gap / 2f,
+                startPadding = if (index == 0) HudWidgetMetrics.rowEdgeInset else 0.dp,
+                endPadding = if (index == WidgetModes.grid.lastIndex) HudWidgetMetrics.rowEdgeInset else 0.dp,
                 modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
             )
         }
@@ -797,6 +762,8 @@ private fun HudModeButton(
     showGlow: Boolean = true,
     iconPaddingH: Dp = HudWidgetMetrics.glowPad,
     iconPaddingV: Dp = HudWidgetMetrics.glowPad,
+    startPadding: Dp = 0.dp,
+    endPadding: Dp = 0.dp,
 ) {
     val ctx = LocalContext.current
     // 选中 = 亮青，未选中 = 冷灰蓝：两态只差明暗与冷暖，与底板的霓虹描边同一套色
@@ -820,20 +787,28 @@ private fun HudModeButton(
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        if (selected && showGlow) {
-            // 柔光铺满整格，图标再按 iconPadding 内缩：多出来的这一圈就是看得见的光晕
+        // 点击挂在外层铺满整格的 Box 上，start/endPadding 只内缩视觉层，不会吃掉相邻格之间的热区
+        Box(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .padding(start = startPadding, end = endPadding),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected && showGlow) {
+                // 柔光铺满视觉格，图标再按 iconPadding 内缩：多出来的这一圈就是看得见的光晕
+                Image(
+                    provider = ImageProvider(R.drawable.widget_cyber_glow),
+                    contentDescription = null,
+                    modifier = GlanceModifier.fillMaxSize(),
+                )
+            }
             Image(
-                provider = ImageProvider(R.drawable.widget_cyber_glow),
+                provider = ImageProvider(widgetIconRes(mode)),
                 contentDescription = null,
-                modifier = GlanceModifier.fillMaxSize(),
+                colorFilter = ColorFilter.tint(fg),
+                modifier = GlanceModifier.fillMaxSize().padding(horizontal = iconPaddingH, vertical = iconPaddingV),
             )
         }
-        Image(
-            provider = ImageProvider(widgetIconRes(mode)),
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(fg),
-            modifier = GlanceModifier.fillMaxSize().padding(horizontal = iconPaddingH, vertical = iconPaddingV),
-        )
     }
 }
 

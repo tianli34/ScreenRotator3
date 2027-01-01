@@ -620,9 +620,9 @@ class WidgetsActivity : Activity() {
             if (mode == RotationMode.AUTO) R.drawable.ic_power_standby_mode else mode.tileIconRes
 
         return FrameLayout(this).apply {
-            setBackgroundResource(
-                if (selected) R.drawable.widget_cyber_key_on else R.drawable.widget_cyber_key_off
-            )
+            if (selected) {
+                setBackgroundResource(R.drawable.widget_cyber_key_on)
+            }
             addView(
                 ImageView(this@WidgetsActivity).apply {
                     setImageResource(iconRes)
@@ -633,25 +633,27 @@ class WidgetsActivity : Activity() {
                 },
                 FrameLayout.LayoutParams(dp(23), dp(23), Gravity.CENTER),
             )
-            addView(
-                solidBar(if (selected) WidgetCyberPalette.CYAN else WidgetCyberPalette.LED_OFF),
-                FrameLayout.LayoutParams(
-                    dp(if (selected) 16 else 8),
-                    dp(2),
-                    Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
-                ).apply { bottomMargin = dp(5) },
-            )
-            addView(
-                solidBar(if (selected) WidgetCyberPalette.MAGENTA else WidgetCyberPalette.RAIL_DIM),
-                FrameLayout.LayoutParams(
-                    dp(4),
-                    dp(2),
-                    Gravity.TOP or Gravity.END,
-                ).apply {
-                    topMargin = dp(5)
-                    marginEnd = dp(5)
-                },
-            )
+            if (selected) {
+                addView(
+                    solidBar(WidgetCyberPalette.CYAN),
+                    FrameLayout.LayoutParams(
+                        dp(16),
+                        dp(2),
+                        Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
+                    ).apply { bottomMargin = dp(5) },
+                )
+                addView(
+                    solidBar(WidgetCyberPalette.MAGENTA),
+                    FrameLayout.LayoutParams(
+                        dp(4),
+                        dp(2),
+                        Gravity.TOP or Gravity.END,
+                    ).apply {
+                        topMargin = dp(5)
+                        marginEnd = dp(5)
+                    },
+                )
+            }
         }
     }
 

@@ -72,7 +72,7 @@ enum class WidgetVariant {
  * 赛博朋克 HUD 风格桌面小部件。
  *
  * 视觉语言：深空蓝黑金属底盘 + 电光青主霓虹 + 品红微点缀；选中态由「发光双层描边 + 深青渐变
- * 键帽 + 冰青图标 + 底部能量灯带 + 品红微标」共同表达，未选中为冷钢蓝无边框面板 + 弱底灯。
+ * 键帽 + 冰青图标 + 底部能量灯带 + 品红微标」共同表达，未选中仅显示钢蓝灰图标（无底、无边框、无灯标）。
  * 配色固定走 [WidgetCyberPalette]，不随 Material You 变成浅 pastel 色。
  */
 class RotationWidget(private val variant: WidgetVariant) : GlanceAppWidget() {
@@ -400,11 +400,10 @@ private fun NeonModeGrid(
                     modifier = GlanceModifier
                         .fillMaxSize()
                         .padding(horizontal = 2.5.dp)
-                        .background(
-                            ImageProvider(
-                                if (selected) R.drawable.widget_cyber_key_on
-                                else R.drawable.widget_cyber_key_off
-                            )
+                        .then(
+                            if (selected) GlanceModifier.background(
+                                ImageProvider(R.drawable.widget_cyber_key_on)
+                            ) else GlanceModifier
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -435,7 +434,7 @@ private fun neonModeDescription(
 /**
  * 赛博朋克模式键帽（保持仅图标、无文字标签，各尺寸完全一致）：
  * 选中 = 双层青光环描边深青键帽 + 冰青 23dp 图标 + 16dp 底部青色能量条 + 右上品红微标；
- * 未选中 = 无边框钢蓝金属面板 + 钢蓝灰图标 + 8dp 弱底灯 + 右上暗色微标。
+ * 未选中 = 仅钢蓝灰 23dp 图标（无面板底、无描边、无底灯与右上微标），由外层保持点击热区与图标居中。
  */
 @androidx.compose.runtime.Composable
 private fun NeonModeButton(
@@ -448,10 +447,10 @@ private fun NeonModeButton(
         modifier = modifier
             .clickable(widgetClickAction(ctx, RotationService.widgetSetIntent(ctx, mode)))
             .semantics { contentDescription = neonModeDescription(ctx, mode, selected) }
-            .background(
-                ImageProvider(
-                    if (selected) R.drawable.widget_cyber_key_on else R.drawable.widget_cyber_key_off
-                )
+            .then(
+                if (selected) GlanceModifier.background(
+                    ImageProvider(R.drawable.widget_cyber_key_on)
+                ) else GlanceModifier
             ),
         contentAlignment = Alignment.Center,
     ) {
@@ -459,7 +458,7 @@ private fun NeonModeButton(
     }
 }
 
-/** 键帽内部视觉元素（图标、底灯、右上微标），供快捷行与方向网格共用 */
+/** 键帽内部视觉元素（图标常驻；底灯与右上微标仅选中态显示），供快捷行与方向网格共用 */
 @androidx.compose.runtime.Composable
 private fun NeonKeyCapVisuals(mode: RotationMode, selected: Boolean) {
     Image(
@@ -468,28 +467,30 @@ private fun NeonKeyCapVisuals(mode: RotationMode, selected: Boolean) {
         colorFilter = ColorFilter.tint(if (selected) C_ICON_ON else C_ICON_OFF),
         modifier = GlanceModifier.size(23.dp),
     )
-    Column(
-        modifier = GlanceModifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        Box(
-            GlanceModifier
-                .width(if (selected) 16.dp else 8.dp)
-                .height(2.dp)
-                .background(if (selected) C_CYAN else C_LED_OFF)
-        ) {}
-        Spacer(GlanceModifier.height(5.dp))
-    }
-    Column(
-        modifier = GlanceModifier.fillMaxSize(),
-        horizontalAlignment = Alignment.End,
-        verticalAlignment = Alignment.Top,
-    ) {
-        Spacer(GlanceModifier.height(5.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(GlanceModifier.width(4.dp).height(2.dp).background(if (selected) C_MAGENTA else C_RAIL_DIM)) {}
-            Spacer(GlanceModifier.width(5.dp))
+    if (selected) {
+        Column(
+            modifier = GlanceModifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Box(
+                GlanceModifier
+                    .width(16.dp)
+                    .height(2.dp)
+                    .background(C_CYAN)
+            ) {}
+            Spacer(GlanceModifier.height(5.dp))
+        }
+        Column(
+            modifier = GlanceModifier.fillMaxSize(),
+            horizontalAlignment = Alignment.End,
+            verticalAlignment = Alignment.Top,
+        ) {
+            Spacer(GlanceModifier.height(5.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(GlanceModifier.width(4.dp).height(2.dp).background(C_MAGENTA)) {}
+                Spacer(GlanceModifier.width(5.dp))
+            }
         }
     }
 }

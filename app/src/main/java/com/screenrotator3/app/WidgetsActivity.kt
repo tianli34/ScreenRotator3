@@ -291,6 +291,7 @@ class WidgetsActivity : Activity() {
                             RotationMode.REVERSE_LANDSCAPE,
                         ),
                         selectedFrameSizeDp = 46,
+                        unselectedDivider = true,
                     ),
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
                 )
@@ -602,6 +603,7 @@ class WidgetsActivity : Activity() {
     private fun horizontalModes(
         modes: List<RotationMode>,
         selectedFrameSizeDp: Int? = null,
+        unselectedDivider: Boolean = false,
     ): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -609,7 +611,26 @@ class WidgetsActivity : Activity() {
         }
         modes.forEachIndexed { index, mode ->
             if (index > 0) {
-                row.addView(View(this), LinearLayout.LayoutParams(dp(5), 1))
+                val divider = if (unselectedDivider) {
+                    val prevSelected = modes[index - 1] == RotationMode.PORTRAIT
+                    val curSelected = mode == RotationMode.PORTRAIT
+                    !prevSelected && !curSelected
+                } else false
+                if (divider) {
+                    row.addView(
+                        FrameLayout(this).apply {
+                            addView(
+                                View(this@WidgetsActivity).apply {
+                                    setBackgroundColor(WidgetCyberPalette.RAIL_DIM)
+                                },
+                                FrameLayout.LayoutParams(dp(1), dp(18), Gravity.CENTER),
+                            )
+                        },
+                        LinearLayout.LayoutParams(dp(5), ViewGroup.LayoutParams.MATCH_PARENT),
+                    )
+                } else {
+                    row.addView(View(this), LinearLayout.LayoutParams(dp(5), 1))
+                }
             }
             if (selectedFrameSizeDp != null) {
                 // 与桌面 4×1 一致：外层槽位等宽居中，可见选中框收进固定尺寸内框

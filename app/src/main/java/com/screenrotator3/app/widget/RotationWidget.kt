@@ -226,6 +226,7 @@ private fun NeonWidgetContent(variant: WidgetVariant, state: RotationWidgetState
                         cellHeight = keyHeight,
                         // 4×1 格子较宽，选中框收成 46×46dp 居中（图标位置不变），点击仍由底层整宽热区承接
                         selectedFrameSize = if (variant == WidgetVariant.ROW_4X1) 46.dp else null,
+                        unselectedDivider = variant == WidgetVariant.ROW_4X1,
                     )
                 }
             }
@@ -392,6 +393,8 @@ private fun NeonTinyToggle(state: RotationWidgetState, modifier: GlanceModifier 
  * 快捷行恢复原来的键间 5dp Spacer 等宽键帽；方向网格保持原来的四格内缩 2.5dp 视觉排布。
  * [selectedFrameSize] 非空时（4×1 传 46dp），可见选中框与框内底灯/微标一起收进该固定尺寸的内层方框居中，
  * 外层槽位宽度与图标中心位置不变，热区仍由底层 [ModeHitRow] 整宽无缝覆盖。
+ * [unselectedDivider] 为 true 时（仅 4×1），相邻两个均未选中的键之间在原 5dp 间隙内居中画一条
+ * 1×18dp 弱信号色短竖分隔线（分隔线本身占满原 5dp 槽位宽度，不改变键距与图标中心）；紧挨选中框的间隙不画。
  */
 @androidx.compose.runtime.Composable
 private fun NeonModeVisualRow(
@@ -399,6 +402,7 @@ private fun NeonModeVisualRow(
     modes: List<RotationMode>,
     cellHeight: Dp,
     selectedFrameSize: Dp? = null,
+    unselectedDivider: Boolean = false,
 ) {
     Row(
         modifier = GlanceModifier.fillMaxWidth().height(cellHeight),
@@ -428,8 +432,22 @@ private fun NeonModeVisualRow(
             }
         } else {
             modes.forEachIndexed { i, mode ->
-                if (i > 0) Spacer(GlanceModifier.width(5.dp))
                 val selected = if (mode == RotationMode.AUTO) !state.active else state.active && state.mode == mode
+                if (i > 0) {
+                    val prevMode = modes[i - 1]
+                    val prevSelected =
+                        if (prevMode == RotationMode.AUTO) !state.active else state.active && state.mode == prevMode
+                    if (unselectedDivider && !selected && !prevSelected) {
+                        Box(
+                            modifier = GlanceModifier.width(5.dp).height(cellHeight),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(GlanceModifier.width(1.dp).height(18.dp).background(C_RAIL_DIM)) {}
+                        }
+                    } else {
+                        Spacer(GlanceModifier.width(5.dp))
+                    }
+                }
                 Box(
                     modifier = GlanceModifier
                         .defaultWeight()

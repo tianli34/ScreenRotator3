@@ -98,7 +98,17 @@
                 android:contentDescription="@null"
                 android:src="@drawable/ic_phone_landscape"
                 android:tint="#FFA6C0D4" />
-        </FrameLayout>        <View android:layout_width="5dp" android:layout_height="1dp" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:layout_width="5dp"
+            android:layout_height="match_parent">
+            <View
+                android:layout_width="1dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:background="#FF3A6E8C" />
+        </FrameLayout>
 
         <FrameLayout
             android:layout_width="0dp"
@@ -113,7 +123,17 @@
                 android:contentDescription="@null"
                 android:src="@drawable/ic_phone_reverse_portrait"
                 android:tint="#FFA6C0D4" />
-        </FrameLayout>        <View android:layout_width="5dp" android:layout_height="1dp" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:layout_width="5dp"
+            android:layout_height="match_parent">
+            <View
+                android:layout_width="1dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:background="#FF3A6E8C" />
+        </FrameLayout>
 
         <FrameLayout
             android:layout_width="0dp"

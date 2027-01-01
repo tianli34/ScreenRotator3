@@ -357,7 +357,7 @@ private fun NeonTinyToggle(state: RotationWidgetState, modifier: GlanceModifier 
             }
         }
 
-        // 顶部双联导轨灯（用独立铺满层的 Column/Row + Spacer 定位，兼容 Glance 1.1.1 无 Box.align）
+        // 顶部双联导轨灯：开启为青/品红，关闭时与底部能量灯一起收暗为 C_LED_OFF
         Column(
             modifier = GlanceModifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -365,9 +365,15 @@ private fun NeonTinyToggle(state: RotationWidgetState, modifier: GlanceModifier 
         ) {
             Spacer(GlanceModifier.height(7.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(GlanceModifier.width(12.dp).height(2.dp).background(C_CYAN)) {}
+                Box(
+                    GlanceModifier.width(12.dp).height(2.dp)
+                        .background(if (state.active) C_CYAN else C_LED_OFF)
+                ) {}
                 Spacer(GlanceModifier.width(3.dp))
-                Box(GlanceModifier.width(5.dp).height(2.dp).background(C_MAGENTA)) {}
+                Box(
+                    GlanceModifier.width(5.dp).height(2.dp)
+                        .background(if (state.active) C_MAGENTA else C_LED_OFF)
+                ) {}
             }
         }
 

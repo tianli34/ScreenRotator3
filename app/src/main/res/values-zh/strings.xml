@@ -159,7 +159,6 @@
     <string name="trigger_headset_title">耳机时</string>
     <string name="trigger_headset_sub">插入有线耳机期间切换到所选方向</string>
     <string name="trigger_headset_note">仅支持有线耳机，不支持蓝牙耳机。</string>
-    <string name="trigger_target_label">目标方向</string>
     <string name="trigger_target_change_desc">目标方向：%1$s，点按更改</string>
     <string name="trigger_target_picker_sub">选择条件成立期间要锁定的屏幕方向</string>
     <string name="trigger_picker_cancel">关闭</string>

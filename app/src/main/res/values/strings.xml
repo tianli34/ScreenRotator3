@@ -162,7 +162,6 @@
     <string name="trigger_headset_title">When headset plugged in</string>
     <string name="trigger_headset_sub">Switch to the chosen direction while a wired headset is plugged in</string>
     <string name="trigger_headset_note">Wired headsets only; Bluetooth headsets are not supported.</string>
-    <string name="trigger_target_label">Target direction</string>
     <string name="trigger_target_change_desc">Target direction: %1$s, tap to change</string>
     <string name="trigger_target_picker_sub">Choose a direction to lock while this condition is active</string>
     <string name="trigger_picker_cancel">Close</string>

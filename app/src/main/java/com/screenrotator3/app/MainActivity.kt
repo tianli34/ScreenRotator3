@@ -679,7 +679,6 @@ class MainActivity : Activity(), SettingsSheet.Host {
     override fun requestAddTile() = addQuickSettingTile()
 
     override fun openWidgets() {
-        if (!BuildConfig.WIDGETS_ENABLED) return
         startActivity(Intent(this, WidgetsActivity::class.java))
     }
 

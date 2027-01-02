@@ -8,7 +8,6 @@ import android.content.SharedPreferences
 import android.provider.Settings
 import android.util.Log
 import androidx.glance.appwidget.AppWidgetId
-import com.screenrotator3.app.BuildConfig
 import com.screenrotator3.app.RotationMode
 import com.screenrotator3.app.RotationPrefs
 import com.screenrotator3.app.ThemeMode
@@ -340,8 +339,6 @@ object RotationWidgetUpdater {
     }
 
     fun requestUpdate(context: Context) {
-        // 小部件功能被屏蔽时不触发任何刷新（Receiver 均已禁用，没有实例可更新）
-        if (!BuildConfig.WIDGETS_ENABLED) return
         val appContext = context.applicationContext
         // 先同步更新共享状态并唤醒存活中的小部件会话重新读取外部状态（权限），再排队刷新
         RotationWidgetRepository.notifyRefresh(appContext)

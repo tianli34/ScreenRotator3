@@ -94,10 +94,9 @@
             android:name=".AutoTriggersActivity"
             android:exported="false" />
 
-        <!-- 「桌面小部件」页：按三种固定尺寸样式卡片预览并一键添加到桌面（功能未完成时由 widgetsEnabled 清单占位符禁用） -->
+        <!-- 「桌面小部件」页：按几种固定尺寸样式卡片预览并一键添加到桌面 -->
         <activity
             android:name=".WidgetsActivity"
-            android:enabled="${widgetsEnabled}"
             android:exported="false" />
 
         <service
@@ -129,11 +128,9 @@
             桌面小部件：Jetpack Glance（按钮直接拉起 RotationService 前台服务，不打开界面）。
             四种固定尺寸各一个 Provider，resizeMode=none 不支持在桌面拖动拉伸；
             不设单独 android:label，让桌面选择器把它们归在同一应用名下，尺寸说明由各自 description 展示。
-            android:enabled 取 Gradle widgetsEnabled（默认 false）：功能未完成时整体从桌面选择器隐藏。
         -->
         <receiver
             android:name=".widget.WidgetTinyReceiver"
-            android:enabled="${widgetsEnabled}"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -144,7 +141,6 @@
         </receiver>
         <receiver
             android:name=".widget.RotationWidgetReceiver"
-            android:enabled="${widgetsEnabled}"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -155,7 +151,6 @@
         </receiver>
         <receiver
             android:name=".widget.WidgetWideRowReceiver"
-            android:enabled="${widgetsEnabled}"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -166,7 +161,6 @@
         </receiver>
         <receiver
             android:name=".widget.WidgetGridReceiver"
-            android:enabled="${widgetsEnabled}"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -178,11 +172,9 @@
 
         <!-- 桌面小部件按钮的中转页：透明无界面，点击后启动 RotationService 前台服务再立即结束。
              必须单独指定 taskAffinity（同 ShortcutActionActivity / TileMenuActivity）：否则 NEW_TASK 会复用主界面
-             所在任务，中转页 finish 后会把后台的 MainActivity 顶到前台，变成「点小部件打开了 App」。
-             随小部件开关一起禁用。 -->
+             所在任务，中转页 finish 后会把后台的 MainActivity 顶到前台，变成「点小部件打开了 App」。 -->
         <activity
             android:name=".widget.WidgetActionActivity"
-            android:enabled="${widgetsEnabled}"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTop"

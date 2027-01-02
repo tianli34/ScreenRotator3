@@ -48,11 +48,6 @@ val forcedVersionName = providers.gradleProperty("versionName").orNull?.trim()?.
 val personalBuildFlag = providers.gradleProperty("personalBuild").orNull
 val personalBuild = personalBuildFlag != null && !personalBuildFlag.equals("false", ignoreCase = true)
 
-// 桌面小部件功能开关：小部件尚未完成，正式发布包默认屏蔽（不注册桌面 Provider、不显示应用内入口、不触发刷新）。
-// 需要继续开发/测试小部件时，构建加 -PwidgetsEnabled=true 单独打开。
-val widgetsEnabled = providers.gradleProperty("widgetsEnabled").orNull
-    ?.let { !it.equals("false", ignoreCase = true) } ?: false
-
 // 按优先级列出可尝试的 git 可执行文件：显式环境变量、PATH 中的 git、各平台常见安装位置。
 // 某些 IDE 启动的 Gradle 守护进程 PATH 可能不含 Git，这里做兜底。
 val gitExecutableCandidates: List<String> by lazy {
@@ -186,8 +181,6 @@ android {
         targetSdk = 36
         versionCode = maxChannelVersionCode
         versionName = channelVersionNames.getValue("play")
-        buildConfigField("boolean", "WIDGETS_ENABLED", widgetsEnabled.toString())
-        manifestPlaceholders["widgetsEnabled"] = widgetsEnabled.toString()
     }
 
     // 分渠道构建，各渠道独立维护版本记录：
@@ -236,8 +229,6 @@ android {
         viewBinding = true
         // Jetpack Glance 小部件
         compose = true
-        // WIDGETS_ENABLED 开关：控制应用内小部件入口与刷新是否生效
-        buildConfig = true
     }
 
     // 界面语言始终跟随系统：把全部语言资源打进 base，

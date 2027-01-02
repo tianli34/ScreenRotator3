@@ -54,7 +54,7 @@
             android:id="@+id/btnTogglePanel"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:background="@null"
             android:contentDescription="@string/app_rules_collapse_panel"
             android:padding="12dp"
             android:rotation="180"

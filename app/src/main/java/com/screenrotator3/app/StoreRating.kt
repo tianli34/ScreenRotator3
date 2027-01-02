@@ -59,7 +59,8 @@ internal fun openStoreRatingPage(activity: Activity) {
 }
 
 /**
- * 「检查更新」打开当前渠道商店详情页：打开成功先收起关于弹窗（[onBeforeExternal]），
+ * 「检查更新」打开当前渠道商店详情页：打开成功通知关于弹窗复位「检查中」状态（[onBeforeExternal]，
+ * 不收起关于弹窗，返回应用后弹窗仍在）；
  * 打不开商店时把「未找到应用商店」文案回传给关于弹窗在同一行显示（[onResult]），不弹 Toast。
  */
 internal fun openStoreListingForUpdate(

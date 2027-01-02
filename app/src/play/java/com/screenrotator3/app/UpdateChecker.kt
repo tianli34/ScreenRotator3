@@ -15,9 +15,9 @@ import com.google.android.play.core.install.model.UpdateAvailability
  * Google Play 渠道的「检查更新」：走 Play 应用内更新（In-App Update）。
  *
  * 点击「关于 → 检查更新」时查询 Play 是否有新版本：
- * - 有可用更新且允许即时更新 → 拉起 Play 的全屏即时更新流程（先收起关于弹窗），下载完由 Play 重启应用；
+ * - 有可用更新且允许即时更新 → 拉起 Play 的全屏即时更新流程（[onBeforeExternal] 只复位弹窗的检查状态，不收起关于弹窗）；
  * - 已是最新版本 → 通过 [onResult] 回传文案，在「检查更新」同一行显示，不弹 Toast；
- * - 更新服务不可用 / 查询失败 / 拉起失败 → 退到当前渠道商店详情页，打开前收起关于弹窗；
+ * - 更新服务不可用 / 查询失败 / 拉起失败 → 退到当前渠道商店详情页（[onBeforeExternal] 同样只复位检查状态，保留关于弹窗）；
  *   连商店页也打不开时同样通过 [onResult] 在同行显示提示，不弹 Toast；
  * - 查询超时（[QUERY_TIMEOUT_MS] 内无回调）→ 在同行显示超时原因（[R.string.update_check_timeout]），
  *   不再等待/采用迟到回调；超时只限查询，拉起更新界面后的交互等待不加超时；
@@ -99,7 +99,8 @@ object UpdateChecker {
             openStoreListingForUpdate(activity, onResult, onBeforeExternal)
             return
         }
-        // 先收起关于弹窗再拉起 Play 即时更新：整屏界面不能被弹窗压住
+        // 拉起 Play 即时更新（Play 商店全屏界面覆盖本应用），关于弹窗保留在后台：
+        // 回调只复位弹窗里的「检查中」状态，用户取消更新返回时弹窗仍在且可再次检查
         onBeforeExternal()
         manager.startUpdateFlow(info, activity, options)
             .addOnSuccessListener { result ->

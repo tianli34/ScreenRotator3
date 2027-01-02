@@ -31,6 +31,12 @@ import java.util.Locale
  * 隐私政策全文仍由 [PrivacyDialog] 的 review 模式展示。整条路径
  * 主界面 → 菜单 → 关于 → 隐私政策 共 3 次点击，满足商店「≤4 次点击可达」的要求。
  *
+ * 弹窗关闭容易、打开难（主界面 → 菜单 → 关于）：除「上滑呼出设置面板」必须先把弹窗收掉
+ * （引导浮层挂在主界面窗口上，会被弹窗窗口压住）外，其余入口都不收起弹窗——
+ * 隐私政策以 review 模式的 [PrivacyDialog] 叠在弹窗之上，关闭后回到关于；
+ * 可能遇到的问题、给开发者发邮件、去商店评分、检查更新跳转后返回应用，关于弹窗仍在原处。
+ * 用户随时可点外部 / 返回键 / 关闭按钮收起。
+ *
  * 与隐私查看弹窗同款：居中卡片、点外部 / 返回键可关，不拦返回键（只有首次征询才必须二选一）。
  */
 class AboutDialog(private val activity: Activity) {
@@ -69,22 +75,23 @@ class AboutDialog(private val activity: Activity) {
         b.tvAboutUpdateResult.visibility = View.GONE
         b.rowAboutUpdate.setOnClickListener { startUpdateCheck(b) }
         b.btnAboutPrivacy.setOnClickListener {
-            d.dismiss()
+            // 不收起关于弹窗：隐私弹窗叠在它上面，关闭隐私后直接回到关于
             onOpenPrivacyPolicy()
         }
         b.btnAboutIssues.setOnClickListener {
-            d.dismiss()
+            // 不收起关于弹窗：说明页是独立 Activity，返回后关于弹窗仍在原处
             onOpenIssues()
         }
         b.btnAboutGuide.setOnClickListener {
-            // 等弹窗窗口真正移除后（onDismiss）再重播引导，避免引导被弹窗窗口遮住
+            // 引导浮层挂在主界面窗口上，不先收起弹窗会被弹窗窗口压住看不见；
+            // 等弹窗窗口真正移除后（onDismiss）再重播引导
             replayGuideOnDismiss = true
             d.dismiss()
         }
         b.btnAboutEmail.setOnClickListener { sendEmail() }
         b.btnAboutRate.setOnClickListener {
-            d.dismiss()
-            // 评分按钮必须每次都有反馈：直接跳商店详情页，不接应用内评价（配额用完后会没反应）
+            // 不收起关于弹窗：评分按钮必须每次都有反馈，直接跳商店详情页（不接应用内评价，配额用完后会没反应），
+            // 返回应用后关于弹窗仍在原处
             openStoreRatingPage(activity)
         }
         b.btnAboutClose.setOnClickListener { d.dismiss() }
@@ -124,8 +131,8 @@ class AboutDialog(private val activity: Activity) {
 
     /**
      * 「检查更新」：检查中标题临时改为「检查中」且不可点击，检查结果在按钮同一行右侧显示，不弹 Toast。
-     * 需要拉起 Play 更新界面或跳商店页时先收起弹窗（[UpdateChecker] 的 onBeforeExternal）；
-     * 弹窗关闭后迟到的回调直接丢弃，再次打开弹窗时恢复为只有「检查更新」。
+     * 拉起 Play 更新界面或跳商店页时不收起关于弹窗：只把「检查中」复位成可再次点击的「检查更新」，
+     * 用户返回应用后关于弹窗仍在原处；弹窗关闭后迟到的回调直接丢弃，再次打开弹窗时恢复为只有「检查更新」。
      */
     private fun startUpdateCheck(b: DialogAboutBinding) {
         if (checkingUpdate) return
@@ -137,19 +144,23 @@ class AboutDialog(private val activity: Activity) {
             activity,
             onResult = { message ->
                 if (binding === b && dialog?.isShowing == true) {
-                    checkingUpdate = false
-                    b.rowAboutUpdate.isEnabled = true
-                    b.btnAboutUpdate.setText(R.string.update_check_title)
+                    resetCheckingState(b)
                     b.tvAboutUpdateResult.text = message
                     b.tvAboutUpdateResult.visibility = View.VISIBLE
                 }
             },
             onBeforeExternal = {
-                if (binding === b && dialog?.isShowing == true) {
-                    dismiss()
-                }
+                // 交出界面（Play 即时更新 / 商店页）前复位按钮，返回后弹窗保留且可再次检查
+                if (binding === b && dialog?.isShowing == true) resetCheckingState(b)
             }
         )
+    }
+
+    /** 把「检查中」复位为可点击的「检查更新」，保留弹窗本身。 */
+    private fun resetCheckingState(b: DialogAboutBinding) {
+        checkingUpdate = false
+        b.rowAboutUpdate.isEnabled = true
+        b.btnAboutUpdate.setText(R.string.update_check_title)
     }
 
     /**

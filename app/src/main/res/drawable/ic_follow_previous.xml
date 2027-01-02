@@ -4,24 +4,41 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- 手机轮廓（右侧） -->
+    <!-- 左侧小一号、半透明的「上一个应用」手机：圆点位置与右侧一致，表示原有方向 -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M14.4,3.2h3.7a2.1,2.1 0 0 1 2.1,2.1v13.4a2.1,2.1 0 0 1 -2.1,2.1h-3.7a2.1,2.1 0 0 1 -2.1,-2.1v-13.4a2.1,2.1 0 0 1 2.1,-2.1z"
-        android:strokeColor="#FF000000"
+        android:pathData="M3.8,5.6h2.8a1.7,1.7 0 0 1 1.7,1.7v9.4a1.7,1.7 0 0 1 -1.7,1.7H3.8a1.7,1.7 0 0 1 -1.7,-1.7V7.3a1.7,1.7 0 0 1 1.7,-1.7z"
+        android:strokeAlpha="0.5"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.6" />
+    <path
+        android:fillAlpha="0.5"
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M5.2,7.8 m-0.9,0 a0.9,0.9 0 1 1 1.8,0 a0.9,0.9 0 1 1 -1.8,0" />
+    <!-- 右侧当前手机：沿用家族「机身轮廓 + 顶部摄像头圆点」比例 -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M16.4,4.8h3.5a2,2 0 0 1 2,2v10.4a2,2 0 0 1 -2,2h-3.5a2,2 0 0 1 -2,-2V6.8a2,2 0 0 1 2,-2z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:strokeWidth="1.7" />
-    <!-- 从左侧指入手机的箭头：沿用上一个应用的方向 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M18.15,7.1 m-1.05,0 a1.05,1.05 0 1 1 2.1,0 a1.05,1.05 0 1 1 -2.1,0" />
+    <!-- 中间传递箭头：方向从上一个应用原样交给当前手机 -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M3.2,12h6.2"
-        android:strokeColor="#FF000000"
+        android:pathData="M10.3,12h2.0"
+        android:strokeColor="#FFFFFFFF"
         android:strokeLineCap="round"
         android:strokeWidth="1.7" />
     <path
         android:fillColor="#00000000"
-        android:pathData="M6.4,9.2L9.4,12L6.4,14.8"
-        android:strokeColor="#FF000000"
+        android:pathData="M11.2,10.5L12.9,12l-1.7,1.5"
+        android:strokeColor="#FFFFFFFF"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:strokeWidth="1.7" />

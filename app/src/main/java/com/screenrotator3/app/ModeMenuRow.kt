@@ -113,7 +113,7 @@ class ModeMenuRow @JvmOverloads constructor(
         glyph.anchorColor = if (active) cOnAccent else cAccent
     }
 
-    /** 绑定桌面专属的「跟随上个应用」行：图标换成进入手机的箭头，标题旁显示 ⓘ 说明按钮。 */
+    /** 绑定桌面专属的「跟随上个应用」行：图标为双机同向接力（方向由上个应用传给当前），标题旁显示 ⓘ 说明按钮。 */
     fun bindFollowPrevious(active: Boolean, showCheck: Boolean = true) {
         glyph.visibility = View.GONE
         followIcon.visibility = View.VISIBLE

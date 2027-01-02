@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 主题色胶囊按钮：宽度随文字自适应，用于小部件页靠右的「添加到桌面」 -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <solid android:color="@color/accent" />
-    <corners android:radius="999dp" />
-</shape>

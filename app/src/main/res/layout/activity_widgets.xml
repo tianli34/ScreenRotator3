@@ -195,7 +195,7 @@
                     android:layout_height="40dp"
                     android:layout_gravity="end"
                     android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_button_pill"
+                    android:background="@drawable/bg_pill_soft_accent"
                     android:clickable="true"
                     android:focusable="true"
                     android:fontFamily="sans-serif-medium"
@@ -203,7 +203,7 @@
                     android:paddingStart="20dp"
                     android:paddingEnd="20dp"
                     android:text="@string/widget_add_to_home"
-                    android:textColor="@color/on_accent"
+                    android:textColor="@color/accent"
                     android:textSize="14sp" />
             </LinearLayout>
 
@@ -304,7 +304,7 @@
                     android:layout_height="40dp"
                     android:layout_gravity="end"
                     android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_button_pill"
+                    android:background="@drawable/bg_pill_soft_accent"
                     android:clickable="true"
                     android:focusable="true"
                     android:fontFamily="sans-serif-medium"
@@ -312,7 +312,7 @@
                     android:paddingStart="20dp"
                     android:paddingEnd="20dp"
                     android:text="@string/widget_add_to_home"
-                    android:textColor="@color/on_accent"
+                    android:textColor="@color/accent"
                     android:textSize="14sp" />
             </LinearLayout>
         </LinearLayout>

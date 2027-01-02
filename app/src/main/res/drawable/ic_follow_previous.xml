@@ -4,40 +4,23 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- 左侧当前手机：沿用家族「机身轮廓 + 顶部摄像头圆点」比例 -->
+    <!-- 手机轮廓（左侧）：原「右手机 + 左箭头」的左右镜像 -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M4.1,4.8h3.5a2,2 0 0 1 2,2v10.4a2,2 0 0 1 -2,2H4.1a2,2 0 0 1 -2,-2V6.8a2,2 0 0 1 2,-2z"
+        android:pathData="M5.9,3.2h3.7a2.1,2.1 0 0 1 2.1,2.1v13.4a2.1,2.1 0 0 1 -2.1,2.1h-3.7a2.1,2.1 0 0 1 -2.1,-2.1v-13.4a2.1,2.1 0 0 1 2.1,-2.1z"
         android:strokeColor="#FFFFFFFF"
-        android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:strokeWidth="1.7" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M5.85,7.1 m-1.05,0 a1.05,1.05 0 1 1 2.1,0 a1.05,1.05 0 1 1 -2.1,0" />
-    <!-- 右侧小一号、半透明的「上一个应用」手机：圆点位置与左侧一致，表示原有方向 -->
+    <!-- 从右侧指入手机的箭头：与原版几何完全对称（x' = 24 - x） -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M17.4,5.6h2.8a1.7,1.7 0 0 1 1.7,1.7v9.4a1.7,1.7 0 0 1 -1.7,1.7h-2.8a1.7,1.7 0 0 1 -1.7,-1.7V7.3a1.7,1.7 0 0 1 1.7,-1.7z"
-        android:strokeAlpha="0.5"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:strokeWidth="1.6" />
-    <path
-        android:fillAlpha="0.5"
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M18.8,7.8 m-0.9,0 a0.9,0.9 0 1 1 1.8,0 a0.9,0.9 0 1 1 -1.8,0" />
-    <!-- 中间向左传递箭头：方向从右侧的上一个应用原样交给左侧当前手机 -->
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M13.7,12h-2.0"
+        android:pathData="M20.8,12H14.6"
         android:strokeColor="#FFFFFFFF"
         android:strokeLineCap="round"
         android:strokeWidth="1.7" />
     <path
         android:fillColor="#00000000"
-        android:pathData="M12.8,10.5L11.1,12l1.7,1.5"
+        android:pathData="M17.6,9.2L14.6,12L17.6,14.8"
         android:strokeColor="#FFFFFFFF"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"

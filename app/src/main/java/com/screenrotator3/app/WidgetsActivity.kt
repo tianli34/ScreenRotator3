@@ -601,6 +601,9 @@ class WidgetsActivity : Activity() {
     private val hudTinyPanelInset = 2
     private val hudGlyphInset = 2
 
+    /** 4×1 快捷行图标与选中柔光同步缩放（与桌面 `HudWidgetMetrics.wideIconPad` / `wideGlowPad` 一致）：原尺寸的 77%。 */
+    private val hudWideScale = 0.77f
+
     /**
      * HUD 版预览：切角霓虹九宫格底板（widget_cyber_panel）+ 选中态径向柔光（widget_cyber_glow）。
      * 图标边长与布局完全按 36c34b88 分支的算法：交给「格子可用尺寸 - 呼吸」，不做宿主反推。
@@ -664,6 +667,7 @@ class WidgetsActivity : Activity() {
             }
 
             WidgetVariant.ROW_4X1 -> {
+                val fullIconDp = hudRowIconDp(availH, availW, 5)
                 outer.addView(
                     hudHorizontalModes(
                         listOf(
@@ -673,7 +677,8 @@ class WidgetsActivity : Activity() {
                             RotationMode.REVERSE_PORTRAIT,
                             RotationMode.REVERSE_LANDSCAPE,
                         ),
-                        iconDp = hudRowIconDp(availH, availW, 5),
+                        iconDp = kotlin.math.round(fullIconDp * hudWideScale).toInt(),
+                        glowDp = kotlin.math.round((fullIconDp + hudGlowPad * 2) * hudWideScale).toInt(),
                     ),
                     LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -719,17 +724,19 @@ class WidgetsActivity : Activity() {
         iconDp: Int,
         showGlow: Boolean = true,
         gapDp: Int = hudGap,
+        glowDp: Int? = null,
     ): View {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
+        val resolvedGlowDp = glowDp ?: (iconDp + hudGlowPad * 2)
         modes.forEachIndexed { index, mode ->
             if (index > 0 && gapDp > 0) {
                 row.addView(View(this), LinearLayout.LayoutParams(dp(gapDp), 1))
             }
             row.addView(
-                hudModeButton(mode, mode == RotationMode.PORTRAIT, iconDp, showGlow),
+                hudModeButton(mode, mode == RotationMode.PORTRAIT, iconDp, resolvedGlowDp, showGlow),
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
             )
         }
@@ -741,6 +748,7 @@ class WidgetsActivity : Activity() {
         mode: RotationMode,
         selected: Boolean,
         iconDp: Int,
+        glowDp: Int,
         showGlow: Boolean,
     ): LinearLayout {
         @DrawableRes val iconRes =
@@ -757,13 +765,12 @@ class WidgetsActivity : Activity() {
 
             val iconBox = FrameLayout(this@WidgetsActivity)
             if (selected && showGlow) {
-                val glow = iconDp + hudGlowPad * 2
                 iconBox.addView(
                     ImageView(this@WidgetsActivity).apply {
                         setImageResource(R.drawable.widget_cyber_glow)
                         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                     },
-                    FrameLayout.LayoutParams(dp(glow), dp(glow), Gravity.CENTER),
+                    FrameLayout.LayoutParams(dp(glowDp), dp(glowDp), Gravity.CENTER),
                 )
             }
             iconBox.addView(

@@ -933,6 +933,14 @@ private object HudWidgetMetrics {
     val gap: Dp = 4.dp
 
     /**
+     * 4×1 快捷行专用内缩（仅 ROW_4X1）：五键横排时图标与选中柔光一起缩到原尺寸的 77%。
+     * 4×1 内容区高约 59.5dp：图标框原为 59.5 - 2×[glowPad] ≈ 53.5dp，每侧内缩 [wideIconPad] 后 ≈ 41.2dp（≈ 53.5×0.77）；
+     * 柔光原铺满内容区（59.5dp），每侧内缩 [wideGlowPad] 后 ≈ 45.8dp（≈ 59.5×0.77）。其余档位仍用 [glowPad] / 满铺。
+     */
+    val wideIconPad: Dp = 9.15.dp
+    val wideGlowPad: Dp = 6.85.dp
+
+    /**
      * 方向网格图标的横向呼吸：四格无缝均分内容区（130dp → 每格 32.5dp），
      * 每侧留 3.5dp 后图标仍约 25.5dp；纵向呼吸仍用 [gap] / 2 = 2dp。
      * 这样按钮之间没有不可触控的 Spacer 缝，热区从 29.5dp 放宽到 32.5dp。
@@ -1135,7 +1143,8 @@ private fun HudTinyToggle(
     }
 }
 
-/** 纯视觉 HUD 行（不挂 clickable / semantics）：快捷行保留原 4dp Spacer，网格保留原四格内缩排布，与改前像素一致 */
+/** 纯视觉 HUD 行（不挂 clickable / semantics）：快捷行保留原 4dp Spacer，网格保留原四格内缩排布；
+ * 仅 4×1 快捷行把图标与选中柔光同步缩到 77%（[HudWidgetMetrics.wideIconPad] / [HudWidgetMetrics.wideGlowPad]）。 */
 @androidx.compose.runtime.Composable
 private fun HudModeVisualRow(
     state: RotationWidgetState,
@@ -1143,6 +1152,7 @@ private fun HudModeVisualRow(
     modifier: GlanceModifier = GlanceModifier.fillMaxSize(),
 ) {
     val isGrid = modes == WidgetModes.grid
+    val isWide = modes == WidgetModes.wide
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         modes.forEachIndexed { i, mode ->
             if (!isGrid && i > 0) Spacer(GlanceModifier.width(HudWidgetMetrics.gap))
@@ -1154,9 +1164,18 @@ private fun HudModeVisualRow(
                     state.active && state.mode == mode
                 },
                 showGlow = !isGrid,
-                iconPaddingH = if (isGrid) HudWidgetMetrics.gridIconPadH else HudWidgetMetrics.glowPad,
+                iconPaddingH = when {
+                    isGrid -> HudWidgetMetrics.gridIconPadH
+                    isWide -> HudWidgetMetrics.wideIconPad
+                    else -> HudWidgetMetrics.glowPad
+                },
                 // 网格不画柔光，图标纵向只留一半间距当呼吸，尽量撑满格子
-                iconPaddingV = if (isGrid) HudWidgetMetrics.gap / 2f else HudWidgetMetrics.glowPad,
+                iconPaddingV = when {
+                    isGrid -> HudWidgetMetrics.gap / 2f
+                    isWide -> HudWidgetMetrics.wideIconPad
+                    else -> HudWidgetMetrics.glowPad
+                },
+                glowInset = if (isWide) HudWidgetMetrics.wideGlowPad else 0.dp,
                 modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
             )
         }
@@ -1169,7 +1188,7 @@ private fun HudModeVisualRow(
  *
  * 图标边长不写死：`fillMaxSize()` + `padding(iconPadding)` 交给 ImageView 自己按 Fit 缩放，
  * 于是永远等于「格子短边 - 2 × iconPadding」，宿主给多大就是多大；柔光同样 fillMaxSize，
- * 比图标每边多出那一圈就是可见光晕。
+ * 比图标每边多出那一圈就是可见光晕（[glowInset] 为柔光的额外内缩，仅 4×1 用来同步缩到 77%）。
  */
 @androidx.compose.runtime.Composable
 private fun HudModeVisualButton(
@@ -1179,6 +1198,7 @@ private fun HudModeVisualButton(
     showGlow: Boolean = true,
     iconPaddingH: Dp = HudWidgetMetrics.glowPad,
     iconPaddingV: Dp = HudWidgetMetrics.glowPad,
+    glowInset: Dp = 0.dp,
 ) {
     val fg = if (selected) HudAccent else HudIdle
     Box(modifier, contentAlignment = Alignment.Center) {
@@ -1187,7 +1207,7 @@ private fun HudModeVisualButton(
             Image(
                 provider = ImageProvider(R.drawable.widget_cyber_glow),
                 contentDescription = null,
-                modifier = GlanceModifier.fillMaxSize(),
+                modifier = GlanceModifier.fillMaxSize().padding(glowInset),
             )
         }
         Image(

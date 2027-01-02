@@ -136,7 +136,6 @@
     <string name="widget_appearance_default">Default</string>
     <string name="widget_appearance_neon">Neon keys</string>
     <string name="widget_appearance_hud">HUD panel</string>
-    <string name="widget_appearance_switched">Style switched — home screen widgets updated</string>
     <string name="widget_style_tiny_title">Simple toggle</string>
     <string name="widget_style_tiny_desc">Restores your last locked orientation when turned on</string>
     <string name="widget_style_merged_title">Quick modes &amp; four-way</string>

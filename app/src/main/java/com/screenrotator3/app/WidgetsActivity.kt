@@ -8,6 +8,8 @@ import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.View
@@ -59,6 +61,16 @@ class WidgetsActivity : Activity() {
     private var appearance = WidgetAppearance.DEFAULT
     private var widgetHelpDialog: WidgetHelpDialog? = null
 
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    /** 添加小部件提示的当前实例；到点主动收起，避免残留到系统默认的 SHORT 时长。 */
+    private var pinToast: Toast? = null
+
+    private val cancelPinToast = Runnable {
+        pinToast?.cancel()
+        pinToast = null
+    }
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(DisplayContext.wrap(newBase))
     }
@@ -84,6 +96,9 @@ class WidgetsActivity : Activity() {
     }
 
     override fun onDestroy() {
+        mainHandler.removeCallbacks(cancelPinToast)
+        pinToast?.cancel()
+        pinToast = null
         widgetHelpDialog?.dismiss()
         widgetHelpDialog = null
         super.onDestroy()
@@ -123,7 +138,6 @@ class WidgetsActivity : Activity() {
         renderStage(binding.stageMerged, mergedVariant)
         // 立刻刷新桌面所有实例（存活中的 Glance 会话也通过外观偏好流自动重组）
         RotationWidgetUpdater.requestUpdate(this)
-        Toast.makeText(this, R.string.widget_appearance_switched, Toast.LENGTH_SHORT).show()
     }
 
     private fun renderAppearanceSelection() {
@@ -194,12 +208,27 @@ class WidgetsActivity : Activity() {
             if (requested) {
                 // 原生桌面会立刻弹系统确认框；HyperOS 等 ROM 可能不弹确认框、直接把实例加到桌面，
                 // 发一条短提示保证无论哪种 ROM 用户都能得到明确反馈。
-                Toast.makeText(this, R.string.widget_pin_requested, Toast.LENGTH_SHORT).show()
+                showPinToast(R.string.widget_pin_requested)
                 return
             }
         }
         widgetHelpDialog?.dismiss()
         widgetHelpDialog = WidgetHelpDialog(this).also { it.show() }
+    }
+
+    /**
+     * 添加小部件的提示。
+     *
+     * [Toast.LENGTH_SHORT] 的系统基线时长约 2 秒，Android 没有公开的自定义时长参数，
+     * 这里在 [PIN_TOAST_DURATION_MS]（1 秒，即一半）时主动收起。
+     */
+    private fun showPinToast(message: Int) {
+        mainHandler.removeCallbacks(cancelPinToast)
+        pinToast?.cancel()
+        val toast = Toast.makeText(this, message, Toast.LENGTH_SHORT)
+        pinToast = toast
+        toast.show()
+        mainHandler.postDelayed(cancelPinToast, PIN_TOAST_DURATION_MS)
     }
 
     // ---------------------------------------------------------------- 预览绘制
@@ -970,5 +999,10 @@ class WidgetsActivity : Activity() {
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         controller.isAppearanceLightStatusBars = !night
         controller.isAppearanceLightNavigationBars = !night
+    }
+
+    private companion object {
+        /** 添加小部件提示的停留时长：Toast.LENGTH_SHORT（约 2 秒）的一半。 */
+        const val PIN_TOAST_DURATION_MS = 1000L
     }
 }

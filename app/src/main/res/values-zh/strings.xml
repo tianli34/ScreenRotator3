@@ -136,7 +136,6 @@
     <string name="widget_appearance_default">默认</string>
     <string name="widget_appearance_neon">霓虹键帽</string>
     <string name="widget_appearance_hud">HUD 面板</string>
-    <string name="widget_appearance_switched">已切换外观，桌面小部件已同步更新</string>
     <string name="widget_style_tiny_title">简洁开关</string>
     <string name="widget_style_tiny_desc">开启时恢复上次主动锁定的方向</string>
     <string name="widget_style_merged_title">快捷模式与四向</string>

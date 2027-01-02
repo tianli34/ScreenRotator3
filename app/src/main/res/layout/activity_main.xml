@@ -90,7 +90,7 @@
                     android:id="@+id/btnMenu"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
-                    android:background="@null"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/menu_open"
                     android:padding="13dp"
                     android:scaleType="fitCenter"

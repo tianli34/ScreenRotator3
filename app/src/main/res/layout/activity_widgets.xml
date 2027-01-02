@@ -191,14 +191,17 @@
 
                 <TextView
                     android:id="@+id/btnAddTiny"
-                    android:layout_width="match_parent"
-                    android:layout_height="46dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_gravity="end"
                     android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_button_primary"
+                    android:background="@drawable/bg_button_pill"
                     android:clickable="true"
                     android:focusable="true"
                     android:fontFamily="sans-serif-medium"
                     android:gravity="center"
+                    android:paddingStart="20dp"
+                    android:paddingEnd="20dp"
                     android:text="@string/widget_add_to_home"
                     android:textColor="@color/on_accent"
                     android:textSize="14sp" />
@@ -297,14 +300,17 @@
 
                 <TextView
                     android:id="@+id/btnAddMerged"
-                    android:layout_width="match_parent"
-                    android:layout_height="46dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_gravity="end"
                     android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_button_primary"
+                    android:background="@drawable/bg_button_pill"
                     android:clickable="true"
                     android:focusable="true"
                     android:fontFamily="sans-serif-medium"
                     android:gravity="center"
+                    android:paddingStart="20dp"
+                    android:paddingEnd="20dp"
                     android:text="@string/widget_add_to_home"
                     android:textColor="@color/on_accent"
                     android:textSize="14sp" />

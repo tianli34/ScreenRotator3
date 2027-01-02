@@ -185,19 +185,25 @@ private val C_AMBER = ColorProvider(Color(WidgetCyberPalette.AMBER))
 /** 霓虹键帽可见底盘高度：与桌面应用图标等高（与 [DefaultWidgetHeight] 同为 56dp；顶层属性按声明顺序初始化，此处显式写 56.dp），在约 77dp 宿主内垂直居中。 */
 internal val NeonChassisHeight: Dp = 56.dp
 
-/** 霓虹多键底盘纵向内边距（上/下各 3dp）：56dp 底盘内 3 + 4（导轨）+ 4（间距）+ 42（键帽行）+ 3 = 56dp。 */
-internal val NeonContentPadV: Dp = 3.dp
+/**
+ * 霓虹多键底盘纵向分配（合计精确 56dp）：
+ * 上内边距 2dp + 顶导轨行 4dp + 导轨间距 3dp + 键帽行 42dp + 底部刻度行 5dp。
+ */
+internal val NeonContentPadTop: Dp = 2.dp
 
-/** 霓虹多键顶导轨行高（4.dp 行内画 2.dp 灯条）与导轨到键帽行的间距。 */
+/** 霓虹多键顶导轨行高（4dp 行内垂直居中画 2dp 指示点线）与导轨到键帽行的间距。 */
 internal val NeonRailRowHeight: Dp = 4.dp
-internal val NeonRailSpacer: Dp = 4.dp
+internal val NeonRailSpacer: Dp = 3.dp
+
+/** 底部微刻度行高：位于键帽行下方，右对齐放「点·点·线」弱信号刻度（2dp 条垂直居中）。 */
+internal val NeonBottomTicksRowHeight: Dp = 5.dp
 
 /**
- * 霓虹多键键帽行固定高度：56 - 2×3 - 4 - 4 = 42dp。
+ * 霓虹多键键帽行固定高度：56 - 2 - 4 - 3 - 5 = 42dp。
  * 固定值不依赖 LocalSize（HyperOS 上 LocalSize 常返回声明的 minHeight 40dp 而非真实宿主高），应用内预览同源。
  */
 internal val NeonKeyHeight: Dp =
-    NeonChassisHeight - NeonContentPadV * 2 - NeonRailRowHeight - NeonRailSpacer
+    NeonChassisHeight - NeonContentPadTop - NeonRailRowHeight - NeonRailSpacer - NeonBottomTicksRowHeight
 
 /** 霓虹 1×1 中央反应堆图标框边长：56×56dp 底盘内取 40dp（电源矢量字形自带约一半上下留白，不碰顶灯与底灯带）。 */
 internal val NeonTinyGlyphFrame: Dp = 40.dp
@@ -251,22 +257,31 @@ private fun NeonWidgetContent(variant: WidgetVariant, state: RotationWidgetState
                         WidgetVariant.GRID_2X1 -> WidgetModes.grid
                         else -> WidgetModes.wide
                     }
-                    // 用与视觉列相同的纵向结构（纵向内边距 3dp + 导轨行 4dp + 间距 4dp）把底层热区行
+                    val isGrid = modes == WidgetModes.grid
+                    // 选中键下标（-1 表示无选中按钮，仅方向网格关闭时出现）：顶导轨指示点线据此定位
+                    val selectedIndex = modes.indexOfFirst { mode ->
+                        if (mode == RotationMode.AUTO) !state.active
+                        else state.active && state.mode == mode
+                    }.takeIf { it >= 0 }
+                    // 用与视觉列相同的纵向结构（上内边距 2dp + 导轨行 4dp + 间距 3dp）把底层热区行
                     // 定位到 56dp 底盘内与可见键帽行完全相同的上下边界
-                    Column(modifier = GlanceModifier.fillMaxWidth().padding(vertical = NeonContentPadV)) {
+                    Column(modifier = GlanceModifier.fillMaxWidth()) {
+                        Spacer(GlanceModifier.height(NeonContentPadTop))
                         Spacer(GlanceModifier.height(NeonRailRowHeight + NeonRailSpacer))
                         ModeHitRow(
                             state = state,
                             modes = modes,
                             modifier = GlanceModifier.fillMaxWidth().height(keyHeight),
                         )
+                        Spacer(GlanceModifier.height(NeonBottomTicksRowHeight))
                     }
                     Column(
                         modifier = GlanceModifier
                             .fillMaxWidth()
-                            .padding(horizontal = 7.dp, vertical = NeonContentPadV),
+                            .padding(horizontal = 7.dp),
                     ) {
-                        NeonHudTopRail()
+                        Spacer(GlanceModifier.height(NeonContentPadTop))
+                        NeonHudRail(modes, selectedIndex, isGrid)
                         Spacer(GlanceModifier.height(NeonRailSpacer))
                         NeonModeVisualRow(
                             state,
@@ -276,6 +291,7 @@ private fun NeonWidgetContent(variant: WidgetVariant, state: RotationWidgetState
                             selectedFrameSize = if (variant == WidgetVariant.ROW_4X1) keyHeight else null,
                             unselectedDivider = variant == WidgetVariant.ROW_4X1,
                         )
+                        NeonBottomRightTicks()
                     }
                 }
                 else -> Unit
@@ -311,24 +327,72 @@ private fun ModeHitRow(
 }
 
 /**
- * 顶部赛博 HUD 导轨：左端青/品红双联能量条，右端弱信号刻度和细导轨线。
- * 全部用固定 dp 的 Box 绘制，横竖厚度不受小部件宽高拉伸影响。
+ * 顶部赛博 HUD 导轨：只保留「青线 + 品红点」指示点线，随选中键移动——
+ * 有选中按钮时亮色并水平居中移到该键帽槽位正上方；无选中按钮（方向网格关闭态）时暗色 [WidgetCyberPalette.LED_OFF]
+ * 停在最左侧槽位起点。槽位划分与下方键帽行完全同构（快捷行等宽槽位 + 5dp 键间缝，方向网格等宽无缝槽位），
+ * 不依赖宿主宽度换算，全部用固定 dp 的 Box 绘制，横竖厚度不受小部件宽高拉伸影响。
  */
 @androidx.compose.runtime.Composable
-private fun NeonHudTopRail() {
+private fun NeonHudRail(modes: List<RotationMode>, selectedIndex: Int?, isGrid: Boolean) {
     Row(
-        modifier = GlanceModifier.fillMaxWidth().height(4.dp),
+        modifier = GlanceModifier.fillMaxWidth().height(NeonRailRowHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(GlanceModifier.width(16.dp).height(2.dp).background(C_CYAN)) {}
+        modes.forEachIndexed { i, _ ->
+            if (!isGrid && i > 0) Spacer(GlanceModifier.width(5.dp))
+            val isSelectedSlot = i == selectedIndex
+            val isRestingSlot = selectedIndex == null && i == 0
+            Box(
+                modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
+                contentAlignment = if (isRestingSlot) Alignment.CenterStart else Alignment.Center,
+            ) {
+                if (isSelectedSlot) {
+                    NeonIndicatorMotif(bright = true)
+                } else if (isRestingSlot) {
+                    NeonIndicatorMotif(bright = false)
+                }
+            }
+        }
+    }
+}
+
+/** 指示点线：16×2dp 青线 + 3dp 缝 + 4×2dp 品红点；无选中时两段一起收暗为 [WidgetCyberPalette.LED_OFF]。 */
+@androidx.compose.runtime.Composable
+private fun NeonIndicatorMotif(bright: Boolean) {
+    Row(modifier = GlanceModifier.height(2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            GlanceModifier.width(16.dp).height(2.dp)
+                .background(if (bright) C_CYAN else C_LED_OFF)
+        ) {}
         Spacer(GlanceModifier.width(3.dp))
-        Box(GlanceModifier.width(4.dp).height(2.dp).background(C_MAGENTA)) {}
-        Spacer(GlanceModifier.defaultWeight())
-        Box(GlanceModifier.width(3.dp).height(2.dp).background(C_RAIL_DIM)) {}
-        Spacer(GlanceModifier.width(2.dp))
-        Box(GlanceModifier.width(3.dp).height(2.dp).background(C_RAIL_DIM)) {}
-        Spacer(GlanceModifier.width(3.dp))
-        Box(GlanceModifier.width(14.dp).height(2.dp).background(C_RAIL_DIM)) {}
+        Box(
+            GlanceModifier.width(4.dp).height(2.dp)
+                .background(if (bright) C_MAGENTA else C_LED_OFF)
+        ) {}
+    }
+}
+
+/**
+ * 底盘右下角弱信号刻度（原顶导轨右端装饰移到右下角）：两个 3×2dp 点 + 14×2dp 线。
+ * 底部 5dp 行内上方 4dp 垂直居中画刻度、末尾留 1dp：刻度在键帽行下沿与底盘描边内侧之间上下各留 1dp；
+ * 右端距底盘右缘 10dp（列内 7dp 横向内边距 + 末尾 3dp 留白，避开 15dp 圆角弧线）。
+ */
+@androidx.compose.runtime.Composable
+private fun NeonBottomRightTicks() {
+    Column(modifier = GlanceModifier.fillMaxWidth()) {
+        Row(
+            modifier = GlanceModifier.fillMaxWidth().height(NeonBottomTicksRowHeight - 1.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Spacer(GlanceModifier.defaultWeight())
+            Box(GlanceModifier.width(3.dp).height(2.dp).background(C_RAIL_DIM)) {}
+            Spacer(GlanceModifier.width(2.dp))
+            Box(GlanceModifier.width(3.dp).height(2.dp).background(C_RAIL_DIM)) {}
+            Spacer(GlanceModifier.width(3.dp))
+            Box(GlanceModifier.width(14.dp).height(2.dp).background(C_RAIL_DIM)) {}
+            Spacer(GlanceModifier.width(3.dp))
+        }
+        Spacer(GlanceModifier.height(1.dp))
     }
 }
 
@@ -446,7 +510,7 @@ private fun NeonTinyToggle(state: RotationWidgetState, modifier: GlanceModifier 
 /**
  * 纯视觉键帽行（不挂 clickable / semantics，触摸交给底层 [ModeHitRow]）：
  * 快捷行恢复原来的键间 5dp Spacer 等宽键帽；方向网格保持原来的四格内缩 2.5dp 视觉排布。
- * [selectedFrameSize] 非空时（4×1 传键高 42dp），可见选中框与框内底灯/微标一起收进该固定尺寸的内层方框居中，
+ * [selectedFrameSize] 非空时（4×1 传键高 42dp），可见选中框收进该固定尺寸的内层方框居中，
  * 外层槽位宽度与图标中心位置不变，热区仍由底层 [ModeHitRow] 整宽无缝覆盖。
  * [unselectedDivider] 为 true 时（仅 4×1），相邻两个均未选中的键之间在原 5dp 间隙内居中画一条
  * 1×18dp 弱信号色短竖分隔线（分隔线本身占满原 5dp 槽位宽度，不改变键距与图标中心）；紧挨选中框的间隙不画。
@@ -550,7 +614,7 @@ private fun modeDescription(
     )
 }
 
-/** 键帽内部视觉元素（图标常驻；底灯与右上微标仅选中态显示） */
+/** 键帽内部视觉：只留图标（选中冰青白 / 未选中钢蓝灰），选中框内不再画底灯与角标等点线装饰 */
 @androidx.compose.runtime.Composable
 private fun NeonKeyCapVisuals(mode: RotationMode, selected: Boolean) {
     Image(
@@ -559,32 +623,6 @@ private fun NeonKeyCapVisuals(mode: RotationMode, selected: Boolean) {
         colorFilter = ColorFilter.tint(if (selected) C_ICON_ON else C_ICON_OFF),
         modifier = GlanceModifier.size(23.dp),
     )
-    if (selected) {
-        Column(
-            modifier = GlanceModifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            Box(
-                GlanceModifier
-                    .width(16.dp)
-                    .height(2.dp)
-                    .background(C_CYAN)
-            ) {}
-            Spacer(GlanceModifier.height(5.dp))
-        }
-        Column(
-            modifier = GlanceModifier.fillMaxSize(),
-            horizontalAlignment = Alignment.End,
-            verticalAlignment = Alignment.Top,
-        ) {
-            Spacer(GlanceModifier.height(5.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(GlanceModifier.width(4.dp).height(2.dp).background(C_MAGENTA)) {}
-                Spacer(GlanceModifier.width(5.dp))
-            }
-        }
-    }
 }
 
 /** 缺少悬浮窗权限：琥珀警示舱，点击前往授权 */

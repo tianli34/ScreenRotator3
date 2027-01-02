@@ -31,7 +31,8 @@ import com.screenrotator3.app.widget.DefaultWidgetHeight
 import com.screenrotator3.app.widget.DefaultWideIconSize
 import com.screenrotator3.app.widget.DefaultWideKeyBgInset
 import com.screenrotator3.app.widget.NeonChassisHeight
-import com.screenrotator3.app.widget.NeonContentPadV
+import com.screenrotator3.app.widget.NeonBottomTicksRowHeight
+import com.screenrotator3.app.widget.NeonContentPadTop
 import com.screenrotator3.app.widget.NeonKeyHeight
 import com.screenrotator3.app.widget.NeonRailSpacer
 import com.screenrotator3.app.widget.NeonTinyGlyphFrame
@@ -431,7 +432,8 @@ class WidgetsActivity : Activity() {
     /**
      * 霓虹键帽预览（固定霓虹色板）：与桌面 `NeonWidgetContent` 同一几何——外层透明舞台为桌面真实宿主尺寸，
      * 可见赛博底盘固定 [NeonChassisHeight]（56dp，与桌面应用图标等高）在其中垂直居中；1×1 底盘取正方形（宽 min(舞台宽, 56dp)），
-     * 多键内容区纵向内边距 [NeonContentPadV]（3dp）+ 4dp 导轨 + [NeonRailSpacer]（4dp）间距 + [NeonKeyHeight]（42dp）键帽行，
+     * 多键内容区纵向：上内边距 [NeonContentPadTop]（2dp）+ 4dp 导轨 + [NeonRailSpacer]（3dp）间距 +
+     * [NeonKeyHeight]（42dp）键帽行 + [NeonBottomTicksRowHeight]（5dp）右下角弱信号刻度行，
      * 4×1 选中框同步收为 42×42dp，1×1 中央图标框收为 [NeonTinyGlyphFrame]（40dp）。
      */
     private fun buildNeonPreview(variant: WidgetVariant): View {
@@ -495,49 +497,61 @@ class WidgetsActivity : Activity() {
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             val padH = dp(7)
-            val padV = dp(NeonContentPadV.value.toInt())
-            setPadding(padH, padV, padH, padV)
+            setPadding(padH, dp(NeonContentPadTop.value.toInt()), padH, 0)
         }
 
         when (variant) {
             WidgetVariant.ROW_2X1 -> {
-                addNeonRailAndSpacer(content, spacerDp = NeonRailSpacer.value.toInt())
+                val modes = listOf(RotationMode.AUTO, RotationMode.PORTRAIT, RotationMode.LANDSCAPE)
+                addNeonRailAndSpacer(content, modes, selectedIndex = modes.indexOf(RotationMode.PORTRAIT))
                 content.addView(
-                    horizontalModes(listOf(RotationMode.AUTO, RotationMode.PORTRAIT, RotationMode.LANDSCAPE)),
+                    horizontalModes(modes),
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
                 )
+                content.addView(neonBottomTicks(), LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    dp(NeonBottomTicksRowHeight.value.toInt() - 1),
+                ))
+                content.addView(View(this), LinearLayout.LayoutParams(1, dp(1)))
             }
             WidgetVariant.ROW_4X1 -> {
-                addNeonRailAndSpacer(content, spacerDp = NeonRailSpacer.value.toInt())
+                val modes = listOf(
+                    RotationMode.AUTO,
+                    RotationMode.PORTRAIT,
+                    RotationMode.LANDSCAPE,
+                    RotationMode.REVERSE_PORTRAIT,
+                    RotationMode.REVERSE_LANDSCAPE,
+                )
+                addNeonRailAndSpacer(content, modes, selectedIndex = modes.indexOf(RotationMode.PORTRAIT))
                 content.addView(
                     horizontalModes(
-                        listOf(
-                            RotationMode.AUTO,
-                            RotationMode.PORTRAIT,
-                            RotationMode.LANDSCAPE,
-                            RotationMode.REVERSE_PORTRAIT,
-                            RotationMode.REVERSE_LANDSCAPE,
-                        ),
+                        modes,
                         selectedFrameSizeDp = NeonKeyHeight.value.toInt(),
                         unselectedDivider = true,
                     ),
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
                 )
+                content.addView(neonBottomTicks(), LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    dp(NeonBottomTicksRowHeight.value.toInt() - 1),
+                ))
+                content.addView(View(this), LinearLayout.LayoutParams(1, dp(1)))
             }
             WidgetVariant.GRID_2X1 -> {
-                // 与桌面 NeonModeGrid 一致：顶导轨 + 4dp 间距 + 一行四键；格间无 Spacer，内层键帽左右各 2.5dp 内缩（视觉缝 5dp）
-                addNeonRailAndSpacer(content, spacerDp = NeonRailSpacer.value.toInt())
+                // 与桌面 NeonModeGrid 一致：顶导轨 + 间距 + 一行四键 + 右下角刻度；格间无 Spacer，内层键帽左右各 2.5dp 内缩（视觉缝 5dp）
+                val modes = listOf(
+                    RotationMode.PORTRAIT,
+                    RotationMode.LANDSCAPE,
+                    RotationMode.REVERSE_PORTRAIT,
+                    RotationMode.REVERSE_LANDSCAPE,
+                )
+                addNeonRailAndSpacer(content, modes, selectedIndex = modes.indexOf(RotationMode.PORTRAIT))
                 val insetPx = (2.5f * resources.displayMetrics.density + 0.5f).toInt()
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
                 }
-                listOf(
-                    RotationMode.PORTRAIT,
-                    RotationMode.LANDSCAPE,
-                    RotationMode.REVERSE_PORTRAIT,
-                    RotationMode.REVERSE_LANDSCAPE,
-                ).forEach { mode ->
+                modes.forEach { mode ->
                     row.addView(
                         FrameLayout(this).apply {
                             setPadding(insetPx, 0, insetPx, 0)
@@ -556,6 +570,11 @@ class WidgetsActivity : Activity() {
                     row,
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
                 )
+                content.addView(neonBottomTicks(), LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    dp(NeonBottomTicksRowHeight.value.toInt() - 1),
+                ))
+                content.addView(View(this), LinearLayout.LayoutParams(1, dp(1)))
             }
             WidgetVariant.TINY_1X1 -> Unit
         }
@@ -566,28 +585,74 @@ class WidgetsActivity : Activity() {
         return stage
     }
 
-    private fun addNeonRailAndSpacer(content: LinearLayout, spacerDp: Int) {
+    private fun addNeonRailAndSpacer(
+        content: LinearLayout,
+        modes: List<RotationMode>,
+        selectedIndex: Int,
+    ) {
         content.addView(
-            hudRail(),
+            hudRail(modes, selectedIndex),
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(4)),
         )
-        content.addView(View(this), LinearLayout.LayoutParams(1, dp(spacerDp)))
+        content.addView(View(this), LinearLayout.LayoutParams(1, dp(NeonRailSpacer.value.toInt())))
     }
 
-    private fun hudRail(): LinearLayout {
+    /**
+     * 顶导轨：只画「16dp 青线 + 3dp 缝 + 4dp 品红点」指示点线，亮色并水平居中于选中键槽位正上方；
+     * 槽位划分与下方键帽行同构（快捷行等宽槽位 + 5dp 键间缝，方向网格等宽无缝槽位）。
+     */
+    private fun hudRail(modes: List<RotationMode>, selectedIndex: Int): LinearLayout {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        addBar(row, 16, 2, WidgetCyberPalette.CYAN)
+        val isGrid = modes.size == 4
+        modes.forEachIndexed { index, _ ->
+            if (!isGrid && index > 0) {
+                row.addView(View(this), LinearLayout.LayoutParams(dp(5), 1))
+            }
+            val slot = FrameLayout(this)
+            if (index == selectedIndex) {
+                slot.addView(
+                    indicatorMotif(bright = true),
+                    FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        Gravity.CENTER,
+                    ),
+                )
+            }
+            row.addView(slot, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+        }
+        return row
+    }
+
+    private fun indicatorMotif(bright: Boolean): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val cyan = if (bright) WidgetCyberPalette.CYAN else WidgetCyberPalette.LED_OFF
+        val magenta = if (bright) WidgetCyberPalette.MAGENTA else WidgetCyberPalette.LED_OFF
+        addBar(row, 16, 2, cyan)
         addBar(row, 3, 2, 0, transparentSpacer = true)
-        addBar(row, 4, 2, WidgetCyberPalette.MAGENTA)
+        addBar(row, 4, 2, magenta)
+        return row
+    }
+
+    /** 底盘右下角弱信号刻度（原顶导轨右端装饰移到右下角）：两个 3dp 点 + 14dp 线，右端距底盘右缘 10dp。 */
+    private fun neonBottomTicks(): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         addBar(row, 3, 2, WidgetCyberPalette.RAIL_DIM)
         addBar(row, 2, 2, 0, transparentSpacer = true)
         addBar(row, 3, 2, WidgetCyberPalette.RAIL_DIM)
         addBar(row, 3, 2, 0, transparentSpacer = true)
         addBar(row, 14, 2, WidgetCyberPalette.RAIL_DIM)
+        addBar(row, 3, 2, 0, transparentSpacer = true)
         return row
     }
 
@@ -899,6 +964,7 @@ class WidgetsActivity : Activity() {
             if (selected) {
                 setBackgroundResource(R.drawable.widget_cyber_key_on)
             }
+            // 选中框内不再画底灯与角标等点线装饰，只留图标
             addView(
                 ImageView(this@WidgetsActivity).apply {
                     setImageResource(iconRes)
@@ -909,27 +975,6 @@ class WidgetsActivity : Activity() {
                 },
                 FrameLayout.LayoutParams(dp(23), dp(23), Gravity.CENTER),
             )
-            if (selected) {
-                addView(
-                    solidBar(WidgetCyberPalette.CYAN),
-                    FrameLayout.LayoutParams(
-                        dp(16),
-                        dp(2),
-                        Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
-                    ).apply { bottomMargin = dp(5) },
-                )
-                addView(
-                    solidBar(WidgetCyberPalette.MAGENTA),
-                    FrameLayout.LayoutParams(
-                        dp(4),
-                        dp(2),
-                        Gravity.TOP or Gravity.END,
-                    ).apply {
-                        topMargin = dp(5)
-                        marginEnd = dp(5)
-                    },
-                )
-            }
         }
     }
 

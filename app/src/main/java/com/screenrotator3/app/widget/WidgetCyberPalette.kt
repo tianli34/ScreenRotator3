@@ -18,13 +18,13 @@ object WidgetCyberPalette {
     /** 未选中图标钢蓝灰：在深色键帽上保持充足可读性。 */
     @ColorInt val ICON_OFF: Int = 0xFFA6C0D4.toInt()
 
-    /** 赛博品红：左上角双联灯带与选中键右上角微标。 */
+    /** 赛博品红：顶导轨指示点线的亮点与 1×1 双联灯带。 */
     @ColorInt val MAGENTA: Int = 0xFFFF2E93.toInt()
 
-    /** 未选中底灯与装饰线。 */
+    /** 未选中底灯、无选中时的指示点线与底盘右下角弱信号刻度。 */
     @ColorInt val LED_OFF: Int = 0xFF355873.toInt()
 
-    /** 顶部导轨弱信号条。 */
+    /** 弱信号刻度：底盘右下角点线刻度与 4×1 未选中键之间的短竖分隔线。 */
     @ColorInt val RAIL_DIM: Int = 0xFF3A6E8C.toInt()
 
     /** 权限缺失的琥珀警示色。 */

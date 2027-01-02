@@ -209,13 +209,9 @@ class WidgetsActivity : Activity() {
 
     private fun previewSizePx(variant: WidgetVariant): Pair<Int, Int> {
         if (appearance == WidgetAppearance.HUD) {
-            // HUD 版预览舞台取 36c34b88 分支实测宿主尺寸（55×75 / 148×75dp）
-            return when (variant) {
-                WidgetVariant.TINY_1X1 -> dp(55) to dp(75)
-                WidgetVariant.ROW_2X1 -> dp(148) to dp(75)
-                WidgetVariant.ROW_4X1 -> dp(wideWidgetWidthDp()) to dp(75)
-                WidgetVariant.GRID_2X1 -> dp(148) to dp(75)
-            }
+            // HUD 面板固定 56dp 高、在桌面真实宿主尺寸舞台内居中（与默认主题同一舞台基准）
+            val (wDp, hDp) = hudHostSizeDp(variant)
+            return dp(wDp) to dp(hDp)
         }
         // 默认主题与霓虹键帽同用桌面真实宿主尺寸（56×77 / 149×77dp）：
         // 默认主题图标是固定边长（4×1 放大到 30dp，其余 22dp；1×1 随键帽放大到 46dp），只有按真实尺寸预览才能与桌面逐像素核对，
@@ -598,36 +594,39 @@ class WidgetsActivity : Activity() {
 
     /** 方向网格图标横向呼吸（与 `HudWidgetMetrics.gridIconPadH` 一致）：四格无缝均分，每侧 3.5dp。 */
     private val hudGridIconPadH = 3.5f
-    private val hudTinyPanelInset = 2
     private val hudGlyphInset = 2
 
-    /** 4×1 快捷行图标与选中柔光同步缩放（与桌面 `HudWidgetMetrics.wideIconPad` / `wideGlowPad` 一致）：原尺寸的 77%。 */
-    private val hudWideScale = 0.77f
+    /** 4×1 快捷行图标与柔光内缩（与桌面 `HudWidgetMetrics.wideIconPad` / `wideGlowPad` 一致）：56dp 面板下仍保持 41.2dp 图标框与 45.8dp 柔光。 */
+    private val hudWideIconPad = 3.4f
+    private val hudWideGlowPad = 1.1f
 
     /**
      * HUD 版预览：切角霓虹九宫格底板（widget_cyber_panel）+ 选中态径向柔光（widget_cyber_glow）。
-     * 图标边长与布局完全按 36c34b88 分支的算法：交给「格子可用尺寸 - 呼吸」，不做宿主反推。
+     * 外层透明舞台取桌面真实宿主尺寸，可见面板固定 [DefaultWidgetHeight]（56dp）高垂直居中——
+     * 1×1 为直径/边长 56dp 的正方形面板（宽取 min(宿主宽, 56dp)），多键面板左右各留 5dp 外边距、高 56dp，与桌面应用图标等高。
      */
     private fun buildHudPreview(variant: WidgetVariant): View {
-        val (stageW, stageH) = hudPreviewSizeDp(variant)
-        val availH = stageH - hudPanelInset * 2 - hudContentInset * 2
-        val availW = stageW - hudPanelInset * 2 - hudContentInset * 2
+        val (hostW, _) = hudHostSizeDp(variant)
+        val isTiny = variant == WidgetVariant.TINY_1X1
+        val panelH = DefaultWidgetHeight.value.toInt()
+        val panelW = if (isTiny) minOf(hostW, panelH) else hostW - hudPanelInset * 2
+        val availH = panelH - hudContentInset * 2
+        val availW = panelW - hudContentInset * 2
+        val stage = FrameLayout(this)
         val outer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = ContextCompat.getDrawable(this@WidgetsActivity, R.drawable.widget_cyber_panel)
-            setPadding(
-                dp(hudPanelInset), dp(hudPanelInset),
-                dp(hudPanelInset), dp(hudPanelInset),
-            )
+            val pad = dp(if (isTiny) hudGlyphInset else hudContentInset)
+            setPadding(pad, pad, pad, pad)
         }
+        stage.addView(
+            outer,
+            FrameLayout.LayoutParams(dp(panelW), dp(panelH), Gravity.CENTER),
+        )
 
         when (variant) {
             WidgetVariant.TINY_1X1 -> {
-                outer.setPadding(
-                    dp(hudTinyPanelInset), dp(hudTinyPanelInset),
-                    dp(hudTinyPanelInset), dp(hudTinyPanelInset),
-                )
-                val glyphDp = minOf(stageW, stageH) - hudTinyPanelInset * 2 - hudGlyphInset * 2
+                val glyphDp = panelW - hudGlyphInset * 2
                 val neon = ContextCompat.getColor(this, R.color.widget_neon)
                 // 底层呼吸辉光静态帧 + 上层矢量粗笔画符号，与桌面同构
                 val powerButton = FrameLayout(this).apply {
@@ -667,7 +666,6 @@ class WidgetsActivity : Activity() {
             }
 
             WidgetVariant.ROW_4X1 -> {
-                val fullIconDp = hudRowIconDp(availH, availW, 5)
                 outer.addView(
                     hudHorizontalModes(
                         listOf(
@@ -677,8 +675,8 @@ class WidgetsActivity : Activity() {
                             RotationMode.REVERSE_PORTRAIT,
                             RotationMode.REVERSE_LANDSCAPE,
                         ),
-                        iconDp = kotlin.math.round(fullIconDp * hudWideScale).toInt(),
-                        glowDp = kotlin.math.round((fullIconDp + hudGlowPad * 2) * hudWideScale).toInt(),
+                        iconDp = kotlin.math.round(availH - hudWideIconPad * 2).toInt(),
+                        glowDp = kotlin.math.round(availH - hudWideGlowPad * 2).toInt(),
                     ),
                     LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -709,14 +707,15 @@ class WidgetsActivity : Activity() {
                 )
             }
         }
-        return outer
+        return stage
     }
 
-    private fun hudPreviewSizeDp(variant: WidgetVariant): Pair<Int, Int> = when (variant) {
-        WidgetVariant.TINY_1X1 -> 55 to 75
-        WidgetVariant.ROW_2X1 -> 148 to 75
-        WidgetVariant.ROW_4X1 -> wideWidgetWidthDp() to 75
-        WidgetVariant.GRID_2X1 -> 148 to 75
+    /** HUD 预览舞台的桌面真实宿主尺寸（dp）：56×77 / 149×77dp，面板在其中固定 56dp 高居中。 */
+    private fun hudHostSizeDp(variant: WidgetVariant): Pair<Int, Int> = when (variant) {
+        WidgetVariant.TINY_1X1 -> 56 to 77
+        WidgetVariant.ROW_2X1 -> 149 to 77
+        WidgetVariant.ROW_4X1 -> wideWidgetWidthDp() to 77
+        WidgetVariant.GRID_2X1 -> 149 to 77
     }
 
     private fun hudHorizontalModes(

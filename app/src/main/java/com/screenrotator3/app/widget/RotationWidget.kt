@@ -76,7 +76,9 @@ enum class WidgetVariant {
  *   1×1 为直径 56dp 的圆形（圆形底盘 + 圆形主题色选中键帽），多键为 18dp 圆角矩形；
  *   选中键以主题色整块填充、未选中键不画边框与背景只留图标，图标固定尺寸（2×1 快捷 / 方向网格 22dp、4×1 放大到 30dp、1×1 随键帽放大到约 46dp），
  *   4×1 相邻两个均未选中的键之间在 5dp 键间缝里画 1×18dp 短竖分隔线（紧挨选中键的间隙不画），无任何赛博装饰；
- * - 霓虹键帽 / HUD 面板：深空蓝黑金属底盘 + 电光青主霓虹 + 品红点缀，配色固定走
+ * - HUD 面板：切角霓虹底板可见高度同样固定为 56dp（与桌面应用图标等高、宿主内居中，1×1 为 56×56dp 正方形面板），
+ *   4×1 图标与柔光保持原尺寸的 77%（41.2dp / 45.8dp）。
+ * - 配色：霓虹键帽与 HUD 面板同为深空蓝黑金属底盘 + 电光青主霓虹 + 品红点缀，固定走
  *   [WidgetCyberPalette]，不随 Material You 变成浅 pastel 色。
  */
 class RotationWidget(private val variant: WidgetVariant) : GlanceAppWidget() {
@@ -920,8 +922,11 @@ private fun DefaultPermissionPrompt(
  * 与宿主实际大小无关，按它反推只会把图标算小。改成布局驱动后，宿主给多大就用多大。
  */
 private object HudWidgetMetrics {
-    /** 霓虹底板与宿主格子之间的留白：太贴边会被系统圆角裁掉描边。 */
+    /** 霓虹底板与宿主格子之间的横向留白：太贴边会被系统圆角裁掉描边。 */
     val panelInset: Dp = 5.dp
+
+    /** 可见面板高度：与桌面应用图标同高（复用 [DefaultWidgetHeight] = 56dp），在约 77dp 宿主内垂直居中。 */
+    val panelHeight: Dp = DefaultWidgetHeight
 
     /** 图标区与霓虹描边之间的呼吸（和 [glowPad] 一起构成图标到描边的距离）。 */
     val contentInset: Dp = 4.dp
@@ -933,12 +938,12 @@ private object HudWidgetMetrics {
     val gap: Dp = 4.dp
 
     /**
-     * 4×1 快捷行专用内缩（仅 ROW_4X1）：五键横排时图标与选中柔光一起缩到原尺寸的 77%。
-     * 4×1 内容区高约 59.5dp：图标框原为 59.5 - 2×[glowPad] ≈ 53.5dp，每侧内缩 [wideIconPad] 后 ≈ 41.2dp（≈ 53.5×0.77）；
-     * 柔光原铺满内容区（59.5dp），每侧内缩 [wideGlowPad] 后 ≈ 45.8dp（≈ 59.5×0.77）。其余档位仍用 [glowPad] / 满铺。
+     * 4×1 快捷行专用内缩（仅 ROW_4X1）：面板压到 56dp 后内容区高为 56 - 2×4 = 48dp，
+     * 这里保持上一轮已确认的 77% 图标框 41.2dp 与柔光 45.8dp 不变，避免改面板高度时图标被二次缩小：
+     * 图标 48 - 2×3.4 = 41.2dp，柔光 48 - 2×1.1 = 45.8dp。其余档位仍用 [glowPad] / 满铺。
      */
-    val wideIconPad: Dp = 9.15.dp
-    val wideGlowPad: Dp = 6.85.dp
+    val wideIconPad: Dp = 3.4.dp
+    val wideGlowPad: Dp = 1.1.dp
 
     /**
      * 方向网格图标的横向呼吸：四格无缝均分内容区（130dp → 每格 32.5dp），
@@ -964,82 +969,88 @@ private val HudWarn: ColorProvider = ColorProvider(Color(0xFFFFC46B))
 
 @androidx.compose.runtime.Composable
 private fun HudWidgetContent(variant: WidgetVariant, state: RotationWidgetState, hasPermission: Boolean) {
+    val size = LocalSize.current
     val isTiny = variant == WidgetVariant.TINY_1X1
-    // 底板铺满宿主格子（1×1 满铺，其它档位留 5dp 呼吸避免描边被系统圆角裁掉），内容再叠在底板之上。
+    // 1×1 面板取正方形（边长 min(宿主宽, 56dp)，与桌面应用图标同高）；LocalSize 异常（≤0）时回落 56dp
+    val tinySide = minOf(
+        size.width.value.takeIf { it > 0f } ?: DefaultWidgetHeight.value,
+        DefaultWidgetHeight.value,
+    ).dp
+
+    // 外层铺满宿主只负责 appWidgetBackground 与居中；可见面板固定 56dp 高（1×1 为 56×56dp 正方形），
+    // 不再纵向撑满约 77dp 的宿主格子，面板上下各留约 10.5dp 透明边与应用图标对齐。
     Box(
-        modifier = if (isTiny) {
-            // 1×1 只留 2dp：底板的切角与霓虹描边已经贴着宿主卡片，太贴边会被系统圆角裁掉
-            GlanceModifier.fillMaxSize().appWidgetBackground().padding(2.dp)
-        } else {
-            GlanceModifier.fillMaxSize().appWidgetBackground()
-        },
+        modifier = GlanceModifier.fillMaxSize().appWidgetBackground(),
         contentAlignment = Alignment.Center,
     ) {
-        // 赛博朋克底板：九宫格 PNG，切角 / 描边 / 走线都随密度缩放，横竖拉伸不变形。
-        // contentScale 必须显式给 FillBounds：Glance 的 Image 默认是 Fit，会把 56dp 见方的底板
-        // 按 min(宽, 高) 等比缩到宿主正中，非正方形的 2×1 / 4×1 就只剩中间一格，两侧图标溢出到底板外
-        // （九宫格分片本身不受影响：Glance 走 setImageViewResource，ImageView 拿到的是 NinePatchDrawable）。
-        Image(
-            provider = ImageProvider(R.drawable.widget_cyber_panel),
-            contentDescription = null,
-            contentScale = ContentScale.FillBounds,
+        // 非 1×1 面板左右各留 panelInset(5dp) 外边距（保持原面板宽度）；高度由子节点面板决定并由外层垂直居中
+        Box(
             modifier = GlanceModifier
-                .fillMaxSize()
-                .then(if (isTiny) GlanceModifier else GlanceModifier.padding(HudWidgetMetrics.panelInset)),
-        )
-
-        when {
-            isTiny -> Box(
-                modifier = GlanceModifier.fillMaxSize(),
+                .fillMaxWidth()
+                .padding(horizontal = if (isTiny) 0.dp else HudWidgetMetrics.panelInset),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = if (isTiny) {
+                    GlanceModifier.size(tinySide)
+                } else {
+                    GlanceModifier.fillMaxWidth().height(HudWidgetMetrics.panelHeight)
+                },
                 contentAlignment = Alignment.Center,
             ) {
-                HudTinyToggle(
-                    state,
-                    // 点按区铺满整块底板，字形只是里面的一枚符号
+                // 赛博朋克底板：九宫格 PNG，切角 / 描边 / 走线都随密度缩放，横竖拉伸不变形。
+                // contentScale 必须显式给 FillBounds，铺满整块 56dp 高面板外框。
+                Image(
+                    provider = ImageProvider(R.drawable.widget_cyber_panel),
+                    contentDescription = null,
+                    contentScale = ContentScale.FillBounds,
                     modifier = GlanceModifier.fillMaxSize(),
                 )
-            }
-            !hasPermission -> Box(
-                modifier = GlanceModifier.fillMaxSize().padding(HudWidgetMetrics.panelInset),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    modifier = GlanceModifier.fillMaxSize().padding(HudWidgetMetrics.contentInset),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    HudPermissionPrompt(short = isTiny, modifier = GlanceModifier.fillMaxSize())
-                }
-            }
-            else -> {
-                // 可见布局完全保持原样（外层 5dp 底板边距 + 4dp 内容呼吸 + 原 Spacer/图标内缩），
-                // 底层垫一层铺满整宽的无缝透明热区（ModeHitRow）承接点击与无障碍。
-                val modes = when (variant) {
-                    WidgetVariant.GRID_2X1 -> WidgetModes.grid
-                    WidgetVariant.ROW_2X1 -> WidgetModes.compact
-                    else -> WidgetModes.wide
-                }
-                ModeHitRow(
-                    state = state,
-                    modes = modes,
-                    modifier = GlanceModifier
-                        .fillMaxSize()
-                        .padding(vertical = HudWidgetMetrics.panelInset + HudWidgetMetrics.contentInset),
-                )
-                Box(
-                    modifier = GlanceModifier.fillMaxSize().padding(HudWidgetMetrics.panelInset),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(
-                        modifier = GlanceModifier
-                            .fillMaxSize()
-                            .padding(HudWidgetMetrics.contentInset),
+
+                when {
+                    isTiny -> Box(
+                        modifier = GlanceModifier.fillMaxSize(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        HudModeVisualRow(
-                            state = state,
-                            modes = modes,
+                        HudTinyToggle(
+                            state,
+                            // 点按区铺满整块底板，字形只是里面的一枚符号
                             modifier = GlanceModifier.fillMaxSize(),
                         )
+                    }
+                    !hasPermission -> Box(
+                        modifier = GlanceModifier.fillMaxSize().padding(HudWidgetMetrics.contentInset),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        HudPermissionPrompt(short = isTiny, modifier = GlanceModifier.fillMaxSize())
+                    }
+                    else -> {
+                        // 底层透明热区与面板内内容区同高同位（56 - 2×4 = 48dp，横向铺满面板内宽），
+                        // 上方纯视觉层不挂 clickable；4dp 内容呼吸与图标内缩保持不变。
+                        val modes = when (variant) {
+                            WidgetVariant.GRID_2X1 -> WidgetModes.grid
+                            WidgetVariant.ROW_2X1 -> WidgetModes.compact
+                            else -> WidgetModes.wide
+                        }
+                        ModeHitRow(
+                            state = state,
+                            modes = modes,
+                            modifier = GlanceModifier
+                                .fillMaxSize()
+                                .padding(vertical = HudWidgetMetrics.contentInset),
+                        )
+                        Box(
+                            modifier = GlanceModifier
+                                .fillMaxSize()
+                                .padding(HudWidgetMetrics.contentInset),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            HudModeVisualRow(
+                                state = state,
+                                modes = modes,
+                                modifier = GlanceModifier.fillMaxSize(),
+                            )
+                        }
                     }
                 }
             }

@@ -130,7 +130,7 @@
     <string name="widget_desc_tiny_1x1">Simple toggle: 1×1 on/off switch for rotation lock</string>
     <string name="widget_desc_row_2x1">Quick modes 2×1: Off, Portrait, and Landscape</string>
     <string name="widget_desc_row_4x1">Quick modes 4×1: all five rotation modes in one row</string>
-    <string name="widget_desc_grid_2x1">Orientation grid 2×1: all four orientations, no power switch</string>
+    <string name="widget_desc_grid_2x1">Four-way 2×1: all four orientations, no power switch</string>
     <string name="widget_appearance_title">Widget style</string>
     <string name="widget_appearance_desc">After switching the look, existing home screen widgets update together.</string>
     <string name="widget_appearance_default">Default</string>
@@ -139,9 +139,9 @@
     <string name="widget_appearance_switched">Style switched — home screen widgets updated</string>
     <string name="widget_style_tiny_title">Simple toggle</string>
     <string name="widget_style_tiny_desc">Restores your last locked orientation when turned on</string>
-    <string name="widget_style_merged_title">Quick modes &amp; orientation grid</string>
+    <string name="widget_style_merged_title">Quick modes &amp; four-way</string>
     <string name="widget_seg_row_2x1">2×1 Quick</string>
-    <string name="widget_seg_grid_2x1">2×1 Grid</string>
+    <string name="widget_seg_grid_2x1">2×1 Four-way</string>
     <string name="widget_seg_row_4x1" translatable="false">4×1</string>
     <string name="widget_add_to_home">Add to Home screen</string>
     <string name="widget_pin_requested">Widget request sent — check your home screen (or follow the system prompt)</string>
@@ -217,7 +217,7 @@
     <string name="widget_help_manual_title">1. Find it in the widget list</string>
     <string name="widget_help_manual_body">Long-press an empty area on the home screen (or pinch with two fingers) → Widgets → find \"%1$s\" → drag it onto the home screen.</string>
     <string name="widget_help_size_title">2. Pick a size</string>
-    <string name="widget_help_size_body">Four fixed sizes are available: 1×1 Simple toggle, 2×1 / 4×1 Quick modes, and 2×1 Orientation grid (four orientations, no power switch). Each size is fixed and can\'t be resized by dragging.</string>
+    <string name="widget_help_size_body">Four fixed sizes are available: 1×1 Simple toggle, 2×1 / 4×1 Quick modes, and 2×1 Four-way (four orientations, no power switch). Each size is fixed and can\'t be resized by dragging.</string>
     <string name="widget_help_permission_title">3. Overlay permission</string>
     <string name="widget_help_permission_body">If display over other apps isn\'t allowed, the whole widget shows a warning icon; tap it to go straight to the permission screen.</string>
     <string name="widget_help_close">Got it</string>

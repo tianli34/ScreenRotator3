@@ -24,8 +24,9 @@ import kotlin.math.roundToInt
  * 两个窗口，都不设置 FLAG_NOT_TOUCHABLE：
  * - 收起态小球窗口：54dp，稳定态窗口尺寸贴合可见小球，绘制与触摸都在这个窗口里，
  *   周围透明区域不挡下层，也不受系统「触摸穿透上限」的透明度压制；
- * - 展开态面板窗口：200dp，展开/收起动画期间窗口位置与尺寸固定不动，只在窗口内
- *   平移/缩放内容矩形。`updateViewLayout` 的异步生效只影响窗口自身位置，内容不会再被画到
+ * - 展开态面板窗口：200dp，首次点击展开时懒创建并挂载（减少服务启动阶段的一次同步 addView
+ *   调用与常驻窗口开销），收起后设为 View.GONE 保留复用；展开/收起动画期间窗口位置与尺寸固定不动，
+ *   只在窗口内平移/缩放内容矩形。`updateViewLayout` 的异步生效只影响窗口自身位置，内容不会再被画到
  *   旧窗口左上角——也就是之前收起时「从左上方回落」的来源。
  *
  * 为什么不用 FLAG_NOT_TOUCHABLE：Android 12+ 会把「带 FLAG_NOT_TOUCHABLE 的
@@ -59,7 +60,7 @@ class FloatingBallController(
     private var ballView: FloatingBallView? = null
     private var ballParams: WindowManager.LayoutParams? = null
 
-    /** 展开态面板窗口（绘制 + 触摸）；收起时整窗不可见（View.GONE）。 */
+    /** 展开态面板窗口（绘制 + 触摸）；首次展开时懒创建，收起时整窗不可见（View.GONE）。 */
     private var panelView: FloatingBallView? = null
     private var panelParams: WindowManager.LayoutParams? = null
 
@@ -164,9 +165,7 @@ class FloatingBallController(
             return false
         }
         val ball = restFrame()
-        val host = panelFrameFor(ball.cx, ball.cy)
         val bp = overlayParams(ball)
-        val pp = overlayParams(host)
 
         val bv = FloatingBallView(context).apply {
             val self = this
@@ -201,14 +200,31 @@ class FloatingBallController(
             }
         }
 
-        val pv = FloatingBallView(context).apply {
-            mode = currentMode
-            paused = pausedState
+        return try {
+            windowManager.addView(bv, bp)
+            ballView = bv
+            ballParams = bp
+            panelView = null
+            panelParams = null
+            contentFrame = ball
             expanded = false
-            inputEnabled = false
-            setContent(0, 0, host.size, 1f)
-            // 收起态整窗不可见：不绘制、不接收触摸
-            visibility = View.GONE
+            opSeq = 0
+            displayManager.registerDisplayListener(displayListener, handler)
+            true
+        } catch (t: Throwable) {
+            Log.w(TAG, "添加悬浮球失败", t)
+            ballView = null
+            panelView = null
+            ballParams = null
+            panelParams = null
+            runCatching { windowManager.removeView(bv) }
+            false
+        }
+    }
+
+    /** 构造展开态面板视图（首次展开时懒创建，收起后保留复用）。 */
+    private fun createPanelView(): FloatingBallView =
+        FloatingBallView(context).apply {
             callbacks = object : FloatingBallView.Callbacks {
                 override fun onTap() = Unit
 
@@ -227,30 +243,6 @@ class FloatingBallController(
                 }
             }
         }
-
-        return try {
-            windowManager.addView(bv, bp)
-            windowManager.addView(pv, pp)
-            ballView = bv
-            panelView = pv
-            ballParams = bp
-            panelParams = pp
-            contentFrame = ball
-            expanded = false
-            opSeq = 0
-            displayManager.registerDisplayListener(displayListener, handler)
-            true
-        } catch (t: Throwable) {
-            Log.w(TAG, "添加悬浮球失败", t)
-            ballView = null
-            panelView = null
-            ballParams = null
-            panelParams = null
-            runCatching { windowManager.removeView(bv) }
-            runCatching { windowManager.removeView(pv) }
-            false
-        }
-    }
 
     fun detach() {
         handler.removeCallbacks(autoCollapse)
@@ -278,40 +270,85 @@ class FloatingBallController(
     }
 
     private fun expand() {
-        val pv = panelView ?: return
-        val pp = panelParams ?: return
         if (expanded) return
-        expanded = true
-        val seq = ++opSeq
-        handler.removeCallbacks(autoCollapse)
-        handler.postDelayed(autoCollapse, AUTO_COLLAPSE_DELAY_MS)
 
         // 面板以当前球心为中心展开，贴边时由 panelFrameFor 把整块面板推进屏幕内。
         // 面板窗口固定为这块面板矩形，整个动画只改窗口内的内容矩形。
         val from = contentFrame
         val host = panelFrameFor(from.cx, from.cy)
 
-        pv.mode = currentMode
-        pv.expanded = true
-        pv.inputEnabled = false
-        pv.setContent(from.x - host.x, from.y - host.y, from.size, 0f)
-        if (setLayoutFrame(pp, host)) update(pv, pp)
-        pv.onDrawn = {
-            pv.onDrawn = null
-            pv.post {
-                if (seq != opSeq) return@post
-                // 面板窗口已经画出与小球的同位置首帧，可以藏掉小球窗口并开始动画
-                ballView?.let { bv ->
-                    bv.inputEnabled = false
-                    bv.expanded = false
-                    if (bv.visibility != View.GONE) bv.visibility = View.GONE
+        val existingPv = panelView
+        val existingPp = panelParams
+        if (existingPv != null && existingPp != null) {
+            expanded = true
+            val seq = ++opSeq
+            handler.removeCallbacks(autoCollapse)
+            handler.postDelayed(autoCollapse, AUTO_COLLAPSE_DELAY_MS)
+
+            existingPv.mode = currentMode
+            existingPv.paused = pausedState
+            existingPv.expanded = true
+            existingPv.inputEnabled = false
+            existingPv.setContent(from.x - host.x, from.y - host.y, from.size, 0f)
+            if (setLayoutFrame(existingPp, host)) update(existingPv, existingPp)
+            existingPv.onDrawn = {
+                existingPv.onDrawn = null
+                existingPv.post {
+                    if (seq != opSeq) return@post
+                    startExpandAnimation(seq, existingPv, from, host)
                 }
-                animateContent(from, host, 0f, 1f, EXPAND_MS) {
-                    if (seq == opSeq) pv.inputEnabled = true
+            }
+            if (existingPv.visibility != View.VISIBLE) existingPv.visibility = View.VISIBLE else existingPv.invalidate()
+            return
+        }
+
+        // 首次展开才创建并挂载面板窗口，避免服务启动阶段连续执行多次同步 addView。
+        if (!Settings.canDrawOverlays(context)) {
+            Log.w(TAG, "缺少悬浮窗权限，无法创建悬浮球面板")
+            return
+        }
+        val seq = opSeq + 1
+        val pp = overlayParams(host)
+        val pv = createPanelView().apply {
+            mode = currentMode
+            paused = pausedState
+            expanded = true
+            inputEnabled = false
+            setContent(from.x - host.x, from.y - host.y, from.size, 0f)
+            visibility = View.VISIBLE
+            onDrawn = {
+                onDrawn = null
+                post {
+                    if (seq != opSeq) return@post
+                    startExpandAnimation(seq, this, from, host)
                 }
             }
         }
-        if (pv.visibility != View.VISIBLE) pv.visibility = View.VISIBLE else pv.invalidate()
+        try {
+            windowManager.addView(pv, pp)
+        } catch (t: Throwable) {
+            pv.onDrawn = null
+            Log.w(TAG, "添加悬浮球面板失败", t)
+            return
+        }
+        panelView = pv
+        panelParams = pp
+        expanded = true
+        opSeq = seq
+        handler.removeCallbacks(autoCollapse)
+        handler.postDelayed(autoCollapse, AUTO_COLLAPSE_DELAY_MS)
+    }
+
+    /** 面板窗口已经画出与小球的同位置首帧后，藏掉小球窗口并开始展开动画。 */
+    private fun startExpandAnimation(seq: Int, pv: FloatingBallView, from: Frame, host: Frame) {
+        ballView?.let { bv ->
+            bv.inputEnabled = false
+            bv.expanded = false
+            if (bv.visibility != View.GONE) bv.visibility = View.GONE
+        }
+        animateContent(from, host, 0f, 1f, EXPAND_MS) {
+            if (seq == opSeq) pv.inputEnabled = true
+        }
     }
 
     private fun collapse(after: (() -> Unit)? = null) {
@@ -421,15 +458,15 @@ class FloatingBallController(
         runAfterCollapse()
 
         val bv = ballView ?: return
-        val pv = panelView ?: return
         val bp = ballParams ?: return
-        val pp = panelParams ?: return
+        val pv = panelView
+        val pp = panelParams
         bv.onDrawn = null
-        pv.onDrawn = null
+        pv?.onDrawn = null
         bv.expanded = false
-        pv.expanded = false
+        pv?.expanded = false
 
-        if (expanded) {
+        if (expanded && pv != null && pp != null) {
             val home = restFrame()
             val host = panelFrameFor(home.cx, home.cy)
             setLayoutFrame(pp, host)
@@ -445,14 +482,15 @@ class FloatingBallController(
             update(bv, bp)
             bv.setContent(0, 0, home.size, 0f)
         } else {
+            expanded = false
             val ball = restFrame()
             setLayoutFrame(bp, ball)
             update(bv, bp)
             bv.setContent(0, 0, ball.size, 0f)
             bv.inputEnabled = true
             if (bv.visibility != View.VISIBLE) bv.visibility = View.VISIBLE
-            if (pv.visibility != View.GONE) pv.visibility = View.GONE
-            pv.inputEnabled = false
+            if (pv != null && pv.visibility != View.GONE) pv.visibility = View.GONE
+            pv?.inputEnabled = false
             contentFrame = ball
         }
     }

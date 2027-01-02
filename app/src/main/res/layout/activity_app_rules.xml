@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     「按应用自动旋转」管理页：
-    - 顶部返回栏（与 AnomalyHelpActivity 保持同一套风格）；
-    - 功能总开关（复用 EntryRowView）；
+    - 顶部返回栏（与 AnomalyHelpActivity 保持同一套风格），右侧带固定面板收起/展开按钮；
+    - 固定面板（panelFixed，可整体收起）：功能总开关（复用 EntryRowView）；
     - 缺权限警示卡（缺使用情况访问权限时出现）；
     - 搜索框与「全部 / 已配置」分段切换；
     - 已安装应用列表（已配置规则的应用排在最前）。
@@ -21,7 +21,7 @@
         android:orientation="horizontal"
         android:paddingStart="12dp"
         android:paddingTop="8dp"
-        android:paddingEnd="20dp"
+        android:paddingEnd="12dp"
         android:paddingBottom="4dp">
 
         <ImageButton
@@ -48,9 +48,23 @@
             android:text="@string/app_rules_title"
             android:textColor="@color/text_primary"
             android:textSize="22sp" />
+
+        <!-- 收起/展开下方固定面板（总开关、搜索与筛选区），展开态箭头朝上表示可收起 -->
+        <ImageButton
+            android:id="@+id/btnTogglePanel"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/app_rules_collapse_panel"
+            android:padding="12dp"
+            android:rotation="180"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_chevron_down"
+            android:tint="@color/text_secondary" />
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/panelFixed"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"

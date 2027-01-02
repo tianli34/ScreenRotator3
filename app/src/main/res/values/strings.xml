@@ -179,6 +179,8 @@
     <string name="app_rules_toast_need_usage">Grant usage access permission first</string>
     <string name="app_rules_search_hint">Search apps</string>
     <string name="app_rules_clear_search">Clear search</string>
+    <string name="app_rules_collapse_panel">Collapse panel</string>
+    <string name="app_rules_expand_panel">Expand panel</string>
     <string name="app_rules_filter_all">All</string>
     <string name="app_rules_filter_configured">Configured</string>
     <string name="app_rules_filter_configured_count">Configured (%1$d)</string>

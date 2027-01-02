@@ -24,6 +24,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
 import android.widget.BaseAdapter
 import android.widget.ImageView
 import android.widget.TextView
@@ -65,6 +66,7 @@ class AppRulesActivity : Activity() {
     private var pickerDialog: Dialog? = null
     private var statusToast: Toast? = null
     private var destroyed = false
+    private var panelExpanded = true
 
     private val adapter = AppListAdapter()
 
@@ -82,6 +84,9 @@ class AppRulesActivity : Activity() {
         rules = AppRulePrefs.loadRules(this).toMutableMap()
         applyInsets()
         bindHeader()
+        val initialExpanded = savedInstanceState?.getBoolean(STATE_PANEL_EXPANDED)
+            ?: getPreferences(MODE_PRIVATE).getBoolean(PREF_PANEL_EXPANDED, true)
+        applyPanelExpanded(initialExpanded, animate = false)
         bindFilters()
         bindList()
         refreshControls()
@@ -97,6 +102,11 @@ class AppRulesActivity : Activity() {
         }
         refreshControls()
         applyFilterAndSort()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_PANEL_EXPANDED, panelExpanded)
     }
 
     override fun onDestroy() {
@@ -129,6 +139,35 @@ class AppRulesActivity : Activity() {
         binding.btnGrantUsage.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
             UsageAccessPermissionPage.open(this)
+        }
+        binding.btnTogglePanel.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            applyPanelExpanded(!panelExpanded, animate = true)
+            getPreferences(MODE_PRIVATE).edit()
+                .putBoolean(PREF_PANEL_EXPANDED, panelExpanded)
+                .apply()
+        }
+    }
+
+    /** 收起/展开标题栏下方的固定面板（总开关、权限提醒、搜索、筛选与提示），列表随之让出空间。 */
+    private fun applyPanelExpanded(expanded: Boolean, animate: Boolean) {
+        panelExpanded = expanded
+        binding.panelFixed.visibility = if (expanded) View.VISIBLE else View.GONE
+        // 图标默认朝下：展开时转 180° 朝上（可收起），收起时朝下（可展开）
+        val rotation = if (expanded) 180f else 0f
+        if (animate) {
+            binding.btnTogglePanel.animate().rotation(rotation).setDuration(180L).start()
+        } else {
+            binding.btnTogglePanel.animate().cancel()
+            binding.btnTogglePanel.rotation = rotation
+        }
+        binding.btnTogglePanel.contentDescription = getString(
+            if (expanded) R.string.app_rules_collapse_panel else R.string.app_rules_expand_panel
+        )
+        if (!expanded && binding.etSearch.hasFocus()) {
+            binding.etSearch.clearFocus()
+            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            imm?.hideSoftInputFromWindow(binding.root.windowToken, 0)
         }
     }
 
@@ -554,6 +593,8 @@ class AppRulesActivity : Activity() {
     }
 
     private companion object {
+        const val PREF_PANEL_EXPANDED = "panel_expanded"
+        const val STATE_PANEL_EXPANDED = "panel_expanded_state"
         val HOME_SEARCH_ALIASES = listOf("home", "launcher", "desktop", "桌面", "主屏幕", "启动器")
     }
 

@@ -132,22 +132,19 @@
     <string name="widget_desc_row_4x1">Quick modes 4×1: all five rotation modes in one row</string>
     <string name="widget_desc_grid_2x1">Orientation grid 2×1: all four orientations, no power switch</string>
     <string name="widget_appearance_title">Widget style</string>
-    <string name="widget_appearance_desc">The Default style follows the app theme (light / dark from Appearance settings, selected keys filled with the theme accent); the other two are cyberpunk looks. Previews and existing home screen widgets update together.</string>
+    <string name="widget_appearance_desc">After switching the look, existing home screen widgets update together.</string>
     <string name="widget_appearance_default">Default</string>
     <string name="widget_appearance_neon">Neon keys</string>
     <string name="widget_appearance_hud">HUD panel</string>
     <string name="widget_appearance_switched">Style switched — home screen widgets updated</string>
-    <string name="widget_page_intro">Choose a fixed-size widget and add it straight to your home screen. Sizes stay fixed after adding, and all styles share the same rotation state.</string>
     <string name="widget_style_tiny_title">Simple toggle</string>
-    <string name="widget_style_tiny_desc">Tap to toggle rotation lock, restoring your last active orientation when turned on.</string>
+    <string name="widget_style_tiny_desc">Restores your last locked orientation when turned on</string>
     <string name="widget_style_merged_title">Quick modes &amp; orientation grid</string>
-    <string name="widget_style_merged_desc">Switch styles in one card: 2×1 Quick modes (three essentials), 2×1 Orientation grid (four fixed orientations in one row, no power switch), 4×1 Quick modes (all five modes).</string>
     <string name="widget_seg_row_2x1">2×1 Quick</string>
     <string name="widget_seg_grid_2x1">2×1 Grid</string>
     <string name="widget_seg_row_4x1" translatable="false">4×1</string>
     <string name="widget_add_to_home">Add to Home screen</string>
     <string name="widget_pin_requested">Widget request sent — check your home screen (or follow the system prompt)</string>
-    <string name="widget_page_footer_note">Note: widgets have fixed sizes and can\'t be resized by dragging on the home screen. Add other styles from the cards above. Without display-over-other-apps permission, the widget shows a warning icon; tap it to grant and it recovers automatically.</string>
     <string name="widget_size_1x1" translatable="false">1×1</string>
     <string name="widget_size_2x1" translatable="false">2×1</string>
     <string name="widget_size_4x1" translatable="false">4×1</string>

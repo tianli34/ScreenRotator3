@@ -132,22 +132,19 @@
     <string name="widget_desc_row_4x1">快捷模式 4×1：全部五种方向模式一排切换</string>
     <string name="widget_desc_grid_2x1">方向网格 2×1：四个固定方向一键切换（无总开关）</string>
     <string name="widget_appearance_title">外观风格</string>
-    <string name="widget_appearance_desc">默认风格跟随应用主题（按外观设置里的浅色 / 深色，选中键帽填充主题色）；其余两种为赛博朋克风格。预览与桌面上已有小部件会同步更新。</string>
+    <string name="widget_appearance_desc">切换外观后，桌面已有小部件会同步更新。</string>
     <string name="widget_appearance_default">默认</string>
     <string name="widget_appearance_neon">霓虹键帽</string>
     <string name="widget_appearance_hud">HUD 面板</string>
     <string name="widget_appearance_switched">已切换外观，桌面小部件已同步更新</string>
-    <string name="widget_page_intro">选择固定尺寸的桌面小部件，一键添加到桌面。添加后不可拖动拉伸，所有样式共用同一份锁定状态。</string>
     <string name="widget_style_tiny_title">简洁开关</string>
-    <string name="widget_style_tiny_desc">点按开关旋转锁定，开启时恢复上次主动锁定的方向。</string>
+    <string name="widget_style_tiny_desc">开启时恢复上次主动锁定的方向</string>
     <string name="widget_style_merged_title">快捷模式与方向网格</string>
-    <string name="widget_style_merged_desc">同一张卡片切换三种样式：2×1 快捷模式（三个常用模式）、2×1 方向网格（一行四键四个方向、无开关）、4×1 快捷模式（全部五个模式）。</string>
     <string name="widget_seg_row_2x1">2×1 快捷</string>
     <string name="widget_seg_grid_2x1">2×1 网格</string>
     <string name="widget_seg_row_4x1" translatable="false">4×1</string>
     <string name="widget_add_to_home">添加到桌面</string>
     <string name="widget_pin_requested">已发送到桌面，可返回桌面查看</string>
-    <string name="widget_page_footer_note">提示：小部件为固定尺寸，添加到桌面后不能拖动拉伸；需要其它样式时可从上方对应卡片添加。若缺少悬浮窗权限，小部件会显示警告图标，点按授权后自动恢复。</string>
 
     <!-- 自动触发条件：充电时 / 耳机时自动锁定指定方向 -->
     <string name="auto_triggers_title">自动触发</string>

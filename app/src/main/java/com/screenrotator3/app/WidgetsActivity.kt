@@ -30,6 +30,11 @@ import com.screenrotator3.app.widget.WidgetCyberPalette
 import com.screenrotator3.app.widget.DefaultWidgetHeight
 import com.screenrotator3.app.widget.DefaultWideIconSize
 import com.screenrotator3.app.widget.DefaultWideKeyBgInset
+import com.screenrotator3.app.widget.NeonChassisHeight
+import com.screenrotator3.app.widget.NeonContentPadV
+import com.screenrotator3.app.widget.NeonKeyHeight
+import com.screenrotator3.app.widget.NeonRailSpacer
+import com.screenrotator3.app.widget.NeonTinyGlyphFrame
 import com.screenrotator3.app.widget.WidgetDefaultPalette
 import com.screenrotator3.app.widget.WidgetVariant
 
@@ -214,7 +219,8 @@ class WidgetsActivity : Activity() {
             return dp(wDp) to dp(hDp)
         }
         // 默认主题与霓虹键帽同用桌面真实宿主尺寸（56×77 / 149×77dp）：
-        // 默认主题图标是固定边长（4×1 放大到 30dp，其余 22dp；1×1 随键帽放大到 46dp），只有按真实尺寸预览才能与桌面逐像素核对，
+        // 两者的可见底盘均固定 56dp 高在舞台内垂直居中，图标按固定 dp 绘制，
+        // 只有按真实尺寸预览才能与桌面逐像素核对，
         // 不能放大画布掩盖窄格缩图问题（dea2cb01 报告 D1）。
         return when (variant) {
             WidgetVariant.TINY_1X1 -> dp(56) to dp(77)
@@ -422,23 +428,43 @@ class WidgetsActivity : Activity() {
         }
     }
 
-    /** 按比例画出与真实 Glance 布局一致的霓虹键帽小部件示意图（main 分支外观，固定霓虹色板）。 */
+    /**
+     * 霓虹键帽预览（固定霓虹色板）：与桌面 `NeonWidgetContent` 同一几何——外层透明舞台为桌面真实宿主尺寸，
+     * 可见赛博底盘固定 [NeonChassisHeight]（56dp，与桌面应用图标等高）在其中垂直居中；1×1 底盘取正方形（宽 min(舞台宽, 56dp)），
+     * 多键内容区纵向内边距 [NeonContentPadV]（3dp）+ 4dp 导轨 + [NeonRailSpacer]（4dp）间距 + [NeonKeyHeight]（42dp）键帽行，
+     * 4×1 选中框同步收为 42×42dp，1×1 中央图标框收为 [NeonTinyGlyphFrame]（40dp）。
+     */
     private fun buildNeonPreview(variant: WidgetVariant): View {
         val isTiny = variant == WidgetVariant.TINY_1X1
-        val root = FrameLayout(this).apply {
+        val (stageW, _) = previewSizePx(variant)
+        val chassisH = dp(NeonChassisHeight.value.toInt())
+        val stage = FrameLayout(this)
+        val chassis = FrameLayout(this).apply {
             setBackgroundResource(
                 if (isTiny) R.drawable.widget_cyber_chassis_tiny_on else R.drawable.widget_cyber_chassis
             )
         }
+        stage.addView(
+            chassis,
+            FrameLayout.LayoutParams(
+                if (isTiny) minOf(stageW, chassisH) else ViewGroup.LayoutParams.MATCH_PARENT,
+                chassisH,
+                Gravity.CENTER,
+            ),
+        )
 
         if (isTiny) {
-            root.addView(
+            chassis.addView(
                 ImageView(this).apply {
                     setImageResource(R.drawable.widget_tiny_on_static)
                     imageTintList = ColorStateList.valueOf(WidgetCyberPalette.CYAN)
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 },
-                FrameLayout.LayoutParams(dp(50), dp(50), Gravity.CENTER),
+                FrameLayout.LayoutParams(
+                    dp(NeonTinyGlyphFrame.value.toInt()),
+                    dp(NeonTinyGlyphFrame.value.toInt()),
+                    Gravity.CENTER,
+                ),
             )
             val topRail = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -447,42 +473,42 @@ class WidgetsActivity : Activity() {
             addBar(topRail, 12, 2, WidgetCyberPalette.CYAN)
             addBar(topRail, 3, 2, 0, transparentSpacer = true)
             addBar(topRail, 5, 2, WidgetCyberPalette.MAGENTA)
-            root.addView(
+            chassis.addView(
                 topRail,
                 FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     Gravity.TOP or Gravity.CENTER_HORIZONTAL,
-                ).apply { topMargin = dp(7) },
+                ).apply { topMargin = dp(5) },
             )
-            root.addView(
+            chassis.addView(
                 solidBar(WidgetCyberPalette.CYAN),
                 FrameLayout.LayoutParams(
                     dp(20),
                     dp(3),
                     Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
-                ).apply { bottomMargin = dp(7) },
+                ).apply { bottomMargin = dp(5) },
             )
-            return root
+            return stage
         }
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             val padH = dp(7)
-            val padV = dp(6)
+            val padV = dp(NeonContentPadV.value.toInt())
             setPadding(padH, padV, padH, padV)
         }
 
         when (variant) {
             WidgetVariant.ROW_2X1 -> {
-                addNeonRailAndSpacer(content, spacerDp = 5)
+                addNeonRailAndSpacer(content, spacerDp = NeonRailSpacer.value.toInt())
                 content.addView(
                     horizontalModes(listOf(RotationMode.AUTO, RotationMode.PORTRAIT, RotationMode.LANDSCAPE)),
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
                 )
             }
             WidgetVariant.ROW_4X1 -> {
-                addNeonRailAndSpacer(content, spacerDp = 5)
+                addNeonRailAndSpacer(content, spacerDp = NeonRailSpacer.value.toInt())
                 content.addView(
                     horizontalModes(
                         listOf(
@@ -492,15 +518,15 @@ class WidgetsActivity : Activity() {
                             RotationMode.REVERSE_PORTRAIT,
                             RotationMode.REVERSE_LANDSCAPE,
                         ),
-                        selectedFrameSizeDp = 46,
+                        selectedFrameSizeDp = NeonKeyHeight.value.toInt(),
                         unselectedDivider = true,
                     ),
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
                 )
             }
             WidgetVariant.GRID_2X1 -> {
-                // 与桌面 NeonModeGrid 一致：顶导轨 + 5dp 间距 + 一行四键；格间无 Spacer，内层键帽左右各 2.5dp 内缩（视觉缝 5dp）
-                addNeonRailAndSpacer(content, spacerDp = 5)
+                // 与桌面 NeonModeGrid 一致：顶导轨 + 4dp 间距 + 一行四键；格间无 Spacer，内层键帽左右各 2.5dp 内缩（视觉缝 5dp）
+                addNeonRailAndSpacer(content, spacerDp = NeonRailSpacer.value.toInt())
                 val insetPx = (2.5f * resources.displayMetrics.density + 0.5f).toInt()
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
@@ -533,11 +559,11 @@ class WidgetsActivity : Activity() {
             }
             WidgetVariant.TINY_1X1 -> Unit
         }
-        root.addView(
+        chassis.addView(
             content,
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
         )
-        return root
+        return stage
     }
 
     private fun addNeonRailAndSpacer(content: LinearLayout, spacerDp: Int) {

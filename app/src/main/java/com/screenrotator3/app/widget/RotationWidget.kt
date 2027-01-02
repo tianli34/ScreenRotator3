@@ -76,6 +76,8 @@ enum class WidgetVariant {
  *   1×1 为直径 56dp 的圆形（圆形底盘 + 圆形主题色选中键帽），多键为 18dp 圆角矩形；
  *   选中键以主题色整块填充、未选中键不画边框与背景只留图标，图标固定尺寸（2×1 快捷 / 方向网格 22dp、4×1 放大到 30dp、1×1 随键帽放大到约 46dp），
  *   4×1 相邻两个均未选中的键之间在 5dp 键间缝里画 1×18dp 短竖分隔线（紧挨选中键的间隙不画），无任何赛博装饰；
+ * - 霓虹键帽（NEON）：可见底盘高度同样固定为 56dp（[DefaultWidgetHeight]，与桌面应用图标等高、宿主内垂直居中，
+ *   1×1 为 56×56dp 正方形底盘），顶导轨 + 键帽行整体收进 56dp 底盘（键帽行固定 42dp，4×1 选中框同步收为 42×42dp）；
  * - HUD 面板：切角霓虹底板可见高度同样固定为 56dp（与桌面应用图标等高、宿主内居中，1×1 为 56×56dp 正方形面板），
  *   4×1 图标与柔光保持原尺寸的 77%（41.2dp / 45.8dp）。
  * - 配色：霓虹键帽与 HUD 面板同为深空蓝黑金属底盘 + 电光青主霓虹 + 品红点缀，固定走
@@ -180,6 +182,26 @@ private val C_LED_OFF = ColorProvider(Color(WidgetCyberPalette.LED_OFF))
 private val C_RAIL_DIM = ColorProvider(Color(WidgetCyberPalette.RAIL_DIM))
 private val C_AMBER = ColorProvider(Color(WidgetCyberPalette.AMBER))
 
+/** 霓虹键帽可见底盘高度：与桌面应用图标等高（与 [DefaultWidgetHeight] 同为 56dp；顶层属性按声明顺序初始化，此处显式写 56.dp），在约 77dp 宿主内垂直居中。 */
+internal val NeonChassisHeight: Dp = 56.dp
+
+/** 霓虹多键底盘纵向内边距（上/下各 3dp）：56dp 底盘内 3 + 4（导轨）+ 4（间距）+ 42（键帽行）+ 3 = 56dp。 */
+internal val NeonContentPadV: Dp = 3.dp
+
+/** 霓虹多键顶导轨行高（4.dp 行内画 2.dp 灯条）与导轨到键帽行的间距。 */
+internal val NeonRailRowHeight: Dp = 4.dp
+internal val NeonRailSpacer: Dp = 4.dp
+
+/**
+ * 霓虹多键键帽行固定高度：56 - 2×3 - 4 - 4 = 42dp。
+ * 固定值不依赖 LocalSize（HyperOS 上 LocalSize 常返回声明的 minHeight 40dp 而非真实宿主高），应用内预览同源。
+ */
+internal val NeonKeyHeight: Dp =
+    NeonChassisHeight - NeonContentPadV * 2 - NeonRailRowHeight - NeonRailSpacer
+
+/** 霓虹 1×1 中央反应堆图标框边长：56×56dp 底盘内取 40dp（电源矢量字形自带约一半上下留白，不碰顶灯与底灯带）。 */
+internal val NeonTinyGlyphFrame: Dp = 40.dp
+
 @androidx.compose.runtime.Composable
 private fun NeonWidgetContent(variant: WidgetVariant, state: RotationWidgetState, hasPermission: Boolean) {
     val size = LocalSize.current
@@ -190,59 +212,74 @@ private fun NeonWidgetContent(variant: WidgetVariant, state: RotationWidgetState
         isTiny -> R.drawable.widget_cyber_chassis_tiny_off
         else -> R.drawable.widget_cyber_chassis
     }
+    // 1×1 底盘取正方形（宽取 min(宿主宽, 56dp)，避免宿主宽略大于 56dp 时拉伸），多键横向铺满宿主
+    val tinySide = minOf(
+        size.width.value.takeIf { it > 0f } ?: NeonChassisHeight.value,
+        NeonChassisHeight.value,
+    ).dp
 
+    // 外层铺满宿主只负责 appWidgetBackground 与居中；可见赛博底盘固定 56dp 高（1×1 为 56dp 正方形），
+    // 不再纵向撑满约 77dp 的宿主，上下留白与桌面应用图标（以及默认主题 / HUD 面板）对齐。
     Box(
         modifier = GlanceModifier
             .fillMaxSize()
-            .appWidgetBackground()
-            .background(ImageProvider(chassisRes)),
+            .appWidgetBackground(),
         contentAlignment = Alignment.Center,
     ) {
-        when {
-            !hasPermission -> NeonPermissionPrompt(
-                short = isTiny,
-                modifier = if (isTiny) GlanceModifier.size(44.dp)
-                else GlanceModifier.fillMaxSize().padding(horizontal = 7.dp, vertical = 6.dp),
-            )
-            isTiny -> NeonTinyToggle(state, modifier = GlanceModifier.fillMaxSize())
-            variant == WidgetVariant.ROW_2X1 || variant == WidgetVariant.ROW_4X1 ||
-                variant == WidgetVariant.GRID_2X1 -> {
-                // 可见键帽布局完全保持原样（外层横向 7dp、键间 5dp Spacer、等宽键帽），只把不可见的点击热区
-                // 拆到底层：透明 N 等分格首尾相接铺满宿主整宽；上方视觉层不挂 clickable，触摸穿透到底层热区。
-                val keyHeight = ((size.height.value - 12f).coerceIn(44f, 53f)).dp
-                val modes = when (variant) {
-                    WidgetVariant.ROW_2X1 -> WidgetModes.compact
-                    WidgetVariant.GRID_2X1 -> WidgetModes.grid
-                    else -> WidgetModes.wide
+        Box(
+            modifier = (if (isTiny) {
+                GlanceModifier.size(tinySide)
+            } else {
+                GlanceModifier.fillMaxWidth().height(NeonChassisHeight)
+            }).background(ImageProvider(chassisRes)),
+            contentAlignment = Alignment.Center,
+        ) {
+            when {
+                !hasPermission -> NeonPermissionPrompt(
+                    short = isTiny,
+                    modifier = if (isTiny) GlanceModifier.size(44.dp)
+                    else GlanceModifier.fillMaxSize().padding(horizontal = 7.dp, vertical = 4.dp),
+                )
+                isTiny -> NeonTinyToggle(state, modifier = GlanceModifier.fillMaxSize())
+                variant == WidgetVariant.ROW_2X1 || variant == WidgetVariant.ROW_4X1 ||
+                    variant == WidgetVariant.GRID_2X1 -> {
+                    // 可见键帽布局保持原样（外层横向 7dp、键间 5dp Spacer、等宽键帽），只把不可见的点击热区
+                    // 拆到底层：透明 N 等分格首尾相接铺满底盘整宽；上方视觉层不挂 clickable，触摸穿透到底层热区。
+                    val keyHeight = NeonKeyHeight
+                    val modes = when (variant) {
+                        WidgetVariant.ROW_2X1 -> WidgetModes.compact
+                        WidgetVariant.GRID_2X1 -> WidgetModes.grid
+                        else -> WidgetModes.wide
+                    }
+                    // 用与视觉列相同的纵向结构（纵向内边距 3dp + 导轨行 4dp + 间距 4dp）把底层热区行
+                    // 定位到 56dp 底盘内与可见键帽行完全相同的上下边界
+                    Column(modifier = GlanceModifier.fillMaxWidth().padding(vertical = NeonContentPadV)) {
+                        Spacer(GlanceModifier.height(NeonRailRowHeight + NeonRailSpacer))
+                        ModeHitRow(
+                            state = state,
+                            modes = modes,
+                            modifier = GlanceModifier.fillMaxWidth().height(keyHeight),
+                        )
+                    }
+                    Column(
+                        modifier = GlanceModifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 7.dp, vertical = NeonContentPadV),
+                    ) {
+                        NeonHudTopRail()
+                        Spacer(GlanceModifier.height(NeonRailSpacer))
+                        NeonModeVisualRow(
+                            state,
+                            modes = modes,
+                            cellHeight = keyHeight,
+                            // 4×1 格子较宽，选中框收成与键高相同的 42×42dp 居中（不超出 42dp 键行），图标位置不变
+                            selectedFrameSize = if (variant == WidgetVariant.ROW_4X1) keyHeight else null,
+                            unselectedDivider = variant == WidgetVariant.ROW_4X1,
+                        )
+                    }
                 }
-                // 用与视觉列相同的纵向结构（9dp = 4dp 导轨 + 5dp 间距，外层纵向各 6dp）把底层热区行
-                // 定位到与可见键帽行完全相同的上下边界，而不是对齐到整个外层 Box 的中心
-                Column(modifier = GlanceModifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                    Spacer(GlanceModifier.height(9.dp))
-                    ModeHitRow(
-                        state = state,
-                        modes = modes,
-                        modifier = GlanceModifier.fillMaxWidth().height(keyHeight),
-                    )
-                }
-                Column(
-                    modifier = GlanceModifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 7.dp, vertical = 6.dp),
-                ) {
-                    NeonHudTopRail()
-                    Spacer(GlanceModifier.height(5.dp))
-                    NeonModeVisualRow(
-                        state,
-                        modes = modes,
-                        cellHeight = keyHeight,
-                        // 4×1 格子较宽，选中框收成 46×46dp 居中（图标位置不变），点击仍由底层整宽热区承接
-                        selectedFrameSize = if (variant == WidgetVariant.ROW_4X1) 46.dp else null,
-                        unselectedDivider = variant == WidgetVariant.ROW_4X1,
-                    )
-                }
+                else -> Unit
             }
-            else -> Unit
         }
     }
 }
@@ -299,8 +336,8 @@ private fun NeonHudTopRail() {
 private class TinyTransitionTracker(var active: Boolean, var fromActive: Boolean? = null)
 
 /**
- * 1×1：深空反应堆开关。外框、顶导轨与底部能量灯随开关切换，中间 50dp 方框内保留原有的
- * 呼吸光环 WebP 与双向淡出过渡；图层固定正方形尺寸，避免在竖长 1×1 宿主里把字形拉成椭圆。
+ * 1×1：深空反应堆开关。外框、顶导轨与底部能量灯随开关切换，中间 [NeonTinyGlyphFrame]（40dp）方框内保留
+ * 呼吸光环 WebP 与双向淡出过渡；图层固定正方形尺寸，避免把字形拉成椭圆，上下 5dp 处灯带与字形留白互不重叠。
  */
 @androidx.compose.runtime.Composable
 private fun NeonTinyToggle(state: RotationWidgetState, modifier: GlanceModifier = GlanceModifier.fillMaxSize()) {
@@ -331,9 +368,9 @@ private fun NeonTinyToggle(state: RotationWidgetState, modifier: GlanceModifier 
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        // 中央 50×50dp 正方形反应堆图标区
+        // 中央 40×40dp 正方形反应堆图标区
         Box(
-            modifier = GlanceModifier.size(50.dp),
+            modifier = GlanceModifier.size(NeonTinyGlyphFrame),
             contentAlignment = Alignment.Center,
         ) {
             if (state.active) {
@@ -341,7 +378,7 @@ private fun NeonTinyToggle(state: RotationWidgetState, modifier: GlanceModifier 
                     provider = ImageProvider(R.drawable.widget_tiny_breath_anim),
                     contentDescription = null,
                     colorFilter = ColorFilter.tint(glyphTint),
-                    modifier = GlanceModifier.size(50.dp),
+                    modifier = GlanceModifier.size(NeonTinyGlyphFrame),
                 )
                 if (transitionFrom != null) {
                     Image(
@@ -356,7 +393,7 @@ private fun NeonTinyToggle(state: RotationWidgetState, modifier: GlanceModifier 
                     provider = ImageProvider(R.drawable.ic_power_standby),
                     contentDescription = null,
                     colorFilter = ColorFilter.tint(glyphTint),
-                    modifier = GlanceModifier.size(50.dp),
+                    modifier = GlanceModifier.size(NeonTinyGlyphFrame),
                 )
                 if (transitionFrom == true) {
                     Image(
@@ -375,7 +412,7 @@ private fun NeonTinyToggle(state: RotationWidgetState, modifier: GlanceModifier 
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalAlignment = Alignment.Top,
         ) {
-            Spacer(GlanceModifier.height(7.dp))
+            Spacer(GlanceModifier.height(5.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     GlanceModifier.width(12.dp).height(2.dp)
@@ -401,7 +438,7 @@ private fun NeonTinyToggle(state: RotationWidgetState, modifier: GlanceModifier 
                     .height(if (state.active) 3.dp else 2.dp)
                     .background(if (state.active) C_CYAN else C_LED_OFF)
             ) {}
-            Spacer(GlanceModifier.height(7.dp))
+            Spacer(GlanceModifier.height(5.dp))
         }
     }
 }
@@ -409,7 +446,7 @@ private fun NeonTinyToggle(state: RotationWidgetState, modifier: GlanceModifier 
 /**
  * 纯视觉键帽行（不挂 clickable / semantics，触摸交给底层 [ModeHitRow]）：
  * 快捷行恢复原来的键间 5dp Spacer 等宽键帽；方向网格保持原来的四格内缩 2.5dp 视觉排布。
- * [selectedFrameSize] 非空时（4×1 传 46dp），可见选中框与框内底灯/微标一起收进该固定尺寸的内层方框居中，
+ * [selectedFrameSize] 非空时（4×1 传键高 42dp），可见选中框与框内底灯/微标一起收进该固定尺寸的内层方框居中，
  * 外层槽位宽度与图标中心位置不变，热区仍由底层 [ModeHitRow] 整宽无缝覆盖。
  * [unselectedDivider] 为 true 时（仅 4×1），相邻两个均未选中的键之间在原 5dp 间隙内居中画一条
  * 1×18dp 弱信号色短竖分隔线（分隔线本身占满原 5dp 槽位宽度，不改变键距与图标中心）；紧挨选中框的间隙不画。

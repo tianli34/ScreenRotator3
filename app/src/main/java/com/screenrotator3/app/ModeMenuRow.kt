@@ -117,7 +117,8 @@ class ModeMenuRow @JvmOverloads constructor(
     fun bindFollowPrevious(active: Boolean, showCheck: Boolean = true) {
         glyph.visibility = View.GONE
         followIcon.visibility = View.VISIBLE
-        infoButton.visibility = View.VISIBLE
+        // 说明文字被全局开关隐藏时，只服务说明展开的 ⓘ 按钮也一并收起
+        infoButton.visibility = if (DescriptionPrefs.isVisible(context)) View.VISIBLE else View.GONE
         infoExpanded = false
         subtitleView.text = context.getString(R.string.app_rules_mode_follow_previous_desc)
         subtitleView.visibility = View.GONE
@@ -129,6 +130,7 @@ class ModeMenuRow @JvmOverloads constructor(
 
     /** 点 ⓘ：在标题下方原副标题位置直接展开说明；再点一次收起。 */
     private fun toggleInfo() {
+        if (!DescriptionPrefs.isVisible(context)) return
         infoExpanded = !infoExpanded
         subtitleView.visibility = if (infoExpanded) View.VISIBLE else View.GONE
         updateInfoTint()

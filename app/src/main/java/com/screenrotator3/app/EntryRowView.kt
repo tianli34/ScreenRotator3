@@ -67,6 +67,7 @@ class EntryRowView @JvmOverloads constructor(
         titleView.text = title
         titleText = title
         subtitleView.text = subtitle
+        applyDescriptionVisibility()
         // 标题会随语言变化，描述在这里就同步，别只在 useSwitch 里读一次快照
         switchView.contentDescription = title
     }
@@ -74,6 +75,17 @@ class EntryRowView @JvmOverloads constructor(
     /** 只换副标题：开关的状态说明会随权限、锁定状态变化。 */
     fun setSubtitle(subtitle: String) {
         subtitleView.text = subtitle
+        applyDescriptionVisibility()
+    }
+
+    /**
+     * 按「显示说明文字」全局开关显隐副标题：
+     * 隐藏时整行略压低，避免只剩标题却占着带副标题的行高。
+     */
+    fun applyDescriptionVisibility() {
+        val show = DescriptionPrefs.isVisible(context)
+        subtitleView.visibility = if (show) View.VISIBLE else View.GONE
+        minimumHeight = context.dp(if (show) MIN_HEIGHT_DP else COMPACT_HEIGHT_DP)
     }
 
     /** 右侧显示开关；开关本身负责触感与动画，整行点击不额外响应。 */
@@ -162,6 +174,12 @@ class EntryRowView @JvmOverloads constructor(
     }
 
     private companion object {
+        /** 带副标题时的最小行高（dp）。 */
+        const val MIN_HEIGHT_DP = 66
+
+        /** 隐藏副标题后的紧凑行高（dp），仍高于开关 48dp 的命中下限。 */
+        const val COMPACT_HEIGHT_DP = 54
+
         /** 命中区宽度（只比胶囊宽一圈，不至于碰到左侧标题） */
         const val MIN_TOUCH_WIDTH_DP = 56
 

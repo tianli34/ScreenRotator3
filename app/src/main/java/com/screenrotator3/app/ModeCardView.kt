@@ -124,6 +124,11 @@ class ModeCardView @JvmOverloads constructor(
 
     fun kick() = glyph.kick()
 
+    /** 「显示说明文字」全局开关：只有「自动」宽卡 / 竖条带说明副标题，其余卡片无此视图。 */
+    fun setTaglineVisible(visible: Boolean) {
+        taglineView?.visibility = if (visible) View.VISIBLE else View.GONE
+    }
+
     fun setActive(target: Boolean, animate: Boolean = true) {
         val targetProgress = if (target) 1f else 0f
         if (everBound && progress == targetProgress) return

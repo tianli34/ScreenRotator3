@@ -60,6 +60,10 @@ class SettingsSheet(
         fun languageMode(): LanguageMode
         fun applyLanguage(mode: LanguageMode)
 
+        /** 全局「显示说明文字」开关的当前状态与切换。 */
+        fun showDescriptions(): Boolean
+        fun applyShowDescriptions(show: Boolean)
+
         /** 打开「关于」弹窗（应用名、版本号、隐私政策入口）。 */
         fun openAbout()
     }
@@ -228,6 +232,16 @@ class SettingsSheet(
         )
         renderTheme(host.themeMode())
         renderLanguage(host.languageMode())
+
+        // 全局「显示说明文字」开关：切完就地刷新，所有行副标题随之显隐
+        b.rowDescriptions.useSwitch(host.showDescriptions()) { show ->
+            host.applyShowDescriptions(show)
+            refresh()
+        }
+        listOf(
+            b.rowNotification, b.rowBall, b.rowTile, b.rowWidget,
+            b.rowAppRules, b.rowAutoTriggers, b.rowDescriptions
+        ).forEach { it.applyDescriptionVisibility() }
     }
 
     /**
@@ -265,6 +279,11 @@ class SettingsSheet(
             R.drawable.ic_ball,
             activity.getString(R.string.row_ball_title),
             activity.getString(R.string.row_ball_sub)
+        )
+        b.rowDescriptions.configure(
+            R.drawable.ic_text_lines,
+            activity.getString(R.string.row_descriptions_title),
+            activity.getString(R.string.row_descriptions_sub)
         )
         b.rowTile.configure(
             R.drawable.ic_tile_grid,

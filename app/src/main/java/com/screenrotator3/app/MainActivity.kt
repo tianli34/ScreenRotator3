@@ -605,8 +605,24 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
     private fun bindCard(card: ModeCardView, mode: RotationMode) {
         card.bind(mode)
+        card.setTaglineVisible(DescriptionPrefs.isVisible(this))
         card.setOnClickListener { pick(mode, card) }
         cards[mode] = card
+    }
+
+    /** 按「显示说明文字」全局开关刷新主界面：自动卡副标题与权限提示卡说明行。 */
+    private fun applyDescriptionVisibility() {
+        val show = DescriptionPrefs.isVisible(this)
+        for (card in cards.values) card.setTaglineVisible(show)
+        DescriptionPrefs.apply(binding.tvPermissionDesc)
+    }
+
+    override fun showDescriptions(): Boolean = DescriptionPrefs.isVisible(this)
+
+    override fun applyShowDescriptions(show: Boolean) {
+        if (DescriptionPrefs.isVisible(this) == show) return
+        DescriptionPrefs.setVisible(this, show)
+        applyDescriptionVisibility()
     }
 
     private fun pick(mode: RotationMode, card: ModeCardView) {
@@ -1106,6 +1122,7 @@ class MainActivity : Activity(), SettingsSheet.Host {
 
         // 主界面权限提示：竖屏在方向卡片下方内联展示；横屏（布局里没有 cardPermission）用居中浮窗
         binding.cardPermission?.visibility = if (granted) View.GONE else View.VISIBLE
+        applyDescriptionVisibility()
         syncPermissionNotice(missing = !granted)
 
         sheet?.refresh()

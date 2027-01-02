@@ -48,6 +48,7 @@ class AutoTriggersActivity : Activity() {
         applyInsets()
         bindHeader()
         bindCards()
+        applyDescriptionVisibility()
         refreshControls()
     }
 
@@ -57,7 +58,16 @@ class AutoTriggersActivity : Activity() {
         if (AutoTriggerPrefs.isAnyEnabled(this) && hasOverlayPermission()) {
             RotationService.notifyAutoTriggersChanged(this)
         }
+        applyDescriptionVisibility()
         refreshControls()
+    }
+
+    /** 「显示说明文字」全局开关：两个条件下的说明、耳机限制说明与底部提示小字。 */
+    private fun applyDescriptionVisibility() {
+        DescriptionPrefs.apply(binding.tvChargingSub)
+        DescriptionPrefs.apply(binding.tvHeadsetSub)
+        DescriptionPrefs.apply(binding.tvHeadsetNote)
+        DescriptionPrefs.apply(binding.tvTip)
     }
 
     override fun onDestroy() {
@@ -188,6 +198,7 @@ class AutoTriggersActivity : Activity() {
                 TriggerCondition.HEADSET -> R.string.trigger_headset_title
             }
         )
+        DescriptionPrefs.apply(b.tvSubtitle)
         val compact = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val rows = listOf(
             b.rowPortrait to RotationMode.PORTRAIT,

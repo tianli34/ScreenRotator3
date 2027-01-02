@@ -46,6 +46,7 @@ class PermissionNoticeDialog(private val activity: Activity) {
             d.dismiss()
             onGrant()
         }
+        DescriptionPrefs.apply(b.tvPermissionDesc)
         d.setOnDismissListener {
             dialog = null
         }

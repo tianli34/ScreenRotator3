@@ -89,6 +89,7 @@ class AppRulesActivity : Activity() {
         applyPanelExpanded(initialExpanded, animate = false)
         bindFilters()
         bindList()
+        applyDescriptionVisibility()
         refreshControls()
         loadInstalledApps()
     }
@@ -100,8 +101,15 @@ class AppRulesActivity : Activity() {
         if (AppRulePrefs.isEnabled(this) && hasAllPermissions()) {
             RotationService.setAppRulesEnabled(this, true)
         }
+        applyDescriptionVisibility()
         refreshControls()
         applyFilterAndSort()
+    }
+
+    /** 「显示说明文字」全局开关：权限提醒说明行与底部提示小字。 */
+    private fun applyDescriptionVisibility() {
+        DescriptionPrefs.apply(binding.tvUsagePermDesc)
+        DescriptionPrefs.apply(binding.tvTip)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -419,6 +427,7 @@ class AppRulesActivity : Activity() {
             if (entry.isHome) R.string.app_rules_picker_subtitle_desktop
             else R.string.app_rules_picker_subtitle
         )
+        DescriptionPrefs.apply(b.tvSubtitle)
         // 「未配置」本来就没有规则，不出现在方向选项里；已有规则时单独给一个移除动作
         b.btnRemoveRule.visibility = if (currentRule == null) View.GONE else View.VISIBLE
         b.btnRemoveRule.setOnClickListener {

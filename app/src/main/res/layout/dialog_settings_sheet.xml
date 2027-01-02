@@ -126,6 +126,13 @@
                     android:text="@string/theme_dark" />
             </LinearLayout>
 
+            <!-- 全局「显示说明文字」开关：控制各页面里的说明性小字显隐 -->
+            <com.screenrotator3.app.EntryRowView
+                android:id="@+id/rowDescriptions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp" />
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

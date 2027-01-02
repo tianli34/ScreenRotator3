@@ -110,6 +110,7 @@
                             android:textSize="14sp" />
 
                         <TextView
+                            android:id="@+id/tvChargingSub"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
@@ -221,6 +222,7 @@
                             android:textSize="14sp" />
 
                         <TextView
+                            android:id="@+id/tvHeadsetSub"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
@@ -285,6 +287,7 @@
                 </LinearLayout>
 
                 <TextView
+                    android:id="@+id/tvHeadsetNote"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
@@ -294,6 +297,7 @@
             </LinearLayout>
 
             <TextView
+                android:id="@+id/tvTip"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"

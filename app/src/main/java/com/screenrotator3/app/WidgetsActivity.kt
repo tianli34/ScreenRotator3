@@ -89,10 +89,22 @@ class WidgetsActivity : Activity() {
         bindAppearanceSwitch()
         renderAppearanceSelection()
 
+        applyDescriptionVisibility()
         renderStage(binding.stageTiny, WidgetVariant.TINY_1X1)
         bindMergedCard()
 
         binding.btnAddTiny.setOnClickListener { requestPin(WidgetVariant.TINY_1X1, it) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        applyDescriptionVisibility()
+    }
+
+    /** 「显示说明文字」全局开关：外观卡与 1×1 卡的说明小字。 */
+    private fun applyDescriptionVisibility() {
+        DescriptionPrefs.apply(binding.tvAppearanceDesc)
+        DescriptionPrefs.apply(binding.tvTinyDesc)
     }
 
     override fun onDestroy() {

@@ -65,6 +65,8 @@
 
     <string name="row_ball_title">Floating ball</string>
     <string name="row_ball_sub">Five-way compass dial, long-press to turn off</string>
+    <string name="row_descriptions_title">Description text</string>
+    <string name="row_descriptions_sub">Turn off to hide helper text and notes across pages</string>
     <!-- "Possible issues" page: system-caused behaviors that look like app faults but are not app bugs -->
     <string name="anomaly_help_entry">Possible issues</string>
     <string name="action_back">Back</string>
